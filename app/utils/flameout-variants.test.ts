@@ -208,4 +208,18 @@ describe('jackpot slot machine', () => {
     expect(early.stake).toBeGreaterThanOrEqual(200)
     expect(late.stake).toBeGreaterThan(early.stake)
   })
+
+  it('the first trigger of a round arrives early, the rest on the normal lead', () => {
+    const random = mulberry32(12)
+    for (let i = 0; i < 1000; i++) {
+      const first = makeJackpotTrigger(i, 0, random, true)
+      expect(first.timeMs).toBeGreaterThanOrEqual(1200)
+      expect(first.timeMs).toBeLessThan(2000)
+      expect(first.stake).toBeGreaterThanOrEqual(200) // same stakes as any early trigger
+      expect(first.stake).toBeLessThan(500)
+      const later = makeJackpotTrigger(i, 0, random)
+      expect(later.timeMs).toBeGreaterThanOrEqual(2800)
+      expect(later.timeMs).toBeLessThan(4800)
+    }
+  })
 })

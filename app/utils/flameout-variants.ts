@@ -152,13 +152,28 @@ export function jackpotSpawnInterval(currentMs: number): number {
   return JACKPOT_SPAWN_BASE_MS - Math.min(currentMs / 25, 500)
 }
 
-export function makeJackpotTrigger(id: number, currentMs: number, random: RandomFn = Math.random): JackpotTrigger {
+/** How far ahead of the jet a trigger appears, in ms of flight: [min, spread]. */
+const TRIGGER_LEAD_MS = [2800, 2000] as const
+/**
+ * The first trigger of a round, like the first crate, appears as the round
+ * starts and arrives 1.2–2.0s in. On the normal schedule it arrived at
+ * 5.0–7.0s, after most rounds had crashed.
+ */
+const FIRST_TRIGGER_LEAD_MS = [1200, 800] as const
+
+export function makeJackpotTrigger(
+  id: number,
+  currentMs: number,
+  random: RandomFn = Math.random,
+  first = false
+): JackpotTrigger {
   // Stakes grow with round progress — later spins risk (and pay) more
   const progressBonus = Math.floor(currentMs / 2000) * 50
   const stake = 200 + Math.floor(random() * 300) + progressBonus // $2.00+
+  const [lead, spread] = first ? FIRST_TRIGGER_LEAD_MS : TRIGGER_LEAD_MS
   return {
     id,
-    timeMs: currentMs + 2800 + random() * 2000,
+    timeMs: currentMs + lead + random() * spread,
     yOffsetFrac: (random() - 0.5) * 2 * (ITEM_Y_SPREAD_FRAC - 0.04),
     stake,
     collected: false,

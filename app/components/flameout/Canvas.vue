@@ -202,7 +202,11 @@ function updateGauntlet(currentMs: number, dt: number) {
 function updateJackpot(currentMs: number, dt: number) {
   updatePlayerPosition(dt)
 
-  if (currentMs - lastSpawnMs > jackpotSpawnInterval(currentMs)) {
+  // First trigger at once, on a short lead; the rest on the normal schedule
+  if (nextItemId === 0) {
+    jackpotTriggers.push(makeJackpotTrigger(nextItemId++, currentMs, Math.random, true))
+    lastSpawnMs = currentMs
+  } else if (currentMs - lastSpawnMs > jackpotSpawnInterval(currentMs)) {
     jackpotTriggers.push(makeJackpotTrigger(nextItemId++, currentMs))
     lastSpawnMs = currentMs
   }
