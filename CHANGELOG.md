@@ -13,6 +13,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- **P&L is split into crash game and side game** in the game header, the stats sidebar and the Analysis page, whenever a side game is in play. A good run in the Gauntlet can no longer hide what the house edge is doing to the crash bets underneath
 - **The game page works on a phone.** The stats sidebar was a fixed 320px column that opened by default and left about 70px for the game at 390px wide. Below 1024px it now starts closed and opens as an overlay; the header drops its round and edge labels on narrow screens
 - **Gauntlet and Jackpot can be steered by touch**: hold and drag on the canvas and the jet flies toward your finger, at the same speed the arrow keys give. They were keyboard-only
 - **WCAG AA contrast.** Muted text moved from `neutral-500`/`600` to `neutral-400`; gradient buttons are a shade darker; Cash Out uses dark text on amber; the LIVE badge no longer pulses its own text below the threshold

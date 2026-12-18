@@ -87,6 +87,13 @@ function formatPercent(n: number): string {
             >
               {{ stats.profitLoss >= 0 ? '+' : '' }}{{ formatCents(stats.profitLoss) }}
             </div>
+            <div
+              v-if="store.showProfitSplit"
+              class="text-[11px] font-mono mt-1 text-neutral-400"
+            >
+              crash {{ store.crashProfitLoss >= 0 ? '+' : '' }}{{ formatCents(store.crashProfitLoss) }}
+              · side {{ store.bankroll.sideGameNet >= 0 ? '+' : '' }}{{ formatCents(store.bankroll.sideGameNet) }}
+            </div>
           </div>
         </div>
 

@@ -66,6 +66,15 @@ const probResult = computed(() => {
           >
             {{ store.profitLoss >= 0 ? '+' : '' }}{{ formatCents(store.profitLoss) }}
           </div>
+          <div
+            v-if="store.showProfitSplit"
+            class="text-[11px] font-mono mt-1 text-neutral-400"
+          >
+            crash
+            <span :class="store.crashProfitLoss >= 0 ? 'text-emerald-400' : 'text-red-400'">{{ store.crashProfitLoss >= 0 ? '+' : '' }}{{ formatCents(store.crashProfitLoss) }}</span>
+            · side game
+            <span :class="store.bankroll.sideGameNet >= 0 ? 'text-emerald-400' : 'text-red-400'">{{ store.bankroll.sideGameNet >= 0 ? '+' : '' }}{{ formatCents(store.bankroll.sideGameNet) }}</span>
+          </div>
         </div>
 
         <!-- Quick stats grid -->

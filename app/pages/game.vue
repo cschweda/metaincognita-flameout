@@ -119,6 +119,8 @@ function confirmNewGame() {
   router.replace('/')
 }
 
+const signedCents = (cents: number) => `${cents >= 0 ? '+' : ''}${formatCents(cents)}`
+
 const didCashOut = computed(() => store.currentRound?.cashedOut === true)
 
 const cashoutProfit = computed(() => {
@@ -190,7 +192,16 @@ const liveAnnouncement = computed(() => {
           class="text-xs font-mono"
           :class="store.profitLoss >= 0 ? 'text-emerald-400' : 'text-red-400'"
         >
-          ({{ store.profitLoss >= 0 ? '+' : '' }}{{ formatCents(store.profitLoss) }})
+          ({{ signedCents(store.profitLoss) }})
+        </span>
+        <span
+          v-if="store.showProfitSplit"
+          class="text-xs font-mono text-neutral-400 max-md:hidden"
+        >
+          crash
+          <span :class="store.crashProfitLoss >= 0 ? 'text-emerald-400' : 'text-red-400'">{{ signedCents(store.crashProfitLoss) }}</span>
+          · side game
+          <span :class="store.bankroll.sideGameNet >= 0 ? 'text-emerald-400' : 'text-red-400'">{{ signedCents(store.bankroll.sideGameNet) }}</span>
         </span>
       </div>
       <div class="flex items-center gap-3">

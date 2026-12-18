@@ -238,6 +238,18 @@ export const useFlameoutStore = defineStore('flameout', {
       return state.bankroll.balance - state.bankroll.initialBalance
     },
 
+    // What the crash game alone has won or lost. The header shows it beside
+    // the side-game result so a good run in the Gauntlet can't hide what the
+    // house edge is doing underneath. (profitLoss = this + sideGameNet.)
+    crashProfitLoss: (state): number => {
+      return state.bankroll.balance - state.bankroll.initialBalance - state.bankroll.sideGameNet
+    },
+
+    // Split the P&L whenever a side game exists or has ever moved money
+    showProfitSplit: (state): boolean => {
+      return state.settings.gameMode !== 'classic' || state.bankroll.sideGameNet !== 0
+    },
+
     // Worst peak-to-trough drop of the session — not merely how far below the
     // peak the balance sits right now, which recovers to 0 on every new high.
     maxDrawdown: (state): number => {

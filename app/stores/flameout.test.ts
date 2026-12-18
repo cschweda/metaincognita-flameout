@@ -60,6 +60,25 @@ describe('flameout store', () => {
       expect(store.bankroll.balance).toBe(104_900)
     })
 
+    it('splits P&L into the crash game and the side game, through a re-buy too', () => {
+      const store = freshStore() // $1,000
+      expect(store.showProfitSplit).toBe(false)
+
+      playRound(store, { bet: 1000 }) // lose $10 on the crash game
+      store.applySideGameDelta(2500) // win $25 in the side game
+      expect(store.showProfitSplit).toBe(true)
+      expect(store.profitLoss).toBe(1500)
+      expect(store.crashProfitLoss).toBe(-1000)
+      expect(store.crashProfitLoss).toBe(store.bankroll.totalReturned - store.bankroll.totalWagered)
+
+      playRound(store, { bet: 2000, cashoutAt: 1.5 }) // win $10
+      expect(store.crashProfitLoss).toBe(0)
+
+      store.rebuy()
+      expect(store.crashProfitLoss).toBe(0)
+      expect(store.profitLoss).toBe(2500)
+    })
+
     it('refuses a hazard the balance cannot cover instead of trimming it', () => {
       // Trimming made hazards free for an all-in player while bonuses paid
       const store = freshStore()
