@@ -13,6 +13,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- **The first Gauntlet crate arrives 1.2–2.0 seconds into the round** instead of 3.9–5.9. About three rounds in four are still flying at that point; on the old schedule roughly half had crashed before any crate reached the jet
 - **Gauntlet items are mystery crates with a 3% house edge.** Every crate looks the same, and what it holds is rolled at the moment of contact, so steering decides how many side bets you take and never which ones — the way a real casino "skill" bonus works. The outcome table is unchanged and still balanced to zero; the edge is taken by a share of would-be bonuses coming up empty, sized so a crate costs 3% of what it puts at risk (39¢ at a $10 bet). Gauntlet used to pay anyone who steered well, which contradicted the simulator's own lesson
 - **P&L is split into crash game and side game** in the game header, the stats sidebar and the Analysis page, whenever a side game is in play. A good run in the Gauntlet can no longer hide what the house edge is doing to the crash bets underneath
 - **The game page works on a phone.** The stats sidebar was a fixed 320px column that opened by default and left about 70px for the game at 390px wide. Below 1024px it now starts closed and opens as an overlay; the header drops its round and edge labels on narrow screens

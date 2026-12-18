@@ -180,7 +180,12 @@ function updateFloatingTexts(dt: number, rise: number) {
 function updateGauntlet(currentMs: number, dt: number) {
   updatePlayerPosition(dt)
 
-  if (currentMs - lastSpawnMs > gauntletSpawnInterval(currentMs)) {
+  // The first crate is put up at once, on a short lead; the rest follow the
+  // normal schedule (which restarts from here).
+  if (nextItemId === 0) {
+    gauntletItems.push(makeGauntletItem(nextItemId++, currentMs, Math.random, true))
+    lastSpawnMs = currentMs
+  } else if (currentMs - lastSpawnMs > gauntletSpawnInterval(currentMs)) {
     gauntletItems.push(makeGauntletItem(nextItemId++, currentMs))
     lastSpawnMs = currentMs
   }

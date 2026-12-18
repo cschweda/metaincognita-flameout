@@ -129,6 +129,18 @@ describe('mystery crates', () => {
     expect(empty / (empty + bonus)).toBeCloseTo(crateEmptyProbability(), 2)
   })
 
+  it('the first crate of a round arrives early, the rest on the normal lead', () => {
+    const random = mulberry32(11)
+    for (let i = 0; i < 1000; i++) {
+      const first = makeGauntletItem(i, 0, random, true)
+      expect(first.timeMs).toBeGreaterThanOrEqual(1200)
+      expect(first.timeMs).toBeLessThan(2000)
+      const later = makeGauntletItem(i, 0, random)
+      expect(later.timeMs).toBeGreaterThanOrEqual(2500)
+      expect(later.timeMs).toBeLessThan(4500)
+    }
+  })
+
   it('spawns crates within the vertical band', () => {
     const random = mulberry32(99)
     for (let i = 0; i < 1000; i++) {

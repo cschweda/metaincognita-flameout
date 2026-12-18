@@ -114,10 +114,26 @@ export function openCrate(betCents: number, random: RandomFn = Math.random): Cra
   return { type, value: rollGauntletItemValue(type, random, betCents) }
 }
 
-export function makeGauntletItem(id: number, currentMs: number, random: RandomFn = Math.random): GauntletItem {
+/** How far ahead of the jet a crate appears, in ms of flight: [min, spread]. */
+const CRATE_LEAD_MS = [2500, 2000] as const
+/**
+ * The first crate of a round appears as the round starts and reaches the jet
+ * 1.2–2.0s in — still time to choose, but about three rounds in four are
+ * alive to make the choice. On the normal schedule it arrived at 3.9–5.9s,
+ * by which point roughly half of all rounds had already crashed.
+ */
+const FIRST_CRATE_LEAD_MS = [1200, 800] as const
+
+export function makeGauntletItem(
+  id: number,
+  currentMs: number,
+  random: RandomFn = Math.random,
+  first = false
+): GauntletItem {
+  const [lead, spread] = first ? FIRST_CRATE_LEAD_MS : CRATE_LEAD_MS
   return {
     id,
-    timeMs: currentMs + 2500 + random() * 2000,
+    timeMs: currentMs + lead + random() * spread,
     yOffsetFrac: (random() - 0.5) * 2 * ITEM_Y_SPREAD_FRAC,
     collected: false,
     missed: false,
