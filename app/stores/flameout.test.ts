@@ -36,7 +36,7 @@ describe('flameout store', () => {
       const store = freshStore()
       store.bankroll.balance = 10_000_000
       for (let i = 0; i < 1005; i++) {
-        playRound(store, { bet: 10, cashoutAt: 1.5 })
+        playRound(store, { bet: 100, cashoutAt: 1.5 })
       }
       expect(store.roundHistory.length).toBe(1000)
       const ids = store.roundHistory.map(r => r.id)
@@ -60,12 +60,90 @@ describe('flameout store', () => {
       expect(store.bankroll.balance).toBe(104_900)
     })
 
-    it('never drives the balance below zero on penalties', () => {
+    it('splits P&L into the crash game and the side game, through a re-buy too', () => {
+      const store = freshStore() // $1,000
+      expect(store.showProfitSplit).toBe(false)
+
+      playRound(store, { bet: 1000 }) // lose $10 on the crash game
+      store.applySideGameDelta(2500) // win $25 in the side game
+      expect(store.showProfitSplit).toBe(true)
+      expect(store.profitLoss).toBe(1500)
+      expect(store.crashProfitLoss).toBe(-1000)
+      expect(store.crashProfitLoss).toBe(store.bankroll.totalReturned - store.bankroll.totalWagered)
+
+      playRound(store, { bet: 2000, cashoutAt: 1.5 }) // win $10
+      expect(store.crashProfitLoss).toBe(0)
+
+      store.rebuy()
+      expect(store.crashProfitLoss).toBe(0)
+      expect(store.profitLoss).toBe(2500)
+    })
+
+    it('refuses a hazard the balance cannot cover instead of trimming it', () => {
+      // Trimming made hazards free for an all-in player while bonuses paid
       const store = freshStore()
       store.bankroll.balance = 300
-      store.applySideGameDelta(-5000)
+      expect(store.applySideGameDelta(-5000)).toBe(false)
+      expect(store.bankroll.balance).toBe(300)
+      expect(store.bankroll.sideGameNet).toBe(0)
+
+      expect(store.applySideGameDelta(-300)).toBe(true)
       expect(store.bankroll.balance).toBe(0)
       expect(store.bankroll.sideGameNet).toBe(-300)
+    })
+
+    it('a jackpot spin takes the stake at once and pays only at the reveal', () => {
+      const store = freshStore()
+      store.startRound(5)
+      store.placeBet(1000)
+      const before = store.bankroll.balance
+
+      expect(store.startJackpotSpin(200, 1000)).toBe(true)
+      expect(store.jackpotSpinActive).toBe(true)
+      expect(store.bankroll.balance).toBe(before - 200) // result not visible yet
+      expect(store.startJackpotSpin(200, 1000)).toBe(false) // one spin at a time
+
+      store.revealJackpotSpin()
+      store.revealJackpotSpin() // idempotent
+      expect(store.bankroll.balance).toBe(before + 800)
+      expect(store.bankroll.sideGameNet).toBe(800)
+      expect(store.bankroll.totalReturned).toBe(0)
+
+      store.endJackpotSpin()
+      expect(store.jackpotSpinActive).toBe(false)
+      expect(store.pendingSpin).toBeNull()
+      expect(store.bankroll.balance).toBe(before + 800)
+    })
+
+    it('refuses a spin the balance cannot stake', () => {
+      const store = freshStore()
+      store.startRound(5)
+      store.placeBet(1000)
+      store.bankroll.balance = 150
+      expect(store.startJackpotSpin(200, 1000)).toBe(false)
+      expect(store.bankroll.balance).toBe(150)
+      expect(store.jackpotSpinActive).toBe(false)
+    })
+
+    it('a reload mid-spin keeps the payout and the full time freeze', () => {
+      const store = freshStore()
+      store.startRound(5)
+      store.placeBet(1000)
+      store.setPhase('RUNNING')
+      store.beginRun()
+      const startedAt = store.currentRound!.startedAt
+      const before = store.bankroll.balance
+      store.startJackpotSpin(200, 400) // persists
+
+      const reloaded = useFlameoutStore(createPinia())
+      expect(reloaded.loadFromLocalStorage()).toBe(true)
+      expect(reloaded.jackpotSpinActive).toBe(false)
+      expect(reloaded.pendingSpin).toBeNull()
+      expect(reloaded.bankroll.balance).toBe(before + 200)
+      // The freeze the spin was due (elapsed, capped at the spin length)
+      const frozen = reloaded.currentRound!.startedAt - startedAt
+      expect(frozen).toBeGreaterThanOrEqual(0)
+      expect(frozen).toBeLessThanOrEqual(2500)
     })
 
     it('persists side-game deltas the moment they apply', () => {
@@ -216,7 +294,7 @@ describe('flameout store', () => {
       expect(store.betProblem).toBeNull()
 
       store.pendingBet = 0
-      expect(store.betProblem).toBe('Minimum bet is $0.10')
+      expect(store.betProblem).toBe('Minimum bet is $1.00')
 
       store.pendingBet = 100_001
       expect(store.betProblem).toBe('Bet is more than your balance ($1000.00)')
@@ -364,7 +442,7 @@ describe('flameout store', () => {
       const payload = {
         version: 3,
         settings: {},
-        bankroll: {},
+        bankroll: { balance: 50_000 },
         roundHistory: [],
         pendingBet: 1000,
         phase: 'RUNNING',
@@ -376,6 +454,23 @@ describe('flameout store', () => {
       expect(store.loadFromLocalStorage()).toBe(true)
       expect(store.phase).toBe('WAITING')
       expect(store.currentRound).toBeNull()
+    })
+
+    it('applies the current minimum bet to an older session, and offers a re-buy if it is stranded', () => {
+      const payload = {
+        version: 3,
+        settings: { minBet: 10 }, // saved when the minimum was $0.10
+        bankroll: { balance: 60 }, // 60¢ — playable then, not now
+        roundHistory: [],
+        pendingBet: 50,
+        phase: 'WAITING'
+      }
+      localStorage.setItem('flameout-session', JSON.stringify(payload))
+      setActivePinia(createPinia())
+      const store = useFlameoutStore()
+      expect(store.loadFromLocalStorage()).toBe(true)
+      expect(store.settings.minBet).toBe(100)
+      expect(store.phase).toBe('BUSTED')
     })
 
     it('initializeGame persists the fresh session immediately', () => {
@@ -415,7 +510,7 @@ describe('flameout store', () => {
       expect(store.loadFromLocalStorage()).toBe(true)
       expect(store.settings.houseEdgePercent).toBe(0.5)
       expect(store.settings.startingBankroll).toBe(100)
-      expect(store.settings.minBet).toBe(10)
+      expect(store.settings.minBet).toBe(100)
       expect(store.settings.maxBet).toBe(100_000_000)
       expect(store.settings.speedFactor).toBe(10)
       expect(store.settings.autoCashoutTarget).toBeNull()

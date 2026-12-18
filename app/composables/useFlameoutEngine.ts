@@ -1,5 +1,7 @@
 import { useFlameoutStore } from '~/stores/flameout'
-import { generateCrashPoint, currentMultiplier, timeToMultiplier } from '~/utils/flameout-math'
+import { generateCrashPoint, MIN_CASHOUT } from '~/utils/flameout-math'
+import { resolveRound, crashElapsedMs } from '~/utils/flameout-round'
+import type { RoundOutcome } from '~/utils/flameout-round'
 import type { GamePhase } from '~/types/flameout'
 
 /**
@@ -73,6 +75,19 @@ export function useFlameoutEngine() {
     tick()
   }
 
+  /** What the wall clock says has happened to the round in flight. */
+  function resolveNow(): RoundOutcome | null {
+    const round = store.currentRound
+    if (!round) return null
+    return resolveRound({
+      crashPoint: round.crashPoint,
+      elapsedMs: Date.now() - round.startedAt,
+      speedFactor: store.settings.speedFactor,
+      autoCashoutTarget: store.settings.autoCashoutTarget,
+      betLive: round.betAmount > 0 && !round.cashedOut
+    })
+  }
+
   function tick() {
     if (store.phase !== 'RUNNING' || !store.currentRound) {
       stopAnimation()
@@ -84,77 +99,55 @@ export function useFlameoutEngine() {
     lastTickPerf = nowPerf
 
     // Jackpot spin: freeze round time by pushing the start timestamp forward.
-    // The multiplier holds, so a spin can never carry the round past its
-    // crash point (and cashout is blocked by the store while spinning).
+    // The multiplier holds and nothing resolves, so a spin can never carry
+    // the round past its crash point (cashout is blocked while spinning).
     if (store.jackpotSpinActive) {
       store.shiftRoundStart(dt)
-    }
-
-    const elapsed = Date.now() - store.currentRound.startedAt
-    const multiplier = currentMultiplier(elapsed, store.settings.speedFactor)
-
-    // Auto-cashout resolves before the crash check so a large frame gap
-    // (background tab) can't turn a target that was reached first in game
-    // time into a loss — mirrors resumeFromInterruption. It pays exactly
-    // the target, not the frame's overshoot. An exact tie (target equals the
-    // crash point) WINS: P(win at m) must equal P(crash >= m) = rtp/m, or the
-    // advertised RTP and the Strategy Lab's numbers quietly stop matching
-    // live play (tie-loses adds ~0.5pp of hidden edge at a 2× target).
-    const target = store.settings.autoCashoutTarget
-    if (
-      target
-      && !store.currentRound.cashedOut
-      && store.currentRound.betAmount > 0
-      && multiplier >= target
-      && target <= store.currentRound.crashPoint
-      && !store.jackpotSpinActive
-    ) {
-      store.updateMultiplier(target, Math.round(timeToMultiplier(target, store.settings.speedFactor)))
-      cashOut(target)
+      animationFrameId = requestAnimationFrame(tick)
       return
     }
 
-    store.updateMultiplier(multiplier, elapsed)
-
-    if (multiplier >= store.currentRound.crashPoint && !store.jackpotSpinActive) {
+    const outcome = resolveNow()!
+    if (outcome.kind === 'cashout') {
+      payOut(outcome)
+      return
+    }
+    if (outcome.kind === 'crash') {
       crash()
       return
     }
 
+    store.updateMultiplier(outcome.multiplier, outcome.elapsedMs)
     animationFrameId = requestAnimationFrame(tick)
   }
 
-  function cashOut(atMultiplier?: number): boolean {
-    if (!store.canCashOut || !store.currentRound) return false
+  /**
+   * Manual cashout. Resolved against the wall clock, never against the last
+   * painted frame: the loop only runs while the tab is being rendered, so
+   * when frames stop (hidden, occluded, or throttled tab) the displayed
+   * multiplier goes stale while the round keeps flowing — and a keypress
+   * landing before the next frame would otherwise cash out a round that has
+   * already crashed. resolveRound() applies the same game-time order as the
+   * loop: auto-cashout first, then the crash, else pay what the clock says.
+   */
+  function cashOut(): boolean {
+    if (!store.canCashOut) return false
 
-    let multiplier = atMultiplier
-    if (multiplier === undefined) {
-      // A manual cashout is resolved against the wall clock, never against
-      // the last painted frame. The loop only runs while the tab is being
-      // rendered, so when frames stop (hidden, occluded, or throttled tab)
-      // currentMultiplier goes stale while the round keeps flowing — and a
-      // keypress landing before the next frame would otherwise cash out a
-      // round that has already crashed. Same game-time order as tick():
-      // auto-cashout first, then the crash, else pay what the clock says.
-      const round = store.currentRound
-      const speed = store.settings.speedFactor
-      const elapsed = Date.now() - round.startedAt
-      const live = Math.max(1, currentMultiplier(elapsed, speed))
-      const target = store.settings.autoCashoutTarget
-
-      if (target && target <= round.crashPoint && live >= target) {
-        multiplier = target
-        store.updateMultiplier(target, Math.round(timeToMultiplier(target, speed)))
-      } else if (live >= round.crashPoint) {
-        crash()
-        return false
-      } else {
-        multiplier = live
-        store.updateMultiplier(live, elapsed)
-      }
+    const outcome = resolveNow()
+    if (!outcome) return false
+    if (outcome.kind === 'crash') {
+      crash()
+      return false
     }
+    // Nothing to cash yet — below MIN_CASHOUT a cashout would be a refund
+    if (outcome.multiplier < MIN_CASHOUT) return false
 
-    if (!store.cashOut(multiplier)) return false
+    return payOut(outcome)
+  }
+
+  function payOut(outcome: RoundOutcome): boolean {
+    store.updateMultiplier(outcome.multiplier, outcome.elapsedMs)
+    if (!store.cashOut(outcome.multiplier)) return false
 
     // Stop the round immediately — don't keep running to the crash
     stopAnimation()
@@ -168,8 +161,8 @@ export function useFlameoutEngine() {
   function crash() {
     if (!store.currentRound) return
 
-    const crashElapsed = Math.round(timeToMultiplier(store.currentRound.crashPoint, store.settings.speedFactor))
-    store.updateMultiplier(store.currentRound.crashPoint, crashElapsed)
+    const { crashPoint } = store.currentRound
+    store.updateMultiplier(crashPoint, crashElapsedMs(crashPoint, store.settings.speedFactor))
     store.setPhase('CRASHED')
     stopAnimation()
     scheduleSettle()
@@ -215,12 +208,11 @@ export function useFlameoutEngine() {
   /**
    * Re-enter a session after the game page was unmounted (navigation away)
    * or reloaded mid-round. Resolves whatever happened while the loop was
-   * down, in game-time order: auto-cashout first if its target was reached
-   * before the crash point, then the crash itself, else resume ticking.
+   * down, in the game-time order resolveRound() defines, else resume ticking.
    */
   function resumeFromInterruption() {
-    // Any canvas-local spin state died with the component
-    store.jackpotSpinActive = false
+    // The canvas animating any spin died with the component — settle it
+    store.finishInterruptedSpin()
 
     if (store.phase === 'SETTLING') {
       // Settle was interrupted — finish it now
@@ -236,22 +228,15 @@ export function useFlameoutEngine() {
       return
     }
 
-    if (store.phase !== 'RUNNING' || !store.currentRound) return
+    if (store.phase !== 'RUNNING') return
+    const outcome = resolveNow()
+    if (!outcome) return
 
-    const round = store.currentRound
-    const speed = store.settings.speedFactor
-    const elapsed = Date.now() - round.startedAt
-    const crashMs = timeToMultiplier(round.crashPoint, speed)
-    const target = store.settings.autoCashoutTarget
-    const hasLiveBet = round.betAmount > 0 && !round.cashedOut
-
-    if (hasLiveBet && target && target <= round.crashPoint && elapsed >= timeToMultiplier(target, speed)) {
-      store.updateMultiplier(target, Math.round(timeToMultiplier(target, speed)))
-      cashOut(target)
+    if (outcome.kind === 'cashout') {
+      payOut(outcome)
       return
     }
-
-    if (elapsed >= crashMs) {
+    if (outcome.kind === 'crash') {
       crash()
       return
     }
@@ -269,7 +254,7 @@ export function useFlameoutEngine() {
    * round; a round that is genuinely still in flight is left alone.
    */
   function resolveInterrupted() {
-    store.jackpotSpinActive = false
+    store.finishInterruptedSpin()
 
     if (store.phase === 'CRASHED' || store.phase === 'SETTLING') {
       stopAnimation()
@@ -277,28 +262,13 @@ export function useFlameoutEngine() {
       return
     }
 
-    if (store.phase !== 'RUNNING' || !store.currentRound) return
+    if (store.phase !== 'RUNNING') return
+    const outcome = resolveNow()
+    if (!outcome || outcome.kind === 'flying') return // still in flight — the game page's job
 
-    const round = store.currentRound
-    const speed = store.settings.speedFactor
-    const elapsed = Date.now() - round.startedAt
-    const crashMs = timeToMultiplier(round.crashPoint, speed)
-    const target = store.settings.autoCashoutTarget
-    const hasLiveBet = round.betAmount > 0 && !round.cashedOut
-
-    if (hasLiveBet && target && target <= round.crashPoint && elapsed >= timeToMultiplier(target, speed)) {
-      store.updateMultiplier(target, Math.round(timeToMultiplier(target, speed)))
-      store.cashOut(target)
-      settle(false)
-      return
-    }
-
-    if (elapsed >= crashMs) {
-      store.updateMultiplier(round.crashPoint, Math.round(crashMs))
-      settle(false)
-    }
-
-    // Otherwise the round is still in flight — leave it for the game page.
+    store.updateMultiplier(outcome.multiplier, outcome.elapsedMs)
+    if (outcome.kind === 'cashout') store.cashOut(outcome.multiplier)
+    settle(false)
   }
 
   function stopAnimation() {

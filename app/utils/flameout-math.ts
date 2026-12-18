@@ -31,6 +31,31 @@ export function generateCrashPoint(houseEdgePercent: number, random: RandomFn = 
   return { crashPoint: Math.max(1.00, crashPoint), instant: false }
 }
 
+/** Exponential growth rate of the multiplier, per second at 1× speed. */
+export const GROWTH_RATE = 0.15
+
+/**
+ * Lowest multiplier a bet can be cashed out at, manually or automatically.
+ * Below it a cashout is a refund, and a refund on a forced-instant round
+ * would hand back a bet the house edge is supposed to keep.
+ */
+export const MIN_CASHOUT = 1.01
+
+/** A multiplier as whole hundredths — exact comparisons and exact payouts. */
+export function toHundredths(multiplier: number): number {
+  return Math.round(multiplier * 100)
+}
+
+/**
+ * A free-typed cashout target as the game uses it: two decimals (crash
+ * points and payouts are hundredths) and at least MIN_CASHOUT, else off.
+ */
+export function normalizeCashoutTarget(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  const target = toHundredths(value) / 100
+  return target >= MIN_CASHOUT ? target : null
+}
+
 /**
  * Multiplier at a given elapsed time.
  * Exponential growth: m = e^(growthRate × t × speedFactor)
@@ -38,8 +63,7 @@ export function generateCrashPoint(houseEdgePercent: number, random: RandomFn = 
  */
 export function currentMultiplier(elapsedMs: number, speedFactor: number = 1): number {
   const t = (elapsedMs / 1000) * speedFactor
-  const growthRate = 0.15
-  return Math.floor(Math.exp(growthRate * t) * 100) / 100
+  return Math.floor(Math.exp(GROWTH_RATE * t) * 100) / 100
 }
 
 /**
@@ -47,8 +71,7 @@ export function currentMultiplier(elapsedMs: number, speedFactor: number = 1): n
  * Inverse of currentMultiplier: t = ln(m) / (growthRate × speedFactor)
  */
 export function timeToMultiplier(multiplier: number, speedFactor: number = 1): number {
-  const growthRate = 0.15
-  return (Math.log(multiplier) / (growthRate * speedFactor)) * 1000
+  return (Math.log(multiplier) / (GROWTH_RATE * speedFactor)) * 1000
 }
 
 /**
@@ -69,19 +92,14 @@ export function expectedValuePerDollar(houseEdgePercent: number): number {
 }
 
 /**
- * Calculate payout in cents using integer math.
- * payout = floor(betCents × multiplier)
+ * Payout in cents, floored, in integer math. The multiplier is taken as
+ * whole hundredths first: `Math.floor(bet × multiplier)` in floating point
+ * paid a cent short on about 3% of bet/multiplier pairs (100 × 1.15 is
+ * 114.99999999999999). This is the only place a payout is computed.
  */
 export function calculatePayoutCents(betCents: number, multiplier: number): number {
-  return Math.floor(betCents * multiplier)
-}
-
-/**
- * Hourly expected cost of play.
- * cost = betSize × roundsPerHour × houseEdge
- */
-export function hourlyCostCents(betCents: number, roundsPerHour: number, houseEdgePercent: number): number {
-  return Math.round(betCents * roundsPerHour * (houseEdgePercent / 100))
+  const scaled = betCents * toHundredths(multiplier)
+  return (scaled - (scaled % 100)) / 100
 }
 
 /**

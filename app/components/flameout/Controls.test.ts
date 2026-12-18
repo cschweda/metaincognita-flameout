@@ -1,0 +1,103 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { computed, defineComponent, h, nextTick, ref, watch } from 'vue'
+import { setActivePinia, createPinia } from 'pinia'
+import { useFlameoutStore } from '~/stores/flameout'
+import Controls from './Controls.vue'
+
+// Nuxt's auto-imports only exist inside the Nuxt build; here they are plain
+// globals the raw SFC reads at runtime (same approach as AppHubLink.test.ts).
+const UIconStub = defineComponent({ setup: () => () => h('i') })
+
+function mountControls() {
+  const engine = { placeBetAndStart: vi.fn(), cashOut: vi.fn() }
+  vi.stubGlobal('ref', ref)
+  vi.stubGlobal('computed', computed)
+  vi.stubGlobal('watch', watch)
+  vi.stubGlobal('useFlameoutStore', useFlameoutStore)
+  vi.stubGlobal('useFlameoutEngine', () => engine)
+  const wrapper = mount(Controls, { global: { stubs: { UIcon: UIconStub } } })
+  const [bet, target] = wrapper.findAll('input[type="number"]')
+  return { wrapper, engine, bet: bet!, target: target! }
+}
+
+describe('FlameoutControls', () => {
+  let store: ReturnType<typeof useFlameoutStore>
+
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    store = useFlameoutStore()
+    store.initializeGame({ houseEdgePercent: 3, startingBankroll: 1000, speedFactor: 1, gameMode: 'classic' })
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows a session that loads AFTER the controls were set up', async () => {
+    // The game page loads the saved session in its onMounted, which runs
+    // after this component's setup has already copied the defaults.
+    const { wrapper, bet, target } = mountControls()
+    expect((bet.element as HTMLInputElement).value).toBe('10')
+    expect((target.element as HTMLInputElement).value).toBe('')
+
+    store.pendingBet = 2500
+    store.updateSettings({ autoCashoutTarget: 2 })
+    await nextTick()
+
+    expect((bet.element as HTMLInputElement).value).toBe('25')
+    expect((target.element as HTMLInputElement).value).toBe('2')
+    expect(wrapper.text()).toContain('Place Bet ($25.00)')
+  })
+
+  it('shows only Place Bet while waiting, and the reason when the bet is invalid', async () => {
+    const { wrapper } = mountControls()
+    expect(wrapper.text()).toContain('Place Bet')
+    expect(wrapper.text()).not.toContain('Next round')
+
+    store.pendingBet = 0
+    await nextTick()
+    expect(wrapper.text()).toContain('Minimum bet is $1.00')
+    expect(wrapper.text()).not.toContain('Next round')
+  })
+
+  it('writes the bet field through to the store without fighting the typist', async () => {
+    const { bet } = mountControls()
+    await bet.setValue('12.5')
+    expect(store.pendingBet).toBe(1250)
+    expect((bet.element as HTMLInputElement).value).toBe('12.5')
+
+    await bet.setValue('')
+    expect(store.pendingBet).toBe(0)
+    expect((bet.element as HTMLInputElement).value).toBe('')
+  })
+
+  it('rounds a typed auto-cashout target and shows the rounded value', async () => {
+    const { target } = mountControls()
+    await target.setValue('2.456')
+    await target.trigger('change')
+    await nextTick()
+    expect(store.settings.autoCashoutTarget).toBe(2.46)
+    expect((target.element as HTMLInputElement).value).toBe('2.46')
+
+    await target.setValue('1.001') // below the 1.01 minimum → off
+    await target.trigger('change')
+    await nextTick()
+    expect(store.settings.autoCashoutTarget).toBeNull()
+    expect((target.element as HTMLInputElement).value).toBe('')
+  })
+
+  it('keeps Cash Out disabled until there is something to cash', async () => {
+    const { wrapper } = mountControls()
+    store.startRound(5)
+    store.placeBet(1000)
+    store.setPhase('RUNNING')
+    await nextTick()
+
+    const cashOut = () => wrapper.findAll('button').find(b => b.text().includes('CASH OUT'))!
+    expect(cashOut().attributes('disabled')).toBeDefined()
+
+    store.updateMultiplier(1.01, 67)
+    await nextTick()
+    expect(cashOut().attributes('disabled')).toBeUndefined()
+  })
+})

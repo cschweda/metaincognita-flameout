@@ -2,7 +2,7 @@
 import { formatCents, dollarsToCents } from '~/types/flameout'
 import type { BatchSimResult, StrategyType } from '~/types/flameout'
 import { runBatchSimulation, STRATEGY_OPTIONS } from '~/composables/useFlameoutStrategy'
-import { clampNumber } from '~/utils/flameout-math'
+import { clampNumber, normalizeCashoutTarget, MIN_CASHOUT } from '~/utils/flameout-math'
 
 const STRATEGY_COLORS: Record<StrategyType, string> = {
   flat: '#34d399',
@@ -40,20 +40,30 @@ interface LabRun {
 }
 
 const runs = ref<LabRun[]>([])
+// What the results on screen were actually run with. The table, chart and
+// takeaway read this, never the form — editing a field after a run used to
+// rewrite the P/L column and the house edge under results it didn't produce.
+const ran = ref({ bankrollCents: 0, houseEdge: 3, seed: 0 })
 const simDurationMs = ref<number | null>(null)
 
 function runSimulation() {
   // Clamp free-typed inputs (a cashout target below 1.01× would "win" every
   // round at a nonsense RTP) and write back so the form shows the values
   // actually simulated.
-  baseBetDollars.value = clampNumber(baseBetDollars.value, 0.1, 100, 1)
-  cashoutTarget.value = clampNumber(cashoutTarget.value, 1.01, 1000, 2)
+  baseBetDollars.value = clampNumber(baseBetDollars.value, 1, 100, 1)
+  cashoutTarget.value = normalizeCashoutTarget(clampNumber(cashoutTarget.value, MIN_CASHOUT, 1000, 2)) ?? 2
   bankrollDollars.value = clampNumber(bankrollDollars.value, 10, 1_000_000, 1000)
   if (!Number.isFinite(seed.value)) seed.value = 1337
 
   const types: StrategyType[] = compareAll.value
     ? STRATEGY_OPTIONS.map(o => o.value)
     : [strategyType.value]
+
+  ran.value = {
+    bankrollCents: dollarsToCents(bankrollDollars.value),
+    houseEdge: houseEdge.value,
+    seed: seed.value
+  }
 
   const started = performance.now()
   runs.value = types.map((type) => {
@@ -83,7 +93,7 @@ function runSimulation() {
 const totalRoundsSimulated = computed(() =>
   runs.value.reduce((a, r) => a + r.result.roundsPlayed, 0))
 
-const expectedLossPerDollar = computed(() => houseEdge.value / 100)
+const expectedLossPerDollar = computed(() => ran.value.houseEdge / 100)
 
 // ── Chart ───────────────────────────────────────────────────────────────────
 
@@ -124,7 +134,7 @@ function chartPoint(index: number, balance: number, maxLen: number): string {
   return `${x.toFixed(1)},${yForBalance(balance).toFixed(1)}`
 }
 
-const startBalanceY = computed(() => yForBalance(dollarsToCents(bankrollDollars.value)))
+const startBalanceY = computed(() => yForBalance(ran.value.bankrollCents))
 
 function formatPercent(n: number): string {
   return `${(n * 100).toFixed(2)}%`
@@ -148,7 +158,7 @@ function formatRound(n: number | null): string {
         />
         Strategy Lab
       </h3>
-      <p class="text-neutral-500 text-xs mt-1">
+      <p class="text-neutral-400 text-xs mt-1">
         Batch-simulate betting systems over thousands of rounds. Every system faces the
         identical crash sequence (same seed) — the only variable is how it sizes bets.
       </p>
@@ -162,14 +172,17 @@ function formatRound(n: number | null): string {
           class="px-3 py-1.5 rounded-lg text-xs border transition-all"
           :class="compareAll
             ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
-            : 'bg-neutral-800 border-neutral-700 text-neutral-500 hover:text-neutral-300'"
+            : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300'"
           @click="compareAll = !compareAll"
         >
           Compare all five systems
         </button>
 
         <template v-if="!compareAll">
-          <span class="text-neutral-700">|</span>
+          <span
+            class="h-4 w-px bg-neutral-700"
+            aria-hidden="true"
+          />
           <button
             v-for="option in STRATEGY_OPTIONS"
             :key="option.value"
@@ -187,13 +200,13 @@ function formatRound(n: number | null): string {
 
       <!-- Numeric params -->
       <div class="flex flex-wrap items-end gap-x-5 gap-y-3">
-        <label class="flex flex-col gap-1 text-xs text-neutral-500">
+        <label class="flex flex-col gap-1 text-xs text-neutral-400">
           Base bet
           <span class="flex items-center gap-1">
             $<input
               v-model.number="baseBetDollars"
               type="number"
-              :min="0.1"
+              :min="1"
               :max="100"
               step="any"
               class="w-16 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none"
@@ -201,7 +214,7 @@ function formatRound(n: number | null): string {
           </span>
         </label>
 
-        <label class="flex flex-col gap-1 text-xs text-neutral-500">
+        <label class="flex flex-col gap-1 text-xs text-neutral-400">
           Cashout target
           <span class="flex items-center gap-1">
             <input
@@ -215,7 +228,7 @@ function formatRound(n: number | null): string {
           </span>
         </label>
 
-        <label class="flex flex-col gap-1 text-xs text-neutral-500">
+        <label class="flex flex-col gap-1 text-xs text-neutral-400">
           Bankroll
           <span class="flex items-center gap-1">
             $<input
@@ -229,7 +242,7 @@ function formatRound(n: number | null): string {
           </span>
         </label>
 
-        <div class="flex flex-col gap-1 text-xs text-neutral-500">
+        <div class="flex flex-col gap-1 text-xs text-neutral-400">
           Rounds
           <div class="flex gap-1">
             <button
@@ -246,7 +259,7 @@ function formatRound(n: number | null): string {
           </div>
         </div>
 
-        <div class="flex flex-col gap-1 text-xs text-neutral-500">
+        <div class="flex flex-col gap-1 text-xs text-neutral-400">
           House edge
           <div class="flex gap-1">
             <button
@@ -263,11 +276,12 @@ function formatRound(n: number | null): string {
           </div>
         </div>
 
-        <label class="flex flex-col gap-1 text-xs text-neutral-500">
+        <label class="flex flex-col gap-1 text-xs text-neutral-400">
           Seed
           <span class="flex items-center gap-1">
             <input
               v-model.number="seed"
+              aria-label="Random seed"
               type="number"
               :min="0"
               class="w-28 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none"
@@ -287,7 +301,7 @@ function formatRound(n: number | null): string {
         </label>
 
         <button
-          class="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-sm transition-all active:scale-[0.98] flex items-center gap-2"
+          class="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-700 to-orange-700 hover:from-amber-800 hover:to-orange-800 text-white font-bold text-sm transition-all active:scale-[0.98] flex items-center gap-2"
           @click="runSimulation"
         >
           <UIcon
@@ -334,7 +348,7 @@ function formatRound(n: number | null): string {
             fill="rgba(255,255,255,0.3)"
             font-size="9"
             font-family="monospace"
-          >start {{ formatCents(dollarsToCents(bankrollDollars)) }}</text>
+          >start {{ formatCents(ran.bankrollCents) }}</text>
           <polyline
             v-for="run in runs"
             :key="run.type"
@@ -365,14 +379,14 @@ function formatRound(n: number | null): string {
             class="ml-auto px-2 py-0.5 rounded text-[10px] border transition-all font-mono"
             :class="logScale
               ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
-              : 'bg-neutral-800 border-neutral-700 text-neutral-500 hover:text-neutral-300'"
+              : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300'"
             :aria-pressed="logScale"
             title="Log y-axis — see the grind under the Martingale spikes"
             @click="logScale = !logScale"
           >
             log y
           </button>
-          <span class="text-neutral-600 font-mono">
+          <span class="text-neutral-400 font-mono">
             dashed line = starting bankroll
           </span>
         </div>
@@ -382,7 +396,7 @@ function formatRound(n: number | null): string {
       <div class="rounded-lg border border-neutral-800 overflow-x-auto">
         <table class="w-full text-xs">
           <thead class="bg-neutral-900/80">
-            <tr class="text-neutral-500 uppercase tracking-wider">
+            <tr class="text-neutral-400 uppercase tracking-wider">
               <th class="px-3 py-2 text-left">
                 System
               </th>
@@ -426,9 +440,9 @@ function formatRound(n: number | null): string {
               </td>
               <td
                 class="px-3 py-2 text-right font-mono"
-                :class="run.result.finalBalance >= dollarsToCents(bankrollDollars) ? 'text-emerald-400' : 'text-red-400'"
+                :class="run.result.finalBalance >= ran.bankrollCents ? 'text-emerald-400' : 'text-red-400'"
               >
-                {{ run.result.finalBalance >= dollarsToCents(bankrollDollars) ? '+' : '' }}{{ formatCents(run.result.finalBalance - dollarsToCents(bankrollDollars)) }}
+                {{ run.result.finalBalance >= ran.bankrollCents ? '+' : '' }}{{ formatCents(run.result.finalBalance - ran.bankrollCents) }}
               </td>
               <td class="px-3 py-2 text-right font-mono text-neutral-400">
                 {{ formatCents(run.result.totalWagered) }}
@@ -441,7 +455,7 @@ function formatRound(n: number | null): string {
               </td>
               <td
                 class="px-3 py-2 text-right font-mono"
-                :class="run.result.busted ? 'text-red-400' : 'text-neutral-600'"
+                :class="run.result.busted ? 'text-red-400' : 'text-neutral-400'"
               >
                 {{ run.result.busted ? formatRound(run.result.bustedAtRound) : '—' }}
               </td>
@@ -454,7 +468,7 @@ function formatRound(n: number | null): string {
       <div class="rounded-lg bg-neutral-950/60 border border-neutral-800 p-3 space-y-1.5">
         <p class="text-xs text-neutral-400">
           <strong class="text-amber-400">The takeaway:</strong> every system's loss converges to
-          <span class="font-mono">total wagered × {{ houseEdge }}%</span> house edge
+          <span class="font-mono">total wagered × {{ ran.houseEdge }}%</span> house edge
           (expected loss {{ formatCents(Math.round(runs[0]!.result.totalWagered * expectedLossPerDollar)) }}
           for {{ runs[0]!.label }}'s wagering, for example). Betting systems change the
           <em>shape</em> of the ride — Martingale grinds upward then collapses, Paroli swings —
@@ -462,10 +476,10 @@ function formatRound(n: number | null): string {
         </p>
         <p
           v-if="simDurationMs !== null"
-          class="text-[10px] text-neutral-600 font-mono"
+          class="text-[10px] text-neutral-400 font-mono"
         >
           Simulated {{ totalRoundsSimulated.toLocaleString() }} rounds in {{ simDurationMs.toFixed(0) }}ms
-          · seed {{ seed }} · identical crash sequence across systems
+          · seed {{ ran.seed }} · identical crash sequence across systems
         </p>
       </div>
     </template>

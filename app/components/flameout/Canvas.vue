@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatCents } from '~/types/flameout'
+import { formatCents, JACKPOT_SPIN_MS } from '~/types/flameout'
 import type { GauntletItem, JackpotTrigger, FloatingText, SlotSpinState } from '~/types/flameout'
 import { currentMultiplier as calcMultiplier } from '~/utils/flameout-math'
 import {
@@ -10,6 +10,7 @@ import {
   yForMultiplier,
   drawJet,
   drawGauntletItem,
+  drawCrate,
   drawSlotTrigger,
   drawSlotOverlay,
   drawFloatingTexts,
@@ -18,11 +19,13 @@ import {
 import type { Star, Wisp, Particle } from '~/utils/canvas-draw'
 import {
   makeGauntletItem,
+  openCrate,
   gauntletSpawnInterval,
   makeJackpotTrigger,
   jackpotSpawnInterval,
   rollReels,
-  calcSlotPayout
+  calcSlotPayout,
+  gauntletReserveCents
 } from '~/utils/flameout-variants'
 import { isEditableTarget } from '~/utils/keyboard'
 
@@ -63,6 +66,10 @@ let nextItemId = 0
 let lastSpawnMs = 0
 let activeSpin: SlotSpinState | null = null
 const keysDown = { up: false, down: false }
+// Touch / mouse steering: the canvas-space y the jet should fly toward
+// while a pointer is held down, else null.
+let pointerTargetY: number | null = null
+let coarsePointer = false
 
 const SCROLL_PX_PER_MS = 0.12
 const JET_X_FRAC = 0.28
@@ -138,6 +145,7 @@ function resetVariantState() {
   nextItemId = 0
   lastSpawnMs = 0
   activeSpin = null
+  releaseKeys()
 }
 
 function updatePlayerPosition(dt: number) {
@@ -148,6 +156,15 @@ function updatePlayerPosition(dt: number) {
   const moveSpeed = Math.max(3, cssH * 0.011) * frames
   if (keysDown.up) playerYOffset -= moveSpeed
   if (keysDown.down) playerYOffset += moveSpeed
+
+  // A held pointer steers toward itself at the same speed the keys give —
+  // touch is a second way to fly, not a faster one.
+  if (pointerTargetY !== null && !keysDown.up && !keysDown.down) {
+    const multiplier = store.currentRound?.currentMultiplier || 1
+    const jetY = yForMultiplier(multiplier, cssH, computeMaxM(multiplier)) + playerYOffset
+    const gap = pointerTargetY - jetY
+    if (Math.abs(gap) > 4) playerYOffset += Math.sign(gap) * Math.min(moveSpeed, Math.abs(gap))
+  }
   const limit = maxPlayerOffset()
   playerYOffset = Math.max(-limit, Math.min(limit, playerYOffset))
 }
@@ -163,7 +180,12 @@ function updateFloatingTexts(dt: number, rise: number) {
 function updateGauntlet(currentMs: number, dt: number) {
   updatePlayerPosition(dt)
 
-  if (currentMs - lastSpawnMs > gauntletSpawnInterval(currentMs)) {
+  // The first crate is put up at once, on a short lead; the rest follow the
+  // normal schedule (which restarts from here).
+  if (nextItemId === 0) {
+    gauntletItems.push(makeGauntletItem(nextItemId++, currentMs, Math.random, true))
+    lastSpawnMs = currentMs
+  } else if (currentMs - lastSpawnMs > gauntletSpawnInterval(currentMs)) {
     gauntletItems.push(makeGauntletItem(nextItemId++, currentMs))
     lastSpawnMs = currentMs
   }
@@ -180,7 +202,11 @@ function updateGauntlet(currentMs: number, dt: number) {
 function updateJackpot(currentMs: number, dt: number) {
   updatePlayerPosition(dt)
 
-  if (currentMs - lastSpawnMs > jackpotSpawnInterval(currentMs)) {
+  // First trigger at once, on a short lead; the rest on the normal schedule
+  if (nextItemId === 0) {
+    jackpotTriggers.push(makeJackpotTrigger(nextItemId++, currentMs, Math.random, true))
+    lastSpawnMs = currentMs
+  } else if (currentMs - lastSpawnMs > jackpotSpawnInterval(currentMs)) {
     jackpotTriggers.push(makeJackpotTrigger(nextItemId++, currentMs))
     lastSpawnMs = currentMs
   }
@@ -202,7 +228,9 @@ function updateJackpot(currentMs: number, dt: number) {
       activeSpin.phase = 'stop3'
     } else if (activeSpin.phase === 'stop3' && elapsed > 1600) {
       activeSpin.phase = 'result'
-      // Balance was already settled at collection — this is just the reveal
+      // The stake left at collection; the payout lands now, with the reels,
+      // so the balance can't give the result away early.
+      store.revealJackpotSpin()
       if (activeSpin.payout > 0) {
         sideNetThisRound += activeSpin.payout
         const isTriple = activeSpin.reels[0] === activeSpin.reels[1] && activeSpin.reels[1] === activeSpin.reels[2]
@@ -215,7 +243,7 @@ function updateJackpot(currentMs: number, dt: number) {
           maxLife: 2000
         })
       }
-    } else if (activeSpin.phase === 'result' && elapsed > 2500) {
+    } else if (activeSpin.phase === 'result' && elapsed > JACKPOT_SPIN_MS) {
       activeSpin = null
       // Unfreezes round time AND persists the shifted clock, so a reload
       // from here on resolves the round on the frozen timeline.
@@ -379,30 +407,66 @@ function draw() {
       const pulse = Math.sin(globalTime * (isGauntlet.value ? 0.005 : 0.004))
 
       if (isGauntlet.value) {
-        // Draw items + collide in one pass
+        // Draw crates + collide in one pass
         for (const item of gauntletItems) {
-          if (item.collected || item.missed) continue
+          if (item.missed) continue
           const itemX = jetX + (item.timeMs - currentMs) * SCROLL_PX_PER_MS
           if (itemX < -20 || itemX > w + 20) continue
           const itemCurveY = yForMultiplier(calcMultiplier(item.timeMs, store.settings.speedFactor), h, maxM)
           const itemY = itemCurveY + item.yOffsetFrac * h
-          drawGauntletItem(ctx, item.type, itemX, itemY, item.radius, pulse)
+
+          if (item.collected) {
+            // The reveal: what the crate held, fading as it scrolls away
+            if (item.opened && item.opened.type !== 'empty') {
+              ctx.globalAlpha = Math.max(0, 1 - (currentMs - item.timeMs) / 900)
+              drawGauntletItem(ctx, item.opened.type, itemX, itemY, item.radius, pulse)
+              ctx.shadowBlur = 0
+              ctx.globalAlpha = 1
+            }
+            continue
+          }
+
+          drawCrate(ctx, itemX, itemY, item.radius, pulse)
 
           const dx = jetX - itemX
           const dy = jetY - itemY
           if (Math.sqrt(dx * dx + dy * dy) < item.radius + 16) {
+            // A crate can only be opened while the balance could cover the
+            // worst thing in it — otherwise opening one would be a free roll.
+            const reserve = gauntletReserveCents(round.betAmount)
+            if (store.bankroll.balance < reserve) {
+              item.missed = true
+              floatingTexts.push({
+                x: itemX,
+                y: itemY - 20,
+                text: `Need ${formatCents(reserve)} in reserve`,
+                color: '#a3a3a3',
+                life: 0,
+                maxLife: 1200
+              })
+              continue
+            }
+
+            // Decided here, on contact — not when the crate appeared
+            const outcome = openCrate(round.betAmount)
+            if (outcome.value !== 0 && !store.applySideGameDelta(outcome.value)) {
+              item.missed = true
+              continue
+            }
             item.collected = true
-            store.applySideGameDelta(item.value)
-            sideNetThisRound += item.value
+            item.opened = outcome
+            sideNetThisRound += outcome.value
             floatingTexts.push({
               x: itemX,
               y: itemY - 20,
-              text: item.value > 0 ? `+${formatCents(item.value)}` : formatCents(item.value),
-              color: item.value > 0 ? '#34d399' : '#ef4444',
+              text: outcome.type === 'empty'
+                ? 'Empty'
+                : `${outcome.value > 0 ? '+' : ''}${formatCents(outcome.value)} ${outcome.type}`,
+              color: outcome.value > 0 ? '#34d399' : outcome.value < 0 ? '#ef4444' : '#a3a3a3',
               life: 0,
               maxLife: 1200
             })
-            if (item.value < 0) triggerShake(4, 0.9)
+            if (outcome.value < 0) triggerShake(4, 0.9)
           }
         }
 
@@ -425,8 +489,8 @@ function draw() {
         ctx.stroke()
         ctx.setLineDash([])
 
-        drawSideNetHud(ctx, w, 'Bonus')
-        drawKeyHint(ctx, currentMs, jetX, '↑↓ Arrow keys to steer')
+        drawSideNetHud(ctx, w, 'Crates')
+        drawKeyHint(ctx, currentMs, jetX, coarsePointer ? 'Drag into a crate to open it — or fly past' : '↑↓ Steer into a crate to open it — or fly past')
       } else {
         // Jackpot: draw triggers + collide (no collection while a spin runs)
         for (const trigger of jackpotTriggers) {
@@ -452,14 +516,16 @@ function draw() {
               })
               continue
             }
-            trigger.collected = true
             const reels = rollReels()
             const payout = calcSlotPayout(reels, trigger.stake)
-            // Money settles at collection — the reel animation is pure
-            // presentation, so unmounting mid-spin can never eat a winning
-            // spin's payout. The HUD and floating text still reveal the
-            // outcome only when the reels stop.
-            store.applySideGameDelta(payout - trigger.stake)
+            // The store takes the stake now and owes the payout until the
+            // reels stop. It holds the spin, not this component, so
+            // unmounting mid-spin can never eat a winning spin's payout.
+            if (!store.startJackpotSpin(trigger.stake, payout)) {
+              trigger.missed = true
+              continue
+            }
+            trigger.collected = true
             sideNetThisRound -= trigger.stake
             floatingTexts.push({
               x: tX, y: tY - 20,
@@ -477,8 +543,6 @@ function draw() {
               triggerX: tX,
               triggerY: tY
             }
-            // Freeze round time while the reels roll (engine shifts startedAt)
-            store.jackpotSpinActive = true
           }
         }
 
@@ -492,7 +556,7 @@ function draw() {
         if (activeSpin) drawSlotOverlay(ctx, activeSpin, w, h, globalTime)
 
         drawSideNetHud(ctx, w, 'Slots net')
-        drawKeyHint(ctx, currentMs, jetX + 40, '↑↓ Steer to hit the golden slots')
+        drawKeyHint(ctx, currentMs, jetX + 40, coarsePointer ? 'Drag to hit the golden slots' : '↑↓ Steer to hit the golden slots')
       }
     } else {
       // ── Classic mode: curve tip at right edge ───────────────────────────
@@ -574,7 +638,7 @@ function draw() {
         drawSlotOverlay(ctx, activeSpin, w, h, globalTime)
       }
 
-      drawSideNetHud(ctx, w, isGauntlet.value ? 'Bonus' : 'Slots net')
+      drawSideNetHud(ctx, w, isGauntlet.value ? 'Crates' : 'Slots net')
 
       if (cashedOut) {
         const curveY = yForMultiplier(round.currentMultiplier, h, maxM)
@@ -752,6 +816,42 @@ function handleKeyDown(e: KeyboardEvent) {
   }
 }
 
+// A key released while the window is elsewhere never sends its keyup, and
+// the jet would keep drifting — drop held keys when focus leaves.
+function releaseKeys() {
+  keysDown.up = false
+  keysDown.down = false
+  pointerTargetY = null
+}
+
+// ── Pointer (touch, pen, mouse) steering ────────────────────────────────────
+
+function steeringLive(): boolean {
+  return isVariantMode.value && store.phase === 'RUNNING'
+}
+
+function pointerYInCanvas(e: PointerEvent): number | null {
+  const rect = canvasRef.value?.getBoundingClientRect()
+  return rect ? e.clientY - rect.top : null
+}
+
+function handlePointerDown(e: PointerEvent) {
+  if (!steeringLive()) return
+  pointerTargetY = pointerYInCanvas(e)
+  // Keep steering if the finger slides off the canvas edge
+  canvasRef.value?.setPointerCapture?.(e.pointerId)
+  e.preventDefault()
+}
+
+function handlePointerMove(e: PointerEvent) {
+  if (pointerTargetY === null || !steeringLive()) return
+  pointerTargetY = pointerYInCanvas(e)
+}
+
+function handlePointerUp() {
+  pointerTargetY = null
+}
+
 function handleKeyUp(e: KeyboardEvent) {
   if (e.code === 'ArrowUp' || e.code === 'KeyW') keysDown.up = false
   if (e.code === 'ArrowDown' || e.code === 'KeyS') keysDown.down = false
@@ -771,6 +871,7 @@ function onMotionPreferenceChange() {
 onMounted(() => {
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   reducedMotion = motionQuery.matches
+  coarsePointer = window.matchMedia('(pointer: coarse)').matches
   motionQuery.addEventListener('change', onMotionPreferenceChange)
 
   syncCanvasSize()
@@ -784,6 +885,7 @@ onMounted(() => {
 
   window.addEventListener('keydown', handleKeyDown)
   window.addEventListener('keyup', handleKeyUp)
+  window.addEventListener('blur', releaseKeys)
 })
 
 onUnmounted(() => {
@@ -792,6 +894,7 @@ onUnmounted(() => {
   motionQuery?.removeEventListener('change', onMotionPreferenceChange)
   window.removeEventListener('keydown', handleKeyDown)
   window.removeEventListener('keyup', handleKeyUp)
+  window.removeEventListener('blur', releaseKeys)
 })
 </script>
 
@@ -799,8 +902,16 @@ onUnmounted(() => {
   <canvas
     ref="canvasRef"
     role="img"
-    aria-label="Animated multiplier curve. Current value is shown below the chart."
+    :aria-label="isVariantMode
+      ? 'Animated multiplier curve. Steer with the arrow keys, or by touching and dragging. Current value is shown below the chart.'
+      : 'Animated multiplier curve. Current value is shown below the chart.'"
     class="w-full h-full max-h-[400px]"
+    :class="isVariantMode ? 'touch-none select-none' : ''"
     style="aspect-ratio: 2/1;"
+    @pointerdown="handlePointerDown"
+    @pointermove="handlePointerMove"
+    @pointerup="handlePointerUp"
+    @pointercancel="handlePointerUp"
+    @lostpointercapture="handlePointerUp"
   />
 </template>

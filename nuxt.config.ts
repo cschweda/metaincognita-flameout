@@ -16,6 +16,16 @@ export default defineNuxtConfig({
     enabled: true
   },
 
+  // Also set in app.vue, but /game is client-only: its prerendered shell is
+  // built from this, and without it the page had no <title> and no lang
+  // until the JavaScript arrived.
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      title: 'Flameout — Crash Game Simulator'
+    }
+  },
+
   css: ['~/assets/css/main.css'],
 
   colorMode: {
@@ -25,9 +35,9 @@ export default defineNuxtConfig({
 
   spaLoadingTemplate: true,
 
-  // The bottom nav navigates programmatically (to save the session first),
-  // so the prerender crawler can't discover every route from links — list
-  // them explicitly.
+  // Every route is listed rather than left to the prerender crawler: /game
+  // is reached by router.push from the setup screen, and its rule also has
+  // to switch SSR off.
   routeRules: {
     '/': { prerender: true },
     '/learn': { prerender: true },

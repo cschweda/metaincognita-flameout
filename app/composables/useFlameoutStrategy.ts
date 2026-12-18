@@ -41,7 +41,10 @@ export function nextBet(
 
     case 'paroli':
       if (previousWon === null || !previousWon) return strategy.baseBet
-      if (consecutiveWins >= 3) return strategy.baseBet
+      // Three wins complete a cycle and the next one starts from base:
+      // 1, 2, 4, 1, 2, 4 … (`>= 3` here left every win after the third at
+      // base until a loss — the cycle never restarted).
+      if (consecutiveWins % 3 === 0) return strategy.baseBet
       return Math.min(currentBet * 2, cap)
 
     default:
@@ -159,13 +162,5 @@ export const STRATEGY_OPTIONS: { value: StrategyType, label: string, description
   { value: 'martingale', label: 'Martingale', description: 'Double after loss, reset after win' },
   { value: 'dalembert', label: 'D\'Alembert', description: 'Increase by base after loss, decrease after win' },
   { value: 'fibonacci', label: 'Fibonacci', description: 'Advance the sequence on a loss, step back two on a win' },
-  { value: 'paroli', label: 'Paroli', description: 'Double after win (up to 3), reset after loss' }
+  { value: 'paroli', label: 'Paroli', description: 'Double after a win, back to base after three in a row or any loss' }
 ]
-
-export function useFlameoutStrategy() {
-  return {
-    nextBet,
-    runBatchSimulation,
-    STRATEGY_OPTIONS
-  }
-}

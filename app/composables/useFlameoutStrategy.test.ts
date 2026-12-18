@@ -64,6 +64,10 @@ describe('nextBet', () => {
     expect(nextBet(config, true, 100, 0, 1)).toBe(200)
     expect(nextBet(config, true, 200, 0, 2)).toBe(400)
     expect(nextBet(config, true, 400, 0, 3)).toBe(100) // reset after 3 wins
+    // …and the cycle starts again instead of sitting at base until a loss
+    expect(nextBet(config, true, 100, 0, 4)).toBe(200)
+    expect(nextBet(config, true, 200, 0, 5)).toBe(400)
+    expect(nextBet(config, true, 400, 0, 6)).toBe(100)
     expect(nextBet(config, false, 200, 1, 0)).toBe(100) // reset after loss
   })
 })

@@ -118,6 +118,32 @@ describe('useFlameoutEngine', () => {
       expect(store.currentRound!.cashoutMultiplier).toBeLessThan(2.05)
     })
 
+    it('wins an exact tie with the crash point, like auto-cashout does', () => {
+      startRoundWithBet(2, 1000)
+      vi.setSystemTime(Date.now() + elapsedFor(2)) // display reads 2.00×
+
+      expect(engine.cashOut()).toBe(true)
+      expect(store.currentRound!.cashoutMultiplier).toBe(2)
+      expect(store.bankroll.totalReturned).toBe(2000)
+    })
+
+    it('refuses a 1.00× refund — on an instant round or any other', () => {
+      startRoundWithBet(5, 1000)
+      expect(engine.cashOut()).toBe(false) // nothing to cash at 1.00×
+      expect(store.currentRound!.cashedOut).toBe(false)
+      expect(store.phase).toBe('RUNNING')
+      engine.cleanup()
+
+      store.settleRound()
+      store.setPhase('WAITING')
+      startRoundWithBet(1, 1000) // forced instant
+      expect(engine.cashOut()).toBe(false)
+      vi.setSystemTime(Date.now() + elapsedFor(1.01))
+      expect(engine.cashOut()).toBe(false)
+      expect(store.phase).toBe('CRASHED')
+      expect(store.bankroll.totalReturned).toBe(0)
+    })
+
     it('honours an auto-cashout target the stalled loop never got to fire', () => {
       store.updateSettings({ autoCashoutTarget: 2 })
       startRoundWithBet(3, 1000)
