@@ -423,7 +423,7 @@ describe('flameout store', () => {
       const payload = {
         version: 3,
         settings: {},
-        bankroll: {},
+        bankroll: { balance: 50_000 },
         roundHistory: [],
         pendingBet: 1000,
         phase: 'RUNNING',
@@ -435,6 +435,23 @@ describe('flameout store', () => {
       expect(store.loadFromLocalStorage()).toBe(true)
       expect(store.phase).toBe('WAITING')
       expect(store.currentRound).toBeNull()
+    })
+
+    it('applies the current minimum bet to an older session, and offers a re-buy if it is stranded', () => {
+      const payload = {
+        version: 3,
+        settings: { minBet: 10 }, // saved when the minimum was $0.10
+        bankroll: { balance: 60 }, // 60¢ — playable then, not now
+        roundHistory: [],
+        pendingBet: 50,
+        phase: 'WAITING'
+      }
+      localStorage.setItem('flameout-session', JSON.stringify(payload))
+      setActivePinia(createPinia())
+      const store = useFlameoutStore()
+      expect(store.loadFromLocalStorage()).toBe(true)
+      expect(store.settings.minBet).toBe(100)
+      expect(store.phase).toBe('BUSTED')
     })
 
     it('initializeGame persists the fresh session immediately', () => {

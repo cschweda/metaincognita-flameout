@@ -131,7 +131,9 @@ function sanitizePendingSpin(raw: unknown): PendingSpin | null {
 function sanitizeSettings(raw: unknown): GameSettings {
   const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const defaults = DEFAULT_SETTINGS
-  const minBet = Math.round(clampNumber(source.minBet, 1, 1_000_000, defaults.minBet))
+  // Never below the current minimum: sessions saved when it was $0.10 would
+  // otherwise keep the cent-floor drag the higher minimum exists to remove.
+  const minBet = Math.round(clampNumber(source.minBet, defaults.minBet, 1_000_000, defaults.minBet))
   const autoCashoutTarget = normalizeCashoutTarget(source.autoCashoutTarget)
   return {
     houseEdgePercent: clampNumber(source.houseEdgePercent, 0.5, 10, defaults.houseEdgePercent),
@@ -571,6 +573,12 @@ export const useFlameoutStore = defineStore('flameout', {
         // data) can't continue — park at the betting screen.
         if (!this.currentRound && (this.phase === 'RUNNING' || this.phase === 'CRASHED' || this.phase === 'SETTLING')) {
           this.phase = 'WAITING'
+        }
+
+        // A balance the minimum bet has since outgrown can't place a bet and
+        // would never reach the bust check — offer the re-buy now.
+        if (this.phase === 'WAITING' && this.bankroll.balance < this.settings.minBet) {
+          this.phase = 'BUSTED'
         }
 
         this.pendingSpin = sanitizePendingSpin(data.pendingSpin)

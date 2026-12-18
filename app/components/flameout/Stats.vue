@@ -29,14 +29,14 @@ const probResult = computed(() => {
     <div class="flex border-b border-neutral-800 shrink-0">
       <button
         class="flex-1 py-2 text-xs font-medium text-center transition-colors"
-        :class="activeTab === 'session' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-neutral-500 hover:text-neutral-300'"
+        :class="activeTab === 'session' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
         @click="activeTab = 'session'"
       >
         Session
       </button>
       <button
         class="flex-1 py-2 text-xs font-medium text-center transition-colors"
-        :class="activeTab === 'probability' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-neutral-500 hover:text-neutral-300'"
+        :class="activeTab === 'probability' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
         @click="activeTab = 'probability'"
       >
         Probability
@@ -44,12 +44,17 @@ const probResult = computed(() => {
     </div>
 
     <!-- Content -->
-    <div class="flex-1 overflow-y-auto p-3 space-y-4">
+    <div
+      class="flex-1 overflow-y-auto p-3 space-y-4"
+      tabindex="0"
+      role="region"
+      aria-label="Session statistics"
+    >
       <!-- Session tab -->
       <template v-if="activeTab === 'session'">
         <!-- Balance -->
         <div class="text-center pb-3 border-b border-neutral-800">
-          <div class="text-xs text-neutral-500 uppercase tracking-wider">
+          <div class="text-xs text-neutral-400 uppercase tracking-wider">
             Balance
           </div>
           <div class="text-2xl font-bold text-neutral-100 font-mono mt-1">
@@ -66,7 +71,7 @@ const probResult = computed(() => {
         <!-- Quick stats grid -->
         <div class="grid grid-cols-2 gap-2">
           <div class="bg-neutral-900/60 rounded-lg p-2.5">
-            <div class="text-[10px] text-neutral-600 uppercase">
+            <div class="text-[10px] text-neutral-400 uppercase">
               Rounds
             </div>
             <div class="text-sm font-bold text-neutral-200 font-mono">
@@ -74,7 +79,7 @@ const probResult = computed(() => {
             </div>
           </div>
           <div class="bg-neutral-900/60 rounded-lg p-2.5">
-            <div class="text-[10px] text-neutral-600 uppercase">
+            <div class="text-[10px] text-neutral-400 uppercase">
               Win Rate
             </div>
             <div class="text-sm font-bold text-neutral-200 font-mono">
@@ -82,7 +87,7 @@ const probResult = computed(() => {
             </div>
           </div>
           <div class="bg-neutral-900/60 rounded-lg p-2.5">
-            <div class="text-[10px] text-neutral-600 uppercase">
+            <div class="text-[10px] text-neutral-400 uppercase">
               Wagered
             </div>
             <div class="text-sm font-bold text-neutral-200 font-mono">
@@ -90,7 +95,7 @@ const probResult = computed(() => {
             </div>
           </div>
           <div class="bg-neutral-900/60 rounded-lg p-2.5">
-            <div class="text-[10px] text-neutral-600 uppercase">
+            <div class="text-[10px] text-neutral-400 uppercase">
               RTP
             </div>
             <div
@@ -104,14 +109,14 @@ const probResult = computed(() => {
 
         <!-- Streaks -->
         <div class="space-y-1.5 text-xs">
-          <div class="text-neutral-600 uppercase tracking-wider text-[10px] font-medium">
+          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium">
             Streaks
           </div>
           <div class="flex justify-between text-neutral-400">
             <span>Current</span>
             <span
               class="font-mono font-bold"
-              :class="stats.currentStreak > 0 ? 'text-emerald-400' : stats.currentStreak < 0 ? 'text-red-400' : 'text-neutral-600'"
+              :class="stats.currentStreak > 0 ? 'text-emerald-400' : stats.currentStreak < 0 ? 'text-red-400' : 'text-neutral-400'"
             >
               {{ stats.currentStreak > 0 ? `W${stats.currentStreak}` : stats.currentStreak < 0 ? `L${Math.abs(stats.currentStreak)}` : '—' }}
             </span>
@@ -128,7 +133,7 @@ const probResult = computed(() => {
 
         <!-- Financial details -->
         <div class="space-y-1.5 text-xs">
-          <div class="text-neutral-600 uppercase tracking-wider text-[10px] font-medium">
+          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium">
             Financial
           </div>
           <div class="flex justify-between text-neutral-400">
@@ -147,7 +152,7 @@ const probResult = computed(() => {
             v-if="store.settings.gameMode !== 'classic' || store.bankroll.sideGameNet !== 0"
             class="flex justify-between text-neutral-400"
           >
-            <span>Side Game <span class="text-neutral-600">(not in RTP)</span></span>
+            <span>Side Game <span class="text-neutral-400">(not in RTP)</span></span>
             <span
               class="font-mono"
               :class="store.bankroll.sideGameNet >= 0 ? 'text-emerald-400' : 'text-red-400'"
@@ -159,16 +164,16 @@ const probResult = computed(() => {
 
         <!-- Crash stats -->
         <div class="space-y-1.5 text-xs">
-          <div class="text-neutral-600 uppercase tracking-wider text-[10px] font-medium">
+          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium">
             Crash Points
           </div>
           <div class="flex justify-between text-neutral-400">
             <span>Average</span>
-            <span class="font-mono text-amber-400">{{ analytics.averageCrashPoint.value.toFixed(2) }}×</span>
+            <span class="font-mono text-amber-400">{{ store.roundHistory.length ? `${analytics.averageCrashPoint.value.toFixed(2)}×` : '—' }}</span>
           </div>
           <div class="flex justify-between text-neutral-400">
             <span>Median</span>
-            <span class="font-mono text-amber-400">{{ analytics.medianCrashPoint.value.toFixed(2) }}×</span>
+            <span class="font-mono text-amber-400">{{ store.roundHistory.length ? `${analytics.medianCrashPoint.value.toFixed(2)}×` : '—' }}</span>
           </div>
           <div class="flex justify-between text-neutral-400">
             <span title="Forced instant crashes — converges to the house edge">Instant (house edge)</span>
@@ -177,7 +182,7 @@ const probResult = computed(() => {
         </div>
 
         <!-- Config reminder -->
-        <div class="pt-2 border-t border-neutral-800 space-y-1 text-[10px] text-neutral-600">
+        <div class="pt-2 border-t border-neutral-800 space-y-1 text-[10px] text-neutral-400">
           <div class="flex justify-between">
             <span>House Edge</span>
             <span>{{ store.settings.houseEdgePercent }}%</span>
@@ -201,16 +206,18 @@ const probResult = computed(() => {
             <div class="flex items-center gap-2">
               <input
                 v-model.number="probInput"
+                aria-label="Target multiplier"
                 type="number"
                 :min="1.01"
                 :max="1000"
                 step="0.1"
                 class="w-full bg-neutral-800 border border-neutral-700 rounded px-3 py-2 text-sm text-neutral-200 font-mono focus:border-amber-500 focus:outline-none"
               >
-              <span class="text-neutral-500 text-sm">×</span>
+              <span class="text-neutral-400 text-sm">×</span>
             </div>
             <input
               v-model.number="probInput"
+              aria-label="Target multiplier slider"
               type="range"
               :min="1.01"
               :max="100"
@@ -247,7 +254,7 @@ const probResult = computed(() => {
               </div>
             </div>
 
-            <p class="text-[10px] text-neutral-600 leading-relaxed">
+            <p class="text-[10px] text-neutral-400 leading-relaxed">
               The EV is {{ probResult.ev.toFixed(4) }} per dollar regardless of cashout target.
               This is the house edge: {{ store.settings.houseEdgePercent }}%. No strategy changes this.
             </p>
@@ -255,13 +262,13 @@ const probResult = computed(() => {
 
           <!-- Common targets reference -->
           <div class="space-y-1.5">
-            <div class="text-[10px] text-neutral-600 uppercase tracking-wider font-medium">
+            <div class="text-[10px] text-neutral-400 uppercase tracking-wider font-medium">
               Common Targets
             </div>
             <div
               v-for="m in [1.5, 2, 3, 5, 10, 20, 50, 100]"
               :key="m"
-              class="flex justify-between text-xs text-neutral-500"
+              class="flex justify-between text-xs text-neutral-400"
             >
               <span>{{ formatMultiplier(m) }}</span>
               <span class="font-mono">{{ (analytics.getProbability(m) * 100).toFixed(1) }}%</span>

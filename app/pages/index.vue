@@ -75,7 +75,7 @@ function resumeGame() {
           <span class="text-amber-400">Flameout</span>
           <span class="text-neutral-300"> Simulator</span>
         </h1>
-        <p class="text-neutral-500 text-sm">
+        <p class="text-neutral-400 text-sm">
           A crash game simulator. No real money. Just math.
         </p>
       </div>
@@ -97,14 +97,14 @@ function resumeGame() {
               <UIcon
                 :name="mode.icon"
                 class="w-4 h-4"
-                :class="gameMode === mode.id ? 'text-amber-400' : 'text-neutral-500'"
+                :class="gameMode === mode.id ? 'text-amber-400' : 'text-neutral-400'"
               />
               <span
                 class="font-bold text-sm"
                 :class="gameMode === mode.id ? 'text-amber-400' : 'text-neutral-300'"
               >{{ mode.name }}</span>
             </div>
-            <p class="text-[10px] text-neutral-500 leading-tight">
+            <p class="text-[10px] text-neutral-400 leading-tight">
               {{ mode.description }}
             </p>
             <div
@@ -124,7 +124,7 @@ function resumeGame() {
           <p class="text-amber-400 text-sm font-medium">
             Session in progress
           </p>
-          <p class="text-neutral-500 text-xs mt-0.5">
+          <p class="text-neutral-400 text-xs mt-0.5">
             {{ store.bankroll.roundsPlayed }} rounds played
           </p>
         </div>
@@ -153,15 +153,16 @@ function resumeGame() {
               <div class="text-lg font-bold">
                 {{ preset.label }}
               </div>
-              <div class="text-[10px] mt-1 opacity-70">
+              <div class="text-[10px] mt-1">
                 {{ preset.description }}
               </div>
             </button>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-xs text-neutral-500">Custom:</span>
+            <span class="text-xs text-neutral-400">Custom:</span>
             <UInput
               v-model.number="houseEdge"
+              aria-label="Custom house edge, percent"
               type="number"
               :min="0.5"
               :max="10"
@@ -169,7 +170,7 @@ function resumeGame() {
               size="xs"
               class="w-20"
             />
-            <span class="text-xs text-neutral-500">%</span>
+            <span class="text-xs text-neutral-400">%</span>
           </div>
         </div>
 
@@ -192,9 +193,10 @@ function resumeGame() {
             </button>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-xs text-neutral-500">Custom: $</span>
+            <span class="text-xs text-neutral-400">Custom: $</span>
             <UInput
               v-model.number="startingBankroll"
+              aria-label="Custom starting bankroll, dollars"
               type="number"
               :min="100"
               :max="1000000"
@@ -229,7 +231,7 @@ function resumeGame() {
 
         <!-- Start button -->
         <button
-          class="w-full py-5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-xl tracking-wide transition-all duration-200 shadow-lg shadow-amber-900/30 hover:shadow-amber-800/40 active:scale-[0.98] flex items-center justify-center gap-3"
+          class="w-full py-5 rounded-xl bg-gradient-to-r from-amber-700 to-orange-700 hover:from-amber-800 hover:to-orange-800 text-white font-bold text-xl tracking-wide transition-all duration-200 shadow-lg shadow-amber-900/30 hover:shadow-amber-800/40 active:scale-[0.98] flex items-center justify-center gap-3"
           @click="startGame"
         >
           <UIcon
@@ -268,7 +270,7 @@ function resumeGame() {
       <div class="text-center space-y-2">
         <NuxtLink
           to="/learn"
-          class="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-amber-400 transition-colors"
+          class="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-amber-400 transition-colors"
         >
           <UIcon
             name="i-lucide-book-open"
@@ -276,7 +278,7 @@ function resumeGame() {
           />
           Learn the math behind crash games →
         </NuxtLink>
-        <p class="text-neutral-600 text-xs">
+        <p class="text-neutral-400 text-xs">
           All amounts are for simulation purposes only. No real money is wagered.
         </p>
       </div>

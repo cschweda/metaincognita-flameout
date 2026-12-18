@@ -24,7 +24,7 @@ export const GAME_MODES: GameModeInfo[] = [
     id: 'gauntlet',
     name: 'Gauntlet',
     tagline: 'Dodge, collect, survive',
-    description: 'Steer the jet with arrow keys to collect bonuses and dodge obstacles as the multiplier climbs.',
+    description: 'Steer the jet with the arrow keys, or by touch, to collect bonuses and dodge obstacles as the multiplier climbs.',
     icon: 'i-lucide-swords'
   },
   {

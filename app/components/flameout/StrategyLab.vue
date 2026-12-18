@@ -158,7 +158,7 @@ function formatRound(n: number | null): string {
         />
         Strategy Lab
       </h3>
-      <p class="text-neutral-500 text-xs mt-1">
+      <p class="text-neutral-400 text-xs mt-1">
         Batch-simulate betting systems over thousands of rounds. Every system faces the
         identical crash sequence (same seed) — the only variable is how it sizes bets.
       </p>
@@ -172,14 +172,17 @@ function formatRound(n: number | null): string {
           class="px-3 py-1.5 rounded-lg text-xs border transition-all"
           :class="compareAll
             ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
-            : 'bg-neutral-800 border-neutral-700 text-neutral-500 hover:text-neutral-300'"
+            : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300'"
           @click="compareAll = !compareAll"
         >
           Compare all five systems
         </button>
 
         <template v-if="!compareAll">
-          <span class="text-neutral-700">|</span>
+          <span
+            class="h-4 w-px bg-neutral-700"
+            aria-hidden="true"
+          />
           <button
             v-for="option in STRATEGY_OPTIONS"
             :key="option.value"
@@ -197,7 +200,7 @@ function formatRound(n: number | null): string {
 
       <!-- Numeric params -->
       <div class="flex flex-wrap items-end gap-x-5 gap-y-3">
-        <label class="flex flex-col gap-1 text-xs text-neutral-500">
+        <label class="flex flex-col gap-1 text-xs text-neutral-400">
           Base bet
           <span class="flex items-center gap-1">
             $<input
@@ -211,7 +214,7 @@ function formatRound(n: number | null): string {
           </span>
         </label>
 
-        <label class="flex flex-col gap-1 text-xs text-neutral-500">
+        <label class="flex flex-col gap-1 text-xs text-neutral-400">
           Cashout target
           <span class="flex items-center gap-1">
             <input
@@ -225,7 +228,7 @@ function formatRound(n: number | null): string {
           </span>
         </label>
 
-        <label class="flex flex-col gap-1 text-xs text-neutral-500">
+        <label class="flex flex-col gap-1 text-xs text-neutral-400">
           Bankroll
           <span class="flex items-center gap-1">
             $<input
@@ -239,7 +242,7 @@ function formatRound(n: number | null): string {
           </span>
         </label>
 
-        <div class="flex flex-col gap-1 text-xs text-neutral-500">
+        <div class="flex flex-col gap-1 text-xs text-neutral-400">
           Rounds
           <div class="flex gap-1">
             <button
@@ -256,7 +259,7 @@ function formatRound(n: number | null): string {
           </div>
         </div>
 
-        <div class="flex flex-col gap-1 text-xs text-neutral-500">
+        <div class="flex flex-col gap-1 text-xs text-neutral-400">
           House edge
           <div class="flex gap-1">
             <button
@@ -273,11 +276,12 @@ function formatRound(n: number | null): string {
           </div>
         </div>
 
-        <label class="flex flex-col gap-1 text-xs text-neutral-500">
+        <label class="flex flex-col gap-1 text-xs text-neutral-400">
           Seed
           <span class="flex items-center gap-1">
             <input
               v-model.number="seed"
+              aria-label="Random seed"
               type="number"
               :min="0"
               class="w-28 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none"
@@ -297,7 +301,7 @@ function formatRound(n: number | null): string {
         </label>
 
         <button
-          class="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-sm transition-all active:scale-[0.98] flex items-center gap-2"
+          class="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-700 to-orange-700 hover:from-amber-800 hover:to-orange-800 text-white font-bold text-sm transition-all active:scale-[0.98] flex items-center gap-2"
           @click="runSimulation"
         >
           <UIcon
@@ -375,14 +379,14 @@ function formatRound(n: number | null): string {
             class="ml-auto px-2 py-0.5 rounded text-[10px] border transition-all font-mono"
             :class="logScale
               ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
-              : 'bg-neutral-800 border-neutral-700 text-neutral-500 hover:text-neutral-300'"
+              : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300'"
             :aria-pressed="logScale"
             title="Log y-axis — see the grind under the Martingale spikes"
             @click="logScale = !logScale"
           >
             log y
           </button>
-          <span class="text-neutral-600 font-mono">
+          <span class="text-neutral-400 font-mono">
             dashed line = starting bankroll
           </span>
         </div>
@@ -392,7 +396,7 @@ function formatRound(n: number | null): string {
       <div class="rounded-lg border border-neutral-800 overflow-x-auto">
         <table class="w-full text-xs">
           <thead class="bg-neutral-900/80">
-            <tr class="text-neutral-500 uppercase tracking-wider">
+            <tr class="text-neutral-400 uppercase tracking-wider">
               <th class="px-3 py-2 text-left">
                 System
               </th>
@@ -451,7 +455,7 @@ function formatRound(n: number | null): string {
               </td>
               <td
                 class="px-3 py-2 text-right font-mono"
-                :class="run.result.busted ? 'text-red-400' : 'text-neutral-600'"
+                :class="run.result.busted ? 'text-red-400' : 'text-neutral-400'"
               >
                 {{ run.result.busted ? formatRound(run.result.bustedAtRound) : '—' }}
               </td>
@@ -472,7 +476,7 @@ function formatRound(n: number | null): string {
         </p>
         <p
           v-if="simDurationMs !== null"
-          class="text-[10px] text-neutral-600 font-mono"
+          class="text-[10px] text-neutral-400 font-mono"
         >
           Simulated {{ totalRoundsSimulated.toLocaleString() }} rounds in {{ simDurationMs.toFixed(0) }}ms
           · seed {{ ran.seed }} · identical crash sequence across systems

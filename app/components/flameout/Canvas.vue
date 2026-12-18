@@ -64,6 +64,10 @@ let nextItemId = 0
 let lastSpawnMs = 0
 let activeSpin: SlotSpinState | null = null
 const keysDown = { up: false, down: false }
+// Touch / mouse steering: the canvas-space y the jet should fly toward
+// while a pointer is held down, else null.
+let pointerTargetY: number | null = null
+let coarsePointer = false
 
 const SCROLL_PX_PER_MS = 0.12
 const JET_X_FRAC = 0.28
@@ -150,6 +154,15 @@ function updatePlayerPosition(dt: number) {
   const moveSpeed = Math.max(3, cssH * 0.011) * frames
   if (keysDown.up) playerYOffset -= moveSpeed
   if (keysDown.down) playerYOffset += moveSpeed
+
+  // A held pointer steers toward itself at the same speed the keys give —
+  // touch is a second way to fly, not a faster one.
+  if (pointerTargetY !== null && !keysDown.up && !keysDown.down) {
+    const multiplier = store.currentRound?.currentMultiplier || 1
+    const jetY = yForMultiplier(multiplier, cssH, computeMaxM(multiplier)) + playerYOffset
+    const gap = pointerTargetY - jetY
+    if (Math.abs(gap) > 4) playerYOffset += Math.sign(gap) * Math.min(moveSpeed, Math.abs(gap))
+  }
   const limit = maxPlayerOffset()
   playerYOffset = Math.max(-limit, Math.min(limit, playerYOffset))
 }
@@ -444,7 +457,7 @@ function draw() {
         ctx.setLineDash([])
 
         drawSideNetHud(ctx, w, 'Bonus')
-        drawKeyHint(ctx, currentMs, jetX, '↑↓ Arrow keys to steer')
+        drawKeyHint(ctx, currentMs, jetX, coarsePointer ? 'Touch and drag to steer' : '↑↓ Arrow keys, or drag, to steer')
       } else {
         // Jackpot: draw triggers + collide (no collection while a spin runs)
         for (const trigger of jackpotTriggers) {
@@ -510,7 +523,7 @@ function draw() {
         if (activeSpin) drawSlotOverlay(ctx, activeSpin, w, h, globalTime)
 
         drawSideNetHud(ctx, w, 'Slots net')
-        drawKeyHint(ctx, currentMs, jetX + 40, '↑↓ Steer to hit the golden slots')
+        drawKeyHint(ctx, currentMs, jetX + 40, coarsePointer ? 'Drag to hit the golden slots' : '↑↓ Steer to hit the golden slots')
       }
     } else {
       // ── Classic mode: curve tip at right edge ───────────────────────────
@@ -775,6 +788,35 @@ function handleKeyDown(e: KeyboardEvent) {
 function releaseKeys() {
   keysDown.up = false
   keysDown.down = false
+  pointerTargetY = null
+}
+
+// ── Pointer (touch, pen, mouse) steering ────────────────────────────────────
+
+function steeringLive(): boolean {
+  return isVariantMode.value && store.phase === 'RUNNING'
+}
+
+function pointerYInCanvas(e: PointerEvent): number | null {
+  const rect = canvasRef.value?.getBoundingClientRect()
+  return rect ? e.clientY - rect.top : null
+}
+
+function handlePointerDown(e: PointerEvent) {
+  if (!steeringLive()) return
+  pointerTargetY = pointerYInCanvas(e)
+  // Keep steering if the finger slides off the canvas edge
+  canvasRef.value?.setPointerCapture?.(e.pointerId)
+  e.preventDefault()
+}
+
+function handlePointerMove(e: PointerEvent) {
+  if (pointerTargetY === null || !steeringLive()) return
+  pointerTargetY = pointerYInCanvas(e)
+}
+
+function handlePointerUp() {
+  pointerTargetY = null
 }
 
 function handleKeyUp(e: KeyboardEvent) {
@@ -796,6 +838,7 @@ function onMotionPreferenceChange() {
 onMounted(() => {
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   reducedMotion = motionQuery.matches
+  coarsePointer = window.matchMedia('(pointer: coarse)').matches
   motionQuery.addEventListener('change', onMotionPreferenceChange)
 
   syncCanvasSize()
@@ -826,8 +869,16 @@ onUnmounted(() => {
   <canvas
     ref="canvasRef"
     role="img"
-    aria-label="Animated multiplier curve. Current value is shown below the chart."
+    :aria-label="isVariantMode
+      ? 'Animated multiplier curve. Steer with the arrow keys, or by touching and dragging. Current value is shown below the chart.'
+      : 'Animated multiplier curve. Current value is shown below the chart.'"
     class="w-full h-full max-h-[400px]"
+    :class="isVariantMode ? 'touch-none select-none' : ''"
     style="aspect-ratio: 2/1;"
+    @pointerdown="handlePointerDown"
+    @pointermove="handlePointerMove"
+    @pointerup="handlePointerUp"
+    @pointercancel="handlePointerUp"
+    @lostpointercapture="handlePointerUp"
   />
 </template>

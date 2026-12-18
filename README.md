@@ -1,3 +1,5 @@
+![Flameout — a multiplier curve climbing toward a crash](public/og.png)
+
 # Flameout
 
 **A crash game simulator for learning casino mathematics.**
@@ -440,9 +442,9 @@ The COVID-19 pandemic accelerated online gambling globally, and crash games — 
 Spribe's trajectory from 2020 onward is staggering:
 
 - **90% market share** of the crash game vertical
-- Integration with over **2,000 operators** worldwide
-- **77 million monthly active players** as of 2025
-- An estimated **€160 billion** in total wagers processed in 2025 — one of the largest single-game betting volumes in online casino history
+- Integration with **thousands of operators** worldwide (Spribe reported 4,500 active clients in January 2025)
+- More than **77 million monthly players** by the end of 2025, by Spribe's own figures
+- Over **$14 billion** in wagers in a single month (December 2024) — one of the largest single-game betting volumes in online casino history. These are company-reported numbers, not audited ones
 - Licensing from the UK Gambling Commission, Malta Gaming Authority, and multiple other jurisdictions
 - Partnerships with UFC, WWE, and AC Milan, plus ambassadors including UFC fighters Tom Aspinall and Alex Pereira
 

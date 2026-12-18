@@ -13,6 +13,14 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- **The game page works on a phone.** The stats sidebar was a fixed 320px column that opened by default and left about 70px for the game at 390px wide. Below 1024px it now starts closed and opens as an overlay; the header drops its round and edge labels on narrow screens
+- **Gauntlet and Jackpot can be steered by touch**: hold and drag on the canvas and the jet flies toward your finger, at the same speed the arrow keys give. They were keyboard-only
+- **WCAG AA contrast.** Muted text moved from `neutral-500`/`600` to `neutral-400`; gradient buttons are a shade darker; Cash Out uses dark text on amber; the LIVE badge no longer pulses its own text below the threshold
+- Space is left alone on a button or link reached with the keyboard, so a keyboard user's Space presses that control instead of placing a bet. A button that only kept focus from a mouse click no longer fires a second time on key-up
+- Sessions saved under the old $0.10 minimum bet now take the $1.00 minimum; one left with less than that is offered the re-buy
+- Cash Out is disabled for the instant before 1.01× shows
+- A typed auto-cashout target is shown as rounded (2.456 becomes 2.46)
+- Aviator's figures on the Learn page and README are the ones Spribe has published, and say so
 - **A manual cashout now wins an exact tie with the crash point, the same as auto-cashout.** The round ends once the multiplier moves *past* the crash point, so a cashout at m wins exactly when the crash point is at least m, however it was triggered. Manual play used to lose the tie, which cost about 0.01/m of unadvertised edge (96.1% measured at a 1.10× cashout against the advertised 97%)
 - **Nothing cashes out below 1.01×.** A 1.00× cashout was a refund that also counted as a win; a forced-instant round stays unwinnable
 - **One round resolver** (`utils/flameout-round.ts`). The live loop, manual cashout, re-entering the game page and settling from another page each carried their own copy of "auto-cashout first, then the crash" — which is how the tie rule drifted apart
@@ -47,6 +55,11 @@ All notable changes to Flameout will be documented in this file.
 
 ### Fixed
 
+- **"Next round..." no longer shows under the Place Bet button.** The bet-problem message sat inside the button's `v-if` chain and became its head
+- The setup page's custom edge and bankroll fields, and the game's bet, auto-cashout and probability fields, have accessible names
+- `/game` has a `<title>` and `lang` before JavaScript runs (its client-only shell had neither)
+- The stats sidebar can be scrolled from the keyboard
+- Average and median crash show a dash before the first round instead of 0.00×
 - **Payouts no longer lose a cent to floating point.** `Math.floor(bet × multiplier)` paid one cent short on about 3% of bet/multiplier pairs ($1 at 1.15× paid $1.14). Payouts are computed in integer hundredths, in one function
 - **The bet and auto-cashout fields show the saved session after a reload of `/game`.** They copied the defaults before the session loaded, so they read $10 and "off" while the engine used the saved bet and a still-active target
 - **Paroli restarts its cycle after three wins** (1, 2, 4, 1, 2, 4). It stayed at the base bet until the next loss
@@ -103,6 +116,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+
 - **Gauntlet item economy rebalanced to exactly zero EV** (weights × midpoint values sum to 0, verified by unit test) — the side game adds variance and skill, not free money
 - **Jackpot spins are now staked**: collecting a trigger deducts its stake; reels pay 10×/5×/2× the stake for triple-7s/triples/doubles (EV = stake, variance only). Triggers you can't afford are skipped
 - **Jackpot spins freeze round time** instead of letting the multiplier climb past the crash point; manual cashout is locked while reels roll (previously a spin could carry the round beyond its predetermined crash point — strictly +EV)
@@ -153,6 +167,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+
 - Variant modes position jet at 28% canvas width (left side) for item reaction time
 - Canvas render loop now runs continuously (background animates even during WAITING phase)
 - Grid lines glow intensity scales with multiplier
@@ -175,6 +190,7 @@ All notable changes to Flameout will be documented in this file.
 - GitHub link in bottom status bar
 
 ### Changed
+
 
 - Cash-out button is now a large, full-width, pulsing amber button during RUNNING phase (previously a small generic button)
 - Place Bet button is now a large green gradient button

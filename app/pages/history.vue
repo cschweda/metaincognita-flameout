@@ -37,7 +37,7 @@ function crashColor(point: number): string {
         <h1 class="text-2xl font-bold text-neutral-200">
           Round History
         </h1>
-        <p class="text-neutral-500 text-sm mt-1">
+        <p class="text-neutral-400 text-sm mt-1">
           {{ store.roundHistory.length }} rounds recorded
         </p>
       </div>
@@ -46,7 +46,7 @@ function crashColor(point: number): string {
         v-if="reversedHistory.length === 0"
         class="text-center py-16"
       >
-        <p class="text-neutral-600">
+        <p class="text-neutral-400">
           No rounds played yet. Start a game to see history.
         </p>
       </div>
@@ -57,7 +57,7 @@ function crashColor(point: number): string {
       >
         <table class="w-full text-sm">
           <thead class="bg-neutral-900/80">
-            <tr class="text-neutral-500 text-xs uppercase tracking-wider">
+            <tr class="text-neutral-400 text-xs uppercase tracking-wider">
               <th class="px-4 py-2.5 text-left">
                 #
               </th>
@@ -84,7 +84,7 @@ function crashColor(point: number): string {
               :key="round.id"
               class="hover:bg-neutral-900/40"
             >
-              <td class="px-4 py-2 text-neutral-500 font-mono text-xs">
+              <td class="px-4 py-2 text-neutral-400 font-mono text-xs">
                 {{ round.id }}
               </td>
               <td
@@ -98,13 +98,13 @@ function crashColor(point: number): string {
               </td>
               <td
                 class="px-4 py-2 text-right font-mono"
-                :class="round.cashoutMultiplier ? 'text-emerald-400' : 'text-neutral-600'"
+                :class="round.cashoutMultiplier ? 'text-emerald-400' : 'text-neutral-400'"
               >
                 {{ round.cashoutMultiplier ? formatMultiplier(round.cashoutMultiplier) : '—' }}
               </td>
               <td
                 class="px-4 py-2 text-right font-mono"
-                :class="round.profit > 0 ? 'text-emerald-400' : round.profit < 0 ? 'text-red-400' : 'text-neutral-600'"
+                :class="round.profit > 0 ? 'text-emerald-400' : round.profit < 0 ? 'text-red-400' : 'text-neutral-400'"
               >
                 {{ round.bet > 0 ? (round.profit >= 0 ? '+' : '') + formatCents(round.profit) : '—' }}
               </td>

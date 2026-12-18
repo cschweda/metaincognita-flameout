@@ -53,7 +53,7 @@ function tooltipText(round: RoundRecord): string {
 <template>
   <div class="border-t border-neutral-800 bg-neutral-900/80 shrink-0">
     <div class="flex items-center gap-1.5 px-3 py-1.5 overflow-x-auto scrollbar-hide">
-      <span class="text-[10px] text-neutral-600 uppercase tracking-wider shrink-0 mr-1">Crash points</span>
+      <span class="text-[10px] text-neutral-400 uppercase tracking-wider shrink-0 mr-1">Crash points</span>
       <UTooltip
         v-for="round in recentCrashes"
         :key="round.id"
@@ -72,7 +72,7 @@ function tooltipText(round: RoundRecord): string {
       </UTooltip>
       <span
         v-if="recentCrashes.length === 0"
-        class="text-[10px] text-neutral-700 italic"
+        class="text-[10px] text-neutral-400 italic"
       >
         No rounds yet — place a bet to start
       </span>

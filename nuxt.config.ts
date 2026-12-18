@@ -16,6 +16,16 @@ export default defineNuxtConfig({
     enabled: true
   },
 
+  // Also set in app.vue, but /game is client-only: its prerendered shell is
+  // built from this, and without it the page had no <title> and no lang
+  // until the JavaScript arrived.
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      title: 'Flameout — Crash Game Simulator'
+    }
+  },
+
   css: ['~/assets/css/main.css'],
 
   colorMode: {

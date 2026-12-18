@@ -33,7 +33,7 @@ function formatPercent(n: number): string {
         <h1 class="text-2xl font-bold text-neutral-200">
           Session Analysis
         </h1>
-        <p class="text-neutral-500 text-sm mt-1">
+        <p class="text-neutral-400 text-sm mt-1">
           Mathematical breakdown of your session
         </p>
       </div>
@@ -42,7 +42,7 @@ function formatPercent(n: number): string {
         v-if="store.bankroll.roundsPlayed === 0"
         class="text-center py-16"
       >
-        <p class="text-neutral-600">
+        <p class="text-neutral-400">
           No rounds played yet. Start a game to see analysis.
         </p>
       </div>
@@ -51,7 +51,7 @@ function formatPercent(n: number): string {
         <!-- Summary cards -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="rounded-lg bg-neutral-900/80 border border-neutral-800 p-4">
-            <div class="text-xs text-neutral-500 uppercase tracking-wider">
+            <div class="text-xs text-neutral-400 uppercase tracking-wider">
               Rounds
             </div>
             <div class="text-xl font-bold text-neutral-200 mt-1 font-mono">
@@ -59,7 +59,7 @@ function formatPercent(n: number): string {
             </div>
           </div>
           <div class="rounded-lg bg-neutral-900/80 border border-neutral-800 p-4">
-            <div class="text-xs text-neutral-500 uppercase tracking-wider">
+            <div class="text-xs text-neutral-400 uppercase tracking-wider">
               Win Rate
             </div>
             <div class="text-xl font-bold text-neutral-200 mt-1 font-mono">
@@ -67,7 +67,7 @@ function formatPercent(n: number): string {
             </div>
           </div>
           <div class="rounded-lg bg-neutral-900/80 border border-neutral-800 p-4">
-            <div class="text-xs text-neutral-500 uppercase tracking-wider">
+            <div class="text-xs text-neutral-400 uppercase tracking-wider">
               Empirical RTP
             </div>
             <div
@@ -78,7 +78,7 @@ function formatPercent(n: number): string {
             </div>
           </div>
           <div class="rounded-lg bg-neutral-900/80 border border-neutral-800 p-4">
-            <div class="text-xs text-neutral-500 uppercase tracking-wider">
+            <div class="text-xs text-neutral-400 uppercase tracking-wider">
               Net P&L
             </div>
             <div
@@ -99,27 +99,27 @@ function formatPercent(n: number): string {
             </h3>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
-                <span class="text-neutral-500">Total Wagered</span>
+                <span class="text-neutral-400">Total Wagered</span>
                 <span class="text-neutral-300 font-mono">{{ formatCents(stats.totalWagered) }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Total Returned</span>
+                <span class="text-neutral-400">Total Returned</span>
                 <span class="text-neutral-300 font-mono">{{ formatCents(stats.totalReturned) }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Peak Balance</span>
+                <span class="text-neutral-400">Peak Balance</span>
                 <span class="text-neutral-300 font-mono">{{ formatCents(stats.peakBalance) }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Max Drawdown</span>
+                <span class="text-neutral-400">Max Drawdown</span>
                 <span class="text-red-400 font-mono">{{ formatCents(stats.maxDrawdown) }}</span>
               </div>
               <div class="flex justify-between border-t border-neutral-800 pt-2">
-                <span class="text-neutral-500">Theoretical RTP</span>
+                <span class="text-neutral-400">Theoretical RTP</span>
                 <span class="text-neutral-400 font-mono">{{ formatPercent(1 - store.settings.houseEdgePercent / 100) }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Actual RTP</span>
+                <span class="text-neutral-400">Actual RTP</span>
                 <span
                   class="font-mono"
                   :class="stats.empiricalRTP >= 1 ? 'text-emerald-400' : 'text-amber-400'"
@@ -131,7 +131,7 @@ function formatPercent(n: number): string {
                 v-if="store.settings.gameMode !== 'classic' || store.bankroll.sideGameNet !== 0"
                 class="flex justify-between border-t border-neutral-800 pt-2"
               >
-                <span class="text-neutral-500">Side-Game Net</span>
+                <span class="text-neutral-400">Side-Game Net</span>
                 <span
                   class="font-mono"
                   :class="store.bankroll.sideGameNet >= 0 ? 'text-emerald-400' : 'text-red-400'"
@@ -142,7 +142,7 @@ function formatPercent(n: number): string {
             </div>
             <p
               v-if="store.settings.gameMode !== 'classic'"
-              class="text-[10px] text-neutral-600 leading-relaxed"
+              class="text-[10px] text-neutral-400 leading-relaxed"
             >
               The variant side game is tracked separately, so it never contaminates the
               crash-game RTP above. A Jackpot spin returns exactly its stake on average.
@@ -161,28 +161,28 @@ function formatPercent(n: number): string {
             </h3>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
-                <span class="text-neutral-500">Current Streak</span>
+                <span class="text-neutral-400">Current Streak</span>
                 <span
                   class="font-mono font-bold"
-                  :class="stats.currentStreak > 0 ? 'text-emerald-400' : stats.currentStreak < 0 ? 'text-red-400' : 'text-neutral-500'"
+                  :class="stats.currentStreak > 0 ? 'text-emerald-400' : stats.currentStreak < 0 ? 'text-red-400' : 'text-neutral-400'"
                 >
                   {{ stats.currentStreak > 0 ? `W${stats.currentStreak}` : stats.currentStreak < 0 ? `L${Math.abs(stats.currentStreak)}` : '—' }}
                 </span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Longest Win Streak</span>
+                <span class="text-neutral-400">Longest Win Streak</span>
                 <span class="text-emerald-400 font-mono">{{ stats.longestWinStreak }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Longest Loss Streak</span>
+                <span class="text-neutral-400">Longest Loss Streak</span>
                 <span class="text-red-400 font-mono">{{ stats.longestLossStreak }}</span>
               </div>
               <div class="flex justify-between border-t border-neutral-800 pt-2">
-                <span class="text-neutral-500">Rounds Won</span>
+                <span class="text-neutral-400">Rounds Won</span>
                 <span class="text-emerald-400 font-mono">{{ stats.roundsWon }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Rounds Lost</span>
+                <span class="text-neutral-400">Rounds Lost</span>
                 <span class="text-red-400 font-mono">{{ stats.roundsLost }}</span>
               </div>
             </div>
@@ -200,7 +200,7 @@ function formatPercent(n: number): string {
               :key="bin.label"
               class="flex items-center gap-3 text-xs"
             >
-              <span class="text-neutral-500 w-24 text-right font-mono shrink-0">{{ bin.label }}</span>
+              <span class="text-neutral-400 w-24 text-right font-mono shrink-0">{{ bin.label }}</span>
               <div class="flex-1 bg-neutral-800 rounded-full h-4 overflow-hidden relative">
                 <div
                   class="h-full bg-amber-500/60 rounded-full transition-all duration-300"
@@ -211,10 +211,10 @@ function formatPercent(n: number): string {
                   :style="{ width: `${store.roundHistory.length > 0 ? (bin.expected / store.roundHistory.length) * 100 : 0}%` }"
                 />
               </div>
-              <span class="text-neutral-500 w-10 text-right font-mono shrink-0">{{ bin.count }}</span>
+              <span class="text-neutral-400 w-10 text-right font-mono shrink-0">{{ bin.count }}</span>
             </div>
           </div>
-          <p class="text-[10px] text-neutral-600 mt-2">
+          <p class="text-[10px] text-neutral-400 mt-2">
             Bars = observed. Markers = theoretical. Converges over many rounds.
           </p>
         </div>
@@ -222,7 +222,7 @@ function formatPercent(n: number): string {
         <!-- Crash stats -->
         <div class="grid grid-cols-3 gap-3">
           <div class="rounded-lg bg-neutral-900/60 border border-neutral-800 p-4 text-center">
-            <div class="text-xs text-neutral-500 uppercase tracking-wider">
+            <div class="text-xs text-neutral-400 uppercase tracking-wider">
               Avg Crash
             </div>
             <div class="text-lg font-bold text-amber-400 mt-1 font-mono">
@@ -230,7 +230,7 @@ function formatPercent(n: number): string {
             </div>
           </div>
           <div class="rounded-lg bg-neutral-900/60 border border-neutral-800 p-4 text-center">
-            <div class="text-xs text-neutral-500 uppercase tracking-wider">
+            <div class="text-xs text-neutral-400 uppercase tracking-wider">
               Median Crash
             </div>
             <div class="text-lg font-bold text-amber-400 mt-1 font-mono">
@@ -239,7 +239,7 @@ function formatPercent(n: number): string {
           </div>
           <div class="rounded-lg bg-neutral-900/60 border border-neutral-800 p-4 text-center">
             <div
-              class="text-xs text-neutral-500 uppercase tracking-wider"
+              class="text-xs text-neutral-400 uppercase tracking-wider"
               title="Rounds the house-edge mechanism forced to crash at 1.00×"
             >
               Forced Instant
@@ -249,7 +249,7 @@ function formatPercent(n: number): string {
             </div>
           </div>
         </div>
-        <p class="text-[10px] text-neutral-600 leading-relaxed">
+        <p class="text-[10px] text-neutral-400 leading-relaxed">
           The average is a trap: this distribution is so heavy-tailed that its true mean is
           infinite, so the sample average never settles — one 200× round can drag it for
           hundreds of rounds. The median is the stable number. Forced instants converge to the
