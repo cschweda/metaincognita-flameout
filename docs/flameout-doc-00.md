@@ -69,7 +69,7 @@ Each round of Flameout follows a strict state machine:
 
 ### 2.2 Player Controls
 
-- **Bet amount input**: Manual entry or preset chip values. Range: $0.10 to $1,000 (simulated).
+- **Bet amount input**: Manual entry or preset chip values. Range: $1.00 to $1,000 (simulated).
 - **Cash-out button**: Active only during the RUNNING phase. Single press cashes out at the current displayed multiplier.
 - **Auto-cashout slider/input**: Set a target multiplier before the round. If the game reaches that multiplier, cash-out is automatic. This is the primary "strategy" control.
 - **Auto-bet toggle**: Repeat the same bet amount across consecutive rounds without manual re-entry.

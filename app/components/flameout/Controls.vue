@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
+import { MIN_CASHOUT, normalizeCashoutTarget } from '~/utils/flameout-math'
 
 const store = useFlameoutStore()
 const engine = useFlameoutEngine()
@@ -8,6 +9,15 @@ const betInput = ref(store.pendingBet / 100)
 
 watch(betInput, (val) => {
   store.pendingBet = Math.round(val * 100)
+})
+
+// The store is the truth and it can change underneath this component: the
+// game page loads the saved session in its onMounted, which runs AFTER this
+// setup has already copied the defaults, and "Continue here" re-reads it
+// again later. Without these two watchers the fields showed $10 and "off"
+// while the button and the engine used the saved bet and a live target.
+watch(() => store.pendingBet, (cents) => {
+  if (Math.round(Number(betInput.value) * 100) !== cents) betInput.value = cents / 100
 })
 
 function halveBet() {
@@ -34,9 +44,17 @@ function handleAction() {
 const autoCashoutInput = ref<number | null>(store.settings.autoCashoutTarget)
 
 watch(autoCashoutInput, (val) => {
-  store.updateSettings({
-    autoCashoutTarget: typeof val === 'number' && Number.isFinite(val) && val >= 1.01 ? val : null
-  })
+  const target = normalizeCashoutTarget(val)
+  store.updateSettings({ autoCashoutTarget: target })
+  // Show what the game will actually use: 2.456 becomes 2.46, 1.001 is off
+  if (val !== target) autoCashoutInput.value = target
+})
+
+// Nothing cashes out below MIN_CASHOUT, so the button waits for it
+const cashoutReady = computed(() => (store.currentRound?.currentMultiplier ?? 1) >= MIN_CASHOUT)
+
+watch(() => store.settings.autoCashoutTarget, (target) => {
+  if (normalizeCashoutTarget(autoCashoutInput.value) !== target) autoCashoutInput.value = target
 })
 
 // The auto-cashout field locks while a bet is at risk: the engine reads the
@@ -62,7 +80,7 @@ function toggleAutoBet() {
       <button
         v-if="store.phase === 'WAITING'"
         :disabled="!store.canPlaceBet"
-        class="w-full max-w-md py-4 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-lg tracking-wide transition-all duration-150 shadow-lg shadow-emerald-900/30 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        class="w-full max-w-md py-4 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 hover:to-emerald-700 text-white font-bold text-xl tracking-wide transition-all duration-150 shadow-lg shadow-emerald-900/30 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         @click="handleAction"
       >
         <UIcon
@@ -71,14 +89,6 @@ function toggleAutoBet() {
         />
         Place Bet ({{ formatCents(store.pendingBet) }})
       </button>
-
-      <p
-        v-if="store.betProblem"
-        role="status"
-        class="text-xs text-amber-400/90 -mt-1"
-      >
-        {{ store.betProblem }}
-      </p>
 
       <!-- RUNNING during a jackpot spin: round time is frozen, cashout locked -->
       <div
@@ -95,7 +105,8 @@ function toggleAutoBet() {
       <!-- RUNNING: Cash Out — pulsing, urgent, unmissable -->
       <button
         v-else-if="store.phase === 'RUNNING' && store.canCashOut"
-        class="w-full max-w-md py-5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-black text-2xl tracking-wide transition-all duration-100 shadow-xl shadow-amber-900/40 active:scale-[0.97] motion-safe:animate-pulse flex items-center justify-center gap-3 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-neutral-950"
+        :disabled="!cashoutReady"
+        class="disabled:opacity-60 disabled:cursor-not-allowed w-full max-w-md py-5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-neutral-950 font-black text-2xl tracking-wide transition-all duration-100 shadow-xl shadow-amber-900/40 active:scale-[0.97] motion-safe:animate-pulse flex items-center justify-center gap-3 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-neutral-950"
         @click="handleAction"
       >
         <UIcon
@@ -127,18 +138,31 @@ function toggleAutoBet() {
       <!-- SETTLING -->
       <div
         v-else
-        class="w-full max-w-md py-3 rounded-xl bg-neutral-800/50 border border-neutral-700 text-neutral-500 font-medium text-center"
+        class="w-full max-w-md py-3 rounded-xl bg-neutral-800/50 border border-neutral-700 text-neutral-400 font-medium text-center"
       >
         Next round...
       </div>
+
+      <!-- Kept OUT of the v-if chain above: sitting between the Place Bet
+           button and the first v-else-if, it became the chain's head, and the
+           "Next round..." fallback rendered under Place Bet whenever there
+           was no bet problem to show. -->
+      <p
+        v-if="store.betProblem"
+        role="status"
+        class="text-xs text-amber-400 -mt-1"
+      >
+        {{ store.betProblem }}
+      </p>
 
       <!-- Controls row -->
       <div class="flex flex-wrap items-center justify-center gap-2">
         <!-- Bet input -->
         <div class="flex items-center gap-1">
-          <span class="text-xs text-neutral-500">$</span>
+          <span class="text-xs text-neutral-400">$</span>
           <input
             v-model.number="betInput"
+            aria-label="Bet amount, dollars"
             type="number"
             :min="store.settings.minBet / 100"
             :max="Math.min(store.settings.maxBet, store.bankroll.balance) / 100"
@@ -171,33 +195,40 @@ function toggleAutoBet() {
           Max
         </button>
 
-        <span class="text-neutral-700">|</span>
+        <span
+          class="h-4 w-px bg-neutral-700"
+          aria-hidden="true"
+        />
 
         <!-- Auto-cashout — commits on blur/Enter (lazy), locked mid-flight -->
         <div class="flex items-center gap-1">
-          <span class="text-xs text-neutral-500">Auto-cashout:</span>
+          <span class="text-xs text-neutral-400">Auto-cashout:</span>
           <input
             v-model.lazy.number="autoCashoutInput"
+            aria-label="Auto-cashout multiplier, blank for off"
             type="number"
-            :min="1.01"
+            :min="MIN_CASHOUT"
             :max="10000"
-            step="any"
+            step="0.01"
             placeholder="off"
             :disabled="betInFlight"
             :title="betInFlight ? 'Locked while a bet is in flight' : 'Cash out automatically at this multiplier'"
             class="w-16 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none disabled:opacity-50"
           >
-          <span class="text-xs text-neutral-500">×</span>
+          <span class="text-xs text-neutral-400">×</span>
         </div>
 
-        <span class="text-neutral-700">|</span>
+        <span
+          class="h-4 w-px bg-neutral-700"
+          aria-hidden="true"
+        />
 
         <!-- Auto-bet toggle -->
         <button
           class="flex items-center gap-1 px-2 py-1 rounded text-xs border transition-all"
           :class="store.settings.autoBet
             ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
-            : 'bg-neutral-800 border-neutral-700 text-neutral-500 hover:text-neutral-300'"
+            : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300'"
           @click="toggleAutoBet"
         >
           <UIcon
@@ -208,7 +239,7 @@ function toggleAutoBet() {
         </button>
 
         <!-- Spacebar hint -->
-        <span class="text-[10px] text-neutral-600 ml-1">
+        <span class="text-[10px] text-neutral-400 ml-1">
           [Space]
         </span>
       </div>

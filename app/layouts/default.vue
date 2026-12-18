@@ -87,9 +87,9 @@ function saveSession() {
         </button>
         <span
           v-else
-          class="text-xs text-neutral-600"
+          class="text-xs text-neutral-400"
         >
-          <span class="text-amber-500/60">Flameout</span> Simulator
+          <span class="text-amber-400">Flameout</span> Simulator
         </span>
       </div>
       <div
@@ -101,7 +101,7 @@ function saveSession() {
              and the wordmark is worth more than this label. sr-only, not
              hidden — the status stays in the accessibility tree, and the
              pulsing dot still carries it visually. -->
-        <span class="text-[10px] text-neutral-500 max-sm:sr-only">Session active</span>
+        <span class="text-[10px] text-neutral-400 max-sm:sr-only">Session active</span>
       </div>
     </nav>
 
@@ -116,7 +116,7 @@ function saveSession() {
         <NuxtLink
           to="/history"
           class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="route.path === '/history' ? 'text-amber-400' : 'text-neutral-500 hover:text-neutral-300'"
+          :class="route.path === '/history' ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
           @click="saveSession"
         >
           <UIcon
@@ -128,7 +128,7 @@ function saveSession() {
         <NuxtLink
           to="/analysis"
           class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="route.path === '/analysis' ? 'text-amber-400' : 'text-neutral-500 hover:text-neutral-300'"
+          :class="route.path === '/analysis' ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
           @click="saveSession"
         >
           <UIcon
@@ -140,7 +140,7 @@ function saveSession() {
         <NuxtLink
           to="/learn"
           class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="route.path === '/learn' ? 'text-amber-400' : 'text-neutral-500 hover:text-neutral-300'"
+          :class="route.path === '/learn' ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
           @click="saveSession"
         >
           <UIcon
@@ -154,7 +154,7 @@ function saveSession() {
         href="https://github.com/cschweda/metaincognita-flameout"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-300 transition-colors"
+        class="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-300 transition-colors"
       >
         <UIcon
           name="i-simple-icons-github"

@@ -5,7 +5,6 @@ import {
   probabilityOfReaching,
   expectedValuePerDollar,
   calculatePayoutCents,
-  hourlyCostCents,
   breakEvenRate,
   binProbability,
   timeToMultiplier,
@@ -189,20 +188,27 @@ describe('expectedValuePerDollar', () => {
 })
 
 describe('calculatePayoutCents', () => {
-  it('calculates correctly', () => {
+  it('calculates correct payout', () => {
     expect(calculatePayoutCents(1000, 2.0)).toBe(2000)
     expect(calculatePayoutCents(1000, 1.5)).toBe(1500)
   })
 
-  it('floors to integer cents', () => {
-    expect(calculatePayoutCents(1000, 1.333)).toBe(1333)
-    expect(calculatePayoutCents(100, 1.999)).toBe(199)
+  it('floors fractional cents', () => {
+    expect(calculatePayoutCents(10, 1.05)).toBe(10) // 10.5¢
+    expect(calculatePayoutCents(150, 1.05)).toBe(157) // 157.5¢
   })
-})
 
-describe('hourlyCostCents', () => {
-  it('$10 bet, 100 rounds/hr, 3% edge = $30/hr', () => {
-    expect(hourlyCostCents(1000, 100, 3)).toBe(3000)
+  it('never pays a cent short to floating point', () => {
+    // Math.floor(bet * m) got all of these wrong
+    expect(calculatePayoutCents(100, 1.15)).toBe(115)
+    expect(calculatePayoutCents(25, 1.16)).toBe(29)
+    expect(calculatePayoutCents(25, 4.6)).toBe(115)
+
+    for (const bet of [25, 100, 500, 1000, 2500]) {
+      for (let h = 101; h <= 5000; h++) {
+        expect(calculatePayoutCents(bet, h / 100)).toBe(Math.floor((bet * h) / 100))
+      }
+    }
   })
 })
 

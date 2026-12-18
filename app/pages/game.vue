@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import type { GameMode } from '~/types/flameout'
-import { isEditableTarget } from '~/utils/keyboard'
+import { isEditableTarget, isKeyboardFocusedControl } from '~/utils/keyboard'
+import { calculatePayoutCents } from '~/utils/flameout-math'
 
 const route = useRoute()
 const router = useRouter()
@@ -12,7 +13,7 @@ const engine = useFlameoutEngine()
 function handleKeydown(e: KeyboardEvent) {
   // Key repeat would place a bet and instantly cash out at ~1.00×
   if (e.repeat) return
-  if (isEditableTarget(e.target)) return
+  if (isEditableTarget(e.target) || isKeyboardFocusedControl(e.target)) return
   if (e.code === 'Space') {
     e.preventDefault()
     if (store.heldByOtherTab) return
@@ -24,6 +25,15 @@ function handleKeydown(e: KeyboardEvent) {
       engine.cashOut()
     }
   }
+}
+
+// A button that kept focus after a mouse click (½, Max, Auto-bet) is still
+// "pressed" by Space on key-up in some browsers, on top of the bet or
+// cashout the key-down just made. Swallow that second action.
+function handleKeyup(e: KeyboardEvent) {
+  if (e.code !== 'Space') return
+  if (isEditableTarget(e.target) || isKeyboardFocusedControl(e.target)) return
+  e.preventDefault()
 }
 
 function enterSession() {
@@ -83,6 +93,8 @@ function continueHere() {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('keyup', handleKeyup)
+  showSidebar.value = window.matchMedia(WIDE_SCREEN).matches
   store.heldByOtherTab = false
   enterSession()
 })
@@ -90,9 +102,14 @@ onMounted(() => {
 onUnmounted(() => {
   engine.cleanup()
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('keyup', handleKeyup)
 })
 
-const showSidebar = ref(true)
+// Closed until we know there is room for it. Below the lg breakpoint the
+// sidebar is an overlay on top of the game, not a 320px column beside it —
+// on a phone the column left about 70px for the game itself.
+const showSidebar = ref(false)
+const WIDE_SCREEN = '(min-width: 1024px)'
 const showNewGameConfirm = ref(false)
 
 function confirmNewGame() {
@@ -102,7 +119,15 @@ function confirmNewGame() {
   router.replace('/')
 }
 
+const signedCents = (cents: number) => `${cents >= 0 ? '+' : ''}${formatCents(cents)}`
+
 const didCashOut = computed(() => store.currentRound?.cashedOut === true)
+
+const cashoutProfit = computed(() => {
+  const round = store.currentRound
+  if (!round?.cashoutMultiplier) return 0
+  return calculatePayoutCents(round.betAmount, round.cashoutMultiplier) - round.betAmount
+})
 
 const phaseLabel = computed(() => {
   switch (store.phase) {
@@ -120,7 +145,7 @@ const phaseLabel = computed(() => {
 const phaseBadgeClass = computed(() => {
   switch (store.phase) {
     case 'WAITING': return 'bg-blue-600/80 text-blue-100'
-    case 'RUNNING': return 'bg-emerald-600/80 text-emerald-100 motion-safe:animate-pulse'
+    case 'RUNNING': return 'bg-emerald-700 text-white'
     case 'CRASHED':
       if (didCashOut.value) return 'bg-emerald-600/80 text-emerald-100'
       return 'bg-red-600/80 text-red-100'
@@ -167,15 +192,25 @@ const liveAnnouncement = computed(() => {
           class="text-xs font-mono"
           :class="store.profitLoss >= 0 ? 'text-emerald-400' : 'text-red-400'"
         >
-          ({{ store.profitLoss >= 0 ? '+' : '' }}{{ formatCents(store.profitLoss) }})
+          ({{ signedCents(store.profitLoss) }})
+        </span>
+        <span
+          v-if="store.showProfitSplit"
+          class="text-xs font-mono text-neutral-400 max-md:hidden"
+        >
+          crash
+          <span :class="store.crashProfitLoss >= 0 ? 'text-emerald-400' : 'text-red-400'">{{ signedCents(store.crashProfitLoss) }}</span>
+          · side game
+          <span :class="store.bankroll.sideGameNet >= 0 ? 'text-emerald-400' : 'text-red-400'">{{ signedCents(store.bankroll.sideGameNet) }}</span>
         </span>
       </div>
       <div class="flex items-center gap-3">
-        <span class="text-neutral-500 text-xs">Round #{{ store.bankroll.roundsPlayed + 1 }}</span>
-        <span class="text-neutral-500 text-xs">{{ store.settings.houseEdgePercent }}% edge</span>
+        <span class="text-neutral-400 text-xs max-sm:hidden">Round #{{ store.bankroll.roundsPlayed + 1 }}</span>
+        <span class="text-neutral-400 text-xs max-sm:hidden">{{ store.settings.houseEdgePercent }}% edge</span>
         <button
-          class="text-neutral-500 hover:text-neutral-300 transition-colors"
+          class="text-neutral-400 hover:text-neutral-300 transition-colors"
           :aria-label="showSidebar ? 'Hide stats sidebar' : 'Show stats sidebar'"
+          :aria-expanded="showSidebar"
           @click="showSidebar = !showSidebar"
         >
           <UIcon
@@ -184,20 +219,20 @@ const liveAnnouncement = computed(() => {
           />
         </button>
         <button
-          class="text-neutral-500 hover:text-red-400 transition-colors text-xs flex items-center gap-1"
+          class="text-neutral-400 hover:text-red-400 transition-colors text-xs flex items-center gap-1"
           @click="showNewGameConfirm = true"
         >
           <UIcon
             name="i-lucide-rotate-ccw"
             class="w-3.5 h-3.5"
           />
-          New Game
+          <span class="max-sm:sr-only">New Game</span>
         </button>
       </div>
     </header>
 
     <!-- Main content -->
-    <div class="flex-1 flex overflow-hidden min-h-0">
+    <div class="flex-1 flex overflow-hidden min-h-0 relative">
       <!-- Left: game area -->
       <div class="flex-1 flex flex-col min-w-0 min-h-0">
         <!-- Phase badge -->
@@ -236,7 +271,7 @@ const liveAnnouncement = computed(() => {
               {{ formatMultiplier(store.currentRound?.cashoutMultiplier || 1) }}
             </div>
             <div class="text-emerald-400/80 text-lg font-mono mt-1">
-              +{{ formatCents(Math.floor((store.currentRound?.betAmount || 0) * (store.currentRound?.cashoutMultiplier || 0)) - (store.currentRound?.betAmount || 0)) }}
+              +{{ formatCents(cashoutProfit) }}
             </div>
           </div>
           <div
@@ -278,8 +313,9 @@ const liveAnnouncement = computed(() => {
 
       <!-- Right: stats sidebar -->
       <aside
-        class="border-l border-neutral-800 shrink-0 transition-all duration-300 overflow-hidden"
+        class="border-l border-neutral-800 shrink-0 transition-all duration-300 overflow-hidden max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:max-w-full max-lg:shadow-2xl max-lg:shadow-black/60"
         :class="showSidebar ? 'w-80' : 'w-0 border-l-0'"
+        :inert="!showSidebar"
       >
         <FlameoutStats />
       </aside>

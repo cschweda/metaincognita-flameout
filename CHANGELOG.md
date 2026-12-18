@@ -13,13 +13,33 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- **The first Gauntlet crate and the first Jackpot trigger arrive 1.2–2.0 seconds into the round**, instead of 3.9–5.9 and 5.0–7.0. About three rounds in four are still flying at that point; on the old schedule roughly half had crashed before any crate reached the jet
+- **Gauntlet items are mystery crates with a 3% house edge.** Every crate looks the same, and what it holds is rolled at the moment of contact, so steering decides how many side bets you take and never which ones — the way a real casino "skill" bonus works. The outcome table is unchanged and still balanced to zero; the edge is taken by a share of would-be bonuses coming up empty, sized so a crate costs 3% of what it puts at risk (39¢ at a $10 bet). Gauntlet used to pay anyone who steered well, which contradicted the simulator's own lesson
+- **P&L is split into crash game and side game** in the game header, the stats sidebar and the Analysis page, whenever a side game is in play. A good run in the Gauntlet can no longer hide what the house edge is doing to the crash bets underneath
+- **The game page works on a phone.** The stats sidebar was a fixed 320px column that opened by default and left about 70px for the game at 390px wide. Below 1024px it now starts closed and opens as an overlay; the header drops its round and edge labels on narrow screens
+- **Gauntlet and Jackpot can be steered by touch**: hold and drag on the canvas and the jet flies toward your finger, at the same speed the arrow keys give. They were keyboard-only
+- **WCAG AA contrast.** Muted text moved from `neutral-500`/`600` to `neutral-400`; gradient buttons are a shade darker; Cash Out uses dark text on amber; the LIVE badge no longer pulses its own text below the threshold
+- Space is left alone on a button or link reached with the keyboard, so a keyboard user's Space presses that control instead of placing a bet. A button that only kept focus from a mouse click no longer fires a second time on key-up
+- Sessions saved under the old $0.10 minimum bet now take the $1.00 minimum; one left with less than that is offered the re-buy
+- Cash Out is disabled for the instant before 1.01× shows
+- A typed auto-cashout target is shown as rounded (2.456 becomes 2.46)
+- Aviator's figures on the Learn page and README are the ones Spribe has published, and say so
+- **A manual cashout now wins an exact tie with the crash point, the same as auto-cashout.** The round ends once the multiplier moves *past* the crash point, so a cashout at m wins exactly when the crash point is at least m, however it was triggered. Manual play used to lose the tie, which cost about 0.01/m of unadvertised edge (96.1% measured at a 1.10× cashout against the advertised 97%)
+- **Nothing cashes out below 1.01×.** A 1.00× cashout was a refund that also counted as a win; a forced-instant round stays unwinnable
+- **One round resolver** (`utils/flameout-round.ts`). The live loop, manual cashout, re-entering the game page and settling from another page each carried their own copy of "auto-cashout first, then the crash" — which is how the tie rule drifted apart
+- **Minimum bet is $1.00** (was $0.10), in the game and the Strategy Lab. Payouts floor to the cent, and on a ten-cent bet that floor is most of the profit: 10¢ at 1.05× paid 10¢, an RTP of 92% against the advertised 97%. Sessions saved earlier keep their old minimum
+- **Gauntlet outcomes scale with the bet** (a coin is 10–50% of it). They were fixed at $1–$20 whatever the stake, so a ten-cent bet earned dollars per round
+- **A Gauntlet crate can only be opened while the balance covers the worst hazard at that bet.** A hazard the balance could not cover used to be trimmed to whatever was left, so betting the whole bankroll made mines free while coins still paid
+- **A Jackpot spin pays when the reels stop**, not when the trigger is collected — the header balance used to give the result away. The spin is held by the store and persisted, so leaving or reloading mid-spin keeps both the payout and the full time freeze
+- Cashout targets are rounded to two decimals wherever they are typed
+- Strategy Lab results show the bankroll, edge and seed they were run with; editing a field after a run no longer rewrites the P/L column
+- How to Play quotes the configured house edge instead of a fixed 3%
 - **The crash point is drawn when the bet is placed**, not staged while the player is still deciding. The staged outcome used to sit in the store — and in localStorage as soon as anything saved — where it could be read before betting
 - **Auto-bet resumes when you return to the game page** instead of waiting for a click
 - **Place Bet says why it is disabled** (below the minimum, above the balance, above the maximum)
 - **One session, one active tab.** Two tabs used to play their own stale copies and overwrite each other's saves. A tab now adopts what another tab saved, and the game page pauses behind a "Continue here" prompt until it is chosen again
 - **Re-buying no longer wipes the loss from P&L.** `initialBalance` is now the total bought in (starting bankroll plus re-buys); a busted-and-rebought session used to read `+$0.00`
 - **"Max Drawdown" is the worst peak-to-trough drop of the session.** It was the current distance below the peak, which snapped back to zero on every new high
-- **The Gauntlet copy is honest about its EV.** A *spawned* item averages zero — that is flying blind. Steering makes the side game pay, which is why it is tracked outside the crash RTP
 - **Content-Security-Policy drops `script-src 'unsafe-inline'`.** `scripts/write-csp.mjs` runs after `nuxt build`, hashes every inline script in the generated HTML, and writes the policy to `dist/_headers` (one of the scripts embeds the build id, so the hashes cannot live in `netlify.toml`). Also adds `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`
 - Node 22 everywhere (`.nvmrc`, Netlify, CI) — Node 20 reached end of life in April 2026
 - **Auto-cashout ties now win — in the live engine AND the Strategy Lab.** The engine required `target < crashPoint` (tie lost) while the Lab used `crashPoint >= target` (tie won). Exact ties aren't rare with two-decimal crash points (~0.24% of rounds at a 2× target), so live auto-cashout play converged ~0.5pp *below* the advertised RTP — 96.58% measured vs the Lab's 97.07% at a 3% edge over 5M simulated rounds — and identical strategies produced different numbers live vs simulated. Tie-wins is the convention under which the published table and the EV proof are exact: P(win at m) = P(crash ≥ m) = rtp/m
@@ -37,6 +57,17 @@ All notable changes to Flameout will be documented in this file.
 
 ### Fixed
 
+- **"Next round..." no longer shows under the Place Bet button.** The bet-problem message sat inside the button's `v-if` chain and became its head
+- The setup page's custom edge and bankroll fields, and the game's bet, auto-cashout and probability fields, have accessible names
+- `/game` has a `<title>` and `lang` before JavaScript runs (its client-only shell had neither)
+- The stats sidebar can be scrolled from the keyboard
+- Average and median crash show a dash before the first round instead of 0.00×
+- **Payouts no longer lose a cent to floating point.** `Math.floor(bet × multiplier)` paid one cent short on about 3% of bet/multiplier pairs ($1 at 1.15× paid $1.14). Payouts are computed in integer hundredths, in one function
+- **The bet and auto-cashout fields show the saved session after a reload of `/game`.** They copied the defaults before the session loaded, so they read $10 and "off" while the engine used the saved bet and a still-active target
+- **Paroli restarts its cycle after three wins** (1, 2, 4, 1, 2, 4). It stayed at the base bet until the next loss
+- **The EV proof on the Learn page** used the gross payout where the profit belongs; the algebra shown did not equal r − 1
+- Steering keys no longer stick when the window loses focus mid-flight
+- A cleared bet field says "Enter a bet amount" instead of disabling Place Bet without a reason
 - **A manual cashout could win a round that had already crashed.** It paid the last painted frame's multiplier; when frames stop (hidden or occluded tab) that value goes stale while the round keeps running. Cashout now resolves against the wall clock in game-time order, and the store refuses any multiplier above the crash point
 - **A `?demo=1` link silently replaced a saved session** on a fresh page load. Demo mode now only starts when there is no session to lose
 - **Persisted round history is rebuilt row by row on load.** Only `crashPoint` was checked, so a non-numeric `id` turned the round counter into `NaN` for the rest of the session. Balance, pending bet and in-flight bet are coerced to whole non-negative cents, and fractional-cent bets are rejected
@@ -58,6 +89,11 @@ All notable changes to Flameout will be documented in this file.
 - **In-flight rounds persist (storage v3), so closing the tab is never an undo.** The session is saved when a bet starts and when a cashout lands — including `currentRound` and the real phase — and a reload resolves the round from the wall clock via the existing resume machinery. Previously the last save was at the prior settle, so closing the tab within ~1.5s of a crash rolled the loss back, "Leave & Save" mid-round silently ate the bet, and browser-Back right after starting a game wiped the session (setup now saves immediately too)
 - **Custom setup inputs are clamped to their documented ranges** (house edge 0.5–10%, bankroll $1–$1M, speed 0.25–10×, known game modes). Typed values bypass HTML min/max, so a negative edge could silently produce a player-favorable game and a $0 bankroll started a session stuck at the betting screen. Strategy Lab inputs are clamped the same way (a cashout target below 1.01× "won" every round at a nonsense RTP)
 - **Holding Space no longer places a bet and instantly cashes out** — key repeat is ignored
+
+### Removed
+
+- Unused code: `conditionalProbability`, `getHourlyCost` / `hourlyCostCents`, `streakStats`, `lastCrashPoints`, `centsToDollars`, the `useFlameoutStrategy()` wrapper
+- The Learn page and README no longer promise a conditional-probability display that was never built
 
 ## [0.4.1] - 2026-06-11
 
@@ -81,6 +117,7 @@ All notable changes to Flameout will be documented in this file.
 - `pnpm dev:fresh` (`start-dev-server.sh`): kills anything on the dev port plus any stray dev server from this project, then starts a fresh one (`PORT=3001` to override the port)
 
 ### Changed
+
 
 - **Gauntlet item economy rebalanced to exactly zero EV** (weights × midpoint values sum to 0, verified by unit test) — the side game adds variance and skill, not free money
 - **Jackpot spins are now staked**: collecting a trigger deducts its stake; reels pay 10×/5×/2× the stake for triple-7s/triples/doubles (EV = stake, variance only). Triggers you can't afford are skipped
@@ -132,6 +169,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+
 - Variant modes position jet at 28% canvas width (left side) for item reaction time
 - Canvas render loop now runs continuously (background animates even during WAITING phase)
 - Grid lines glow intensity scales with multiplier
@@ -154,6 +192,7 @@ All notable changes to Flameout will be documented in this file.
 - GitHub link in bottom status bar
 
 ### Changed
+
 
 - Cash-out button is now a large, full-width, pulsing amber button during RUNNING phase (previously a small generic button)
 - Place Bet button is now a large green gradient button
