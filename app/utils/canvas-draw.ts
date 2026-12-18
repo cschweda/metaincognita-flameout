@@ -304,6 +304,32 @@ export function drawJet(
   ctx.restore()
 }
 
+/** A sealed mystery crate — identical for every crate, whatever it will hold. */
+export function drawCrate(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  pulse: number
+) {
+  const r = radius * (0.92 + 0.08 * pulse)
+  ctx.shadowColor = '#f59e0b'
+  ctx.shadowBlur = 10
+  ctx.fillStyle = '#92400e'
+  ctx.strokeStyle = '#fbbf24'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.rect(x - r, y - r, r * 2, r * 2)
+  ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.stroke()
+  ctx.fillStyle = '#fde68a'
+  ctx.font = `bold ${Math.round(r * 1.4)}px monospace`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('?', x, y + 1)
+}
+
 export function drawGauntletItem(
   ctx: CanvasRenderingContext2D,
   type: GauntletItemType,

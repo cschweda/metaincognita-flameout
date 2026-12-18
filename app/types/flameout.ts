@@ -23,8 +23,8 @@ export const GAME_MODES: GameModeInfo[] = [
   {
     id: 'gauntlet',
     name: 'Gauntlet',
-    tagline: 'Dodge, collect, survive',
-    description: 'Steer the jet with the arrow keys, or by touch, to collect bonuses and dodge obstacles as the multiplier climbs.',
+    tagline: 'Open the crate, or fly past',
+    description: 'Steer into mystery crates, or around them. Each one is a side bet decided on contact: a bonus, a hazard, or nothing.',
     icon: 'i-lucide-swords'
   },
   {
@@ -40,15 +40,21 @@ export const GAME_MODES: GameModeInfo[] = [
 
 export type GauntletItemType = 'coin' | 'star' | 'diamond' | 'mine' | 'asteroid'
 
+/** A mystery crate in flight. What is inside is not decided until it is opened. */
 export interface GauntletItem {
   id: number
-  type: GauntletItemType
-  timeMs: number // elapsed ms when item is at the jet's x position
+  timeMs: number // elapsed ms when the crate is at the jet's x position
   yOffsetFrac: number // offset from the curve as a fraction of canvas height (-0.38 to +0.38)
-  value: number // cents: positive = bonus, negative = obstacle
   collected: boolean
-  missed: boolean // scrolled past without collection
+  missed: boolean // scrolled past unopened
   radius: number
+  opened?: CrateOutcome // set on contact — drawn briefly as the reveal
+}
+
+/** What a crate turned out to hold. `empty` is a bonus the house edge took. */
+export interface CrateOutcome {
+  type: GauntletItemType | 'empty'
+  value: number // cents: positive = bonus, negative = hazard, 0 = empty
 }
 
 export interface FloatingText {
@@ -60,20 +66,31 @@ export interface FloatingText {
   maxLife: number
 }
 
-/** The bet the item table below is written for; values scale with the bet. */
+/** The bet the outcome table below is written for; values scale with the bet. */
 export const GAUNTLET_REFERENCE_BET = 1000 // $10.00
 
 /**
- * Values are cents at a $10.00 bet and scale linearly with the live bet
- * (see scaleToBet) — a fixed $1–$20 item against a $0.10 bet was a faucet
- * that paid a hundred times the stake.
+ * House edge on a crate, as a share of what it puts at risk (the worst
+ * hazard — the reserve a player must hold to open one). Real side bets carry
+ * an edge at least as large as the main game's.
+ */
+export const GAUNTLET_EDGE = 0.03
+
+/**
+ * What a mystery crate can hold. Values are cents at a $10.00 bet and scale
+ * linearly with the live bet (see scaleToBet).
  *
- * Item mix is balanced so the EV of a *spawned* item is exactly $0.00
- * (sum of weight × midpoint value = 0) — see gauntletSpawnEV() and its test.
- * That is the EV of flying blind, not of playing: the player steers, so
- * collecting coins and dodging mines is +EV by design. It is a skill game
- * bolted onto the crash game, which is why its result lives in sideGameNet
- * and never touches the crash RTP.
+ * Every crate looks the same in flight; its contents are rolled from this
+ * table at the moment of contact (see openCrate). That is how a real casino
+ * "skill" bonus works: the outcome comes from the random number generator,
+ * and the steering only decides how many side bets you take — never which.
+ * Flying past a crate is declining the bet.
+ *
+ * The table itself is balanced to an EV of exactly $0.00 (sum of weight ×
+ * midpoint = 0). The edge is then taken the way a slot takes it: a share of
+ * the would-be bonuses come up empty, sized so each crate costs
+ * GAUNTLET_EDGE of the amount at risk on average. See gauntletCrateEV().
+ * The result lives in sideGameNet and never touches the crash RTP.
  */
 export const GAUNTLET_ITEM_DEFS: Record<GauntletItemType, { color: string, glow: string, minValue: number, maxValue: number, weight: number }> = {
   coin: { color: '#fbbf24', glow: '#f59e0b', minValue: 100, maxValue: 500, weight: 40 },

@@ -153,11 +153,11 @@ function formatPercent(n: number): string {
             >
               The variant side game is tracked separately, so it never contaminates the
               crash-game RTP above. A Jackpot spin returns exactly its stake on average.
-              Gauntlet items scale with your bet and average out to zero only if you fly
-              blind — steer well and the side game pays, which is why it is kept out of
-              the RTP. Real casino
-              bonus features are never this generous: their "extras" are priced into the
-              house edge.
+              A Gauntlet crate is decided by the random number generator at the moment
+              you touch it: steering chooses how many side bets you take, never which
+              ones. Each crate costs 3% of what it puts at risk on average, so the more
+              you open, the more you are expected to lose. That is how a real casino
+              "skill" bonus works — the control is a feeling, not a fact.
             </p>
           </div>
 

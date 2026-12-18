@@ -6,18 +6,21 @@ import {
   gauntletReserveCents,
   gauntletSpawnEV,
   makeGauntletItem,
+  openCrate,
+  gauntletCrateEV,
+  crateEmptyProbability,
   rollReels,
   calcSlotPayout,
   slotSpinEV,
   makeJackpotTrigger,
   ITEM_Y_SPREAD_FRAC
 } from './flameout-variants'
-import { GAUNTLET_ITEM_DEFS, SLOT_OUTCOMES } from '~/types/flameout'
+import { GAUNTLET_ITEM_DEFS, GAUNTLET_EDGE, SLOT_OUTCOMES } from '~/types/flameout'
 import type { GauntletItemType } from '~/types/flameout'
 import { mulberry32 } from './flameout-rng'
 
 describe('gauntlet economy', () => {
-  it('spawned-item EV is exactly zero (no money faucet)', () => {
+  it('the outcome table is balanced to exactly zero before the edge', () => {
     expect(gauntletSpawnEV()).toBe(0)
   })
 
@@ -52,46 +55,81 @@ describe('gauntlet economy', () => {
     }
   })
 
-  it('empirical EV of spawned items converges near zero', () => {
-    const random = mulberry32(123)
-    const N = 200_000
-    let sum = 0
-    for (let i = 0; i < N; i++) {
-      sum += makeGauntletItem(i, 0, random).value
-    }
-    // Mean item value within ±$0.10 of zero over 200K spawns
-    expect(Math.abs(sum / N)).toBeLessThan(10)
-  })
-
-  it('scales item values with the bet and keeps the spawn EV at zero', () => {
+  it('scales values with the bet', () => {
     expect(scaleToBet(300, 1000)).toBe(300)
     expect(scaleToBet(300, 100)).toBe(30)
     expect(scaleToBet(-1300, 100)).toBe(-130)
     expect(scaleToBet(100, 1)).toBe(1) // never rounds an item away
-
-    for (const bet of [100, 2500, 100_000]) {
-      const random = mulberry32(bet)
-      const N = 200_000
-      let sum = 0
-      for (let i = 0; i < N; i++) sum += makeGauntletItem(i, 0, random, bet).value
-      // Mean within 1% of the bet of zero
-      expect(Math.abs(sum / N)).toBeLessThan(bet * 0.01)
-    }
   })
 
-  it('the reserve covers the worst hazard at any bet', () => {
+  it('the reserve covers the worst thing a crate can hold, at any bet', () => {
     expect(gauntletReserveCents(1000)).toBe(1300)
     expect(gauntletReserveCents(100)).toBe(130)
     const random = mulberry32(5)
     for (const bet of [100, 730, 5000]) {
       const reserve = gauntletReserveCents(bet)
       for (let i = 0; i < 5000; i++) {
-        expect(makeGauntletItem(i, 0, random, bet).value).toBeGreaterThanOrEqual(-reserve)
+        expect(openCrate(bet, random).value).toBeGreaterThanOrEqual(-reserve)
       }
     }
   })
+})
 
-  it('spawns items within the vertical band', () => {
+describe('mystery crates', () => {
+  it('a crate in flight carries no outcome — there is nothing to see coming', () => {
+    const crate = makeGauntletItem(1, 0, mulberry32(1))
+    expect(crate).not.toHaveProperty('type')
+    expect(crate).not.toHaveProperty('value')
+    expect(crate.opened).toBeUndefined()
+
+    // Every crate is the same size, so size cannot give the contents away
+    const random = mulberry32(2)
+    const radii = new Set(Array.from({ length: 500 }, (_, i) => makeGauntletItem(i, 0, random).radius))
+    expect(radii.size).toBe(1)
+  })
+
+  it('costs exactly the edge: EV = −3% of the amount at risk', () => {
+    expect(GAUNTLET_EDGE).toBe(0.03)
+    expect(gauntletCrateEV()).toBeCloseTo(-GAUNTLET_EDGE * gauntletReserveCents(1000), 10)
+    expect(gauntletCrateEV()).toBeCloseTo(-39, 10) // 39¢ per crate at a $10 bet
+    expect(crateEmptyProbability()).toBeGreaterThan(0)
+    expect(crateEmptyProbability()).toBeLessThan(1)
+  })
+
+  it('opening crates converges on that negative EV at every bet size', () => {
+    for (const bet of [100, 1000, 25_000]) {
+      const random = mulberry32(bet + 7)
+      const N = 400_000
+      let sum = 0
+      for (let i = 0; i < N; i++) sum += openCrate(bet, random).value
+      const expected = (gauntletCrateEV() * bet) / 1000
+      // within 1% of the bet of the analytic value — and clearly below zero
+      expect(Math.abs(sum / N - expected)).toBeLessThan(bet * 0.01)
+      expect(sum).toBeLessThan(0)
+    }
+  })
+
+  it('an empty crate is a bonus the edge took — hazards are never spared', () => {
+    const random = mulberry32(99)
+    const N = 200_000
+    let empty = 0, bonus = 0, hazard = 0
+    for (let i = 0; i < N; i++) {
+      const outcome = openCrate(1000, random)
+      if (outcome.type === 'empty') {
+        expect(outcome.value).toBe(0)
+        empty++
+      } else if (outcome.value > 0) {
+        bonus++
+      } else {
+        hazard++
+      }
+    }
+    // Table: 60% bonuses, 40% hazards
+    expect(hazard / N).toBeCloseTo(0.4, 2)
+    expect(empty / (empty + bonus)).toBeCloseTo(crateEmptyProbability(), 2)
+  })
+
+  it('spawns crates within the vertical band', () => {
     const random = mulberry32(99)
     for (let i = 0; i < 1000; i++) {
       const item = makeGauntletItem(i, 5000, random)

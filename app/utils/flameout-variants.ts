@@ -6,8 +6,8 @@
  * detects collisions.
  */
 
-import { GAUNTLET_ITEM_DEFS, GAUNTLET_REFERENCE_BET, SLOT_SYMBOLS, SLOT_OUTCOMES } from '~/types/flameout'
-import type { GauntletItem, GauntletItemType, JackpotTrigger, SlotSymbol } from '~/types/flameout'
+import { GAUNTLET_ITEM_DEFS, GAUNTLET_REFERENCE_BET, GAUNTLET_EDGE, SLOT_SYMBOLS, SLOT_OUTCOMES } from '~/types/flameout'
+import type { CrateOutcome, GauntletItem, GauntletItemType, JackpotTrigger, SlotSymbol } from '~/types/flameout'
 import type { RandomFn } from './flameout-rng'
 
 // ── Gauntlet ────────────────────────────────────────────────────────────────
@@ -53,11 +53,10 @@ export function rollGauntletItemValue(
 }
 
 /**
- * Balance a player must hold for the Gauntlet's items to be live: the worst
- * hazard at this bet. Without it a player who bet the whole bankroll flew
- * with nothing to lose — hazards cost whatever was left (nothing) while
- * bonuses still paid in full. Items are inert below the reserve, bonuses
- * and hazards alike, so every collision is paid for in full.
+ * Balance a player must hold to open a crate: the worst hazard at this bet,
+ * which is what a crate puts at risk. Without it a player who bet the whole
+ * bankroll opened crates with nothing to lose — hazards cost whatever was
+ * left (nothing) while bonuses still paid in full.
  */
 export function gauntletReserveCents(betCents: number): number {
   const worst = Math.max(...Object.values(GAUNTLET_ITEM_DEFS)
@@ -67,8 +66,8 @@ export function gauntletReserveCents(betCents: number): number {
 }
 
 /**
- * Analytic EV of one spawned item, in cents: Σ weight × midpoint / Σ weight.
- * The item table is balanced so this is exactly 0.
+ * Analytic EV of the outcome table before the edge, in cents at the
+ * reference bet: Σ weight × midpoint / Σ weight. Balanced to exactly 0.
  */
 export function gauntletSpawnEV(): number {
   const defs = Object.values(GAUNTLET_ITEM_DEFS)
@@ -77,22 +76,52 @@ export function gauntletSpawnEV(): number {
   return weighted / totalWeight
 }
 
-export function makeGauntletItem(
-  id: number,
-  currentMs: number,
-  random: RandomFn = Math.random,
-  betCents: number = GAUNTLET_REFERENCE_BET
-): GauntletItem {
+/** Mean bonus a crate would pay before the edge, in cents at the reference bet. */
+function meanBonusPerCrate(): number {
+  const defs = Object.values(GAUNTLET_ITEM_DEFS)
+  const totalWeight = defs.reduce((a, d) => a + d.weight, 0)
+  return defs
+    .filter(d => d.minValue > 0)
+    .reduce((a, d) => a + d.weight * ((d.minValue + d.maxValue) / 2), 0) / totalWeight
+}
+
+/**
+ * Share of would-be bonuses that come up empty. Sized so the bonuses lost
+ * equal GAUNTLET_EDGE of the amount a crate puts at risk (the reserve).
+ */
+export function crateEmptyProbability(): number {
+  return (GAUNTLET_EDGE * gauntletReserveCents(GAUNTLET_REFERENCE_BET)) / meanBonusPerCrate()
+}
+
+/**
+ * Analytic EV of opening one crate, in cents at the reference bet:
+ * −GAUNTLET_EDGE × the amount at risk. Negative, whatever the player does.
+ */
+export function gauntletCrateEV(): number {
+  return gauntletSpawnEV() - crateEmptyProbability() * meanBonusPerCrate()
+}
+
+/**
+ * Open a crate: roll what it holds, at the moment of contact. Nothing about
+ * the outcome exists before this call, so there is nothing to see coming
+ * and nothing to steer toward.
+ */
+export function openCrate(betCents: number, random: RandomFn = Math.random): CrateOutcome {
   const type = pickGauntletItemType(random)
+  if (GAUNTLET_ITEM_DEFS[type].minValue > 0 && random() < crateEmptyProbability()) {
+    return { type: 'empty', value: 0 }
+  }
+  return { type, value: rollGauntletItemValue(type, random, betCents) }
+}
+
+export function makeGauntletItem(id: number, currentMs: number, random: RandomFn = Math.random): GauntletItem {
   return {
     id,
-    type,
     timeMs: currentMs + 2500 + random() * 2000,
     yOffsetFrac: (random() - 0.5) * 2 * ITEM_Y_SPREAD_FRAC,
-    value: rollGauntletItemValue(type, random, betCents),
     collected: false,
     missed: false,
-    radius: type === 'diamond' ? 14 : type === 'star' ? 13 : 11
+    radius: 13
   }
 }
 

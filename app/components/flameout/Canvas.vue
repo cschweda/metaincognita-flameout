@@ -10,6 +10,7 @@ import {
   yForMultiplier,
   drawJet,
   drawGauntletItem,
+  drawCrate,
   drawSlotTrigger,
   drawSlotOverlay,
   drawFloatingTexts,
@@ -18,6 +19,7 @@ import {
 import type { Star, Wisp, Particle } from '~/utils/canvas-draw'
 import {
   makeGauntletItem,
+  openCrate,
   gauntletSpawnInterval,
   makeJackpotTrigger,
   jackpotSpawnInterval,
@@ -179,7 +181,7 @@ function updateGauntlet(currentMs: number, dt: number) {
   updatePlayerPosition(dt)
 
   if (currentMs - lastSpawnMs > gauntletSpawnInterval(currentMs)) {
-    gauntletItems.push(makeGauntletItem(nextItemId++, currentMs, Math.random, store.currentRound?.betAmount || undefined))
+    gauntletItems.push(makeGauntletItem(nextItemId++, currentMs))
     lastSpawnMs = currentMs
   }
 
@@ -396,44 +398,66 @@ function draw() {
       const pulse = Math.sin(globalTime * (isGauntlet.value ? 0.005 : 0.004))
 
       if (isGauntlet.value) {
-        // Draw items + collide in one pass
+        // Draw crates + collide in one pass
         for (const item of gauntletItems) {
-          if (item.collected || item.missed) continue
+          if (item.missed) continue
           const itemX = jetX + (item.timeMs - currentMs) * SCROLL_PX_PER_MS
           if (itemX < -20 || itemX > w + 20) continue
           const itemCurveY = yForMultiplier(calcMultiplier(item.timeMs, store.settings.speedFactor), h, maxM)
           const itemY = itemCurveY + item.yOffsetFrac * h
-          drawGauntletItem(ctx, item.type, itemX, itemY, item.radius, pulse)
+
+          if (item.collected) {
+            // The reveal: what the crate held, fading as it scrolls away
+            if (item.opened && item.opened.type !== 'empty') {
+              ctx.globalAlpha = Math.max(0, 1 - (currentMs - item.timeMs) / 900)
+              drawGauntletItem(ctx, item.opened.type, itemX, itemY, item.radius, pulse)
+              ctx.shadowBlur = 0
+              ctx.globalAlpha = 1
+            }
+            continue
+          }
+
+          drawCrate(ctx, itemX, itemY, item.radius, pulse)
 
           const dx = jetX - itemX
           const dy = jetY - itemY
           if (Math.sqrt(dx * dx + dy * dy) < item.radius + 16) {
-            // Items are live only while the balance could cover the worst
-            // hazard at this bet — otherwise bonuses would be a free roll.
+            // A crate can only be opened while the balance could cover the
+            // worst thing in it — otherwise opening one would be a free roll.
             const reserve = gauntletReserveCents(round.betAmount)
-            if (store.bankroll.balance < reserve || !store.applySideGameDelta(item.value)) {
+            if (store.bankroll.balance < reserve) {
               item.missed = true
               floatingTexts.push({
                 x: itemX,
                 y: itemY - 20,
                 text: `Need ${formatCents(reserve)} in reserve`,
-                color: '#737373',
+                color: '#a3a3a3',
                 life: 0,
                 maxLife: 1200
               })
               continue
             }
+
+            // Decided here, on contact — not when the crate appeared
+            const outcome = openCrate(round.betAmount)
+            if (outcome.value !== 0 && !store.applySideGameDelta(outcome.value)) {
+              item.missed = true
+              continue
+            }
             item.collected = true
-            sideNetThisRound += item.value
+            item.opened = outcome
+            sideNetThisRound += outcome.value
             floatingTexts.push({
               x: itemX,
               y: itemY - 20,
-              text: item.value > 0 ? `+${formatCents(item.value)}` : formatCents(item.value),
-              color: item.value > 0 ? '#34d399' : '#ef4444',
+              text: outcome.type === 'empty'
+                ? 'Empty'
+                : `${outcome.value > 0 ? '+' : ''}${formatCents(outcome.value)} ${outcome.type}`,
+              color: outcome.value > 0 ? '#34d399' : outcome.value < 0 ? '#ef4444' : '#a3a3a3',
               life: 0,
               maxLife: 1200
             })
-            if (item.value < 0) triggerShake(4, 0.9)
+            if (outcome.value < 0) triggerShake(4, 0.9)
           }
         }
 
@@ -456,8 +480,8 @@ function draw() {
         ctx.stroke()
         ctx.setLineDash([])
 
-        drawSideNetHud(ctx, w, 'Bonus')
-        drawKeyHint(ctx, currentMs, jetX, coarsePointer ? 'Touch and drag to steer' : '↑↓ Arrow keys, or drag, to steer')
+        drawSideNetHud(ctx, w, 'Crates')
+        drawKeyHint(ctx, currentMs, jetX, coarsePointer ? 'Drag into a crate to open it — or fly past' : '↑↓ Steer into a crate to open it — or fly past')
       } else {
         // Jackpot: draw triggers + collide (no collection while a spin runs)
         for (const trigger of jackpotTriggers) {
@@ -605,7 +629,7 @@ function draw() {
         drawSlotOverlay(ctx, activeSpin, w, h, globalTime)
       }
 
-      drawSideNetHud(ctx, w, isGauntlet.value ? 'Bonus' : 'Slots net')
+      drawSideNetHud(ctx, w, isGauntlet.value ? 'Crates' : 'Slots net')
 
       if (cashedOut) {
         const curveY = yForMultiplier(round.currentMultiplier, h, maxM)

@@ -13,6 +13,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- **Gauntlet items are mystery crates with a 3% house edge.** Every crate looks the same, and what it holds is rolled at the moment of contact, so steering decides how many side bets you take and never which ones — the way a real casino "skill" bonus works. The outcome table is unchanged and still balanced to zero; the edge is taken by a share of would-be bonuses coming up empty, sized so a crate costs 3% of what it puts at risk (39¢ at a $10 bet). Gauntlet used to pay anyone who steered well, which contradicted the simulator's own lesson
 - **P&L is split into crash game and side game** in the game header, the stats sidebar and the Analysis page, whenever a side game is in play. A good run in the Gauntlet can no longer hide what the house edge is doing to the crash bets underneath
 - **The game page works on a phone.** The stats sidebar was a fixed 320px column that opened by default and left about 70px for the game at 390px wide. Below 1024px it now starts closed and opens as an overlay; the header drops its round and edge labels on narrow screens
 - **Gauntlet and Jackpot can be steered by touch**: hold and drag on the canvas and the jet flies toward your finger, at the same speed the arrow keys give. They were keyboard-only
@@ -26,8 +27,8 @@ All notable changes to Flameout will be documented in this file.
 - **Nothing cashes out below 1.01×.** A 1.00× cashout was a refund that also counted as a win; a forced-instant round stays unwinnable
 - **One round resolver** (`utils/flameout-round.ts`). The live loop, manual cashout, re-entering the game page and settling from another page each carried their own copy of "auto-cashout first, then the crash" — which is how the tie rule drifted apart
 - **Minimum bet is $1.00** (was $0.10), in the game and the Strategy Lab. Payouts floor to the cent, and on a ten-cent bet that floor is most of the profit: 10¢ at 1.05× paid 10¢, an RTP of 92% against the advertised 97%. Sessions saved earlier keep their old minimum
-- **Gauntlet item values scale with the bet** (a coin is 10–50% of it). They were fixed at $1–$20 whatever the stake, so a ten-cent bet earned dollars per round
-- **Gauntlet items are only live while the balance covers the worst hazard at that bet.** A hazard the balance could not cover used to be trimmed to whatever was left, so betting the whole bankroll made mines free while coins still paid
+- **Gauntlet outcomes scale with the bet** (a coin is 10–50% of it). They were fixed at $1–$20 whatever the stake, so a ten-cent bet earned dollars per round
+- **A Gauntlet crate can only be opened while the balance covers the worst hazard at that bet.** A hazard the balance could not cover used to be trimmed to whatever was left, so betting the whole bankroll made mines free while coins still paid
 - **A Jackpot spin pays when the reels stop**, not when the trigger is collected — the header balance used to give the result away. The spin is held by the store and persisted, so leaving or reloading mid-spin keeps both the payout and the full time freeze
 - Cashout targets are rounded to two decimals wherever they are typed
 - Strategy Lab results show the bankroll, edge and seed they were run with; editing a field after a run no longer rewrites the P/L column
@@ -38,7 +39,6 @@ All notable changes to Flameout will be documented in this file.
 - **One session, one active tab.** Two tabs used to play their own stale copies and overwrite each other's saves. A tab now adopts what another tab saved, and the game page pauses behind a "Continue here" prompt until it is chosen again
 - **Re-buying no longer wipes the loss from P&L.** `initialBalance` is now the total bought in (starting bankroll plus re-buys); a busted-and-rebought session used to read `+$0.00`
 - **"Max Drawdown" is the worst peak-to-trough drop of the session.** It was the current distance below the peak, which snapped back to zero on every new high
-- **The Gauntlet copy is honest about its EV.** A *spawned* item averages zero — that is flying blind. Steering makes the side game pay, which is why it is tracked outside the crash RTP
 - **Content-Security-Policy drops `script-src 'unsafe-inline'`.** `scripts/write-csp.mjs` runs after `nuxt build`, hashes every inline script in the generated HTML, and writes the policy to `dist/_headers` (one of the scripts embeds the build id, so the hashes cannot live in `netlify.toml`). Also adds `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`
 - Node 22 everywhere (`.nvmrc`, Netlify, CI) — Node 20 reached end of life in April 2026
 - **Auto-cashout ties now win — in the live engine AND the Strategy Lab.** The engine required `target < crashPoint` (tie lost) while the Lab used `crashPoint >= target` (tie won). Exact ties aren't rare with two-decimal crash points (~0.24% of rounds at a 2× target), so live auto-cashout play converged ~0.5pp *below* the advertised RTP — 96.58% measured vs the Lab's 97.07% at a 3% edge over 5M simulated rounds — and identical strategies produced different numbers live vs simulated. Tie-wins is the convention under which the published table and the EV proof are exact: P(win at m) = P(crash ≥ m) = rtp/m
