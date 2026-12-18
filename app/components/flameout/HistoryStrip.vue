@@ -9,7 +9,7 @@ const recentCrashes = computed(() => {
 })
 
 function badgeClass(point: number): string {
-  if (point === 1.00) return 'bg-red-600/80 text-red-100 animate-pulse'
+  if (point === 1.00) return 'bg-red-600/80 text-red-100 motion-safe:animate-pulse'
   if (point < 1.20) return 'bg-red-500/60 text-red-200'
   if (point < 1.50) return 'bg-orange-500/50 text-orange-200'
   if (point < 2.00) return 'bg-yellow-500/40 text-yellow-200'

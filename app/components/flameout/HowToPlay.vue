@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const store = useFlameoutStore()
+
 const SEEN_KEY = 'flameout-how-to-play-seen'
 
 const show = ref(false)
@@ -94,7 +96,7 @@ function dismiss() {
               The catch
             </p>
             <p class="text-neutral-500 text-xs mt-0.5">
-              ~3% of rounds crash instantly at 1.00× — everyone loses no matter what. That's the house edge. Over time, no strategy beats it. The analytics panel will prove this to you.
+              ~{{ store.settings.houseEdgePercent }}% of rounds crash instantly at 1.00× — everyone loses no matter what. That's the house edge. Over time, no strategy beats it. The analytics panel will prove this to you.
             </p>
           </div>
         </div>

@@ -5,8 +5,7 @@ import {
   binProbability,
   probabilityOfReaching,
   expectedValuePerDollar,
-  breakEvenRate,
-  hourlyCostCents
+  breakEvenRate
 } from '~/utils/flameout-math'
 import type { DistributionBin } from '~/types/flameout'
 
@@ -28,14 +27,6 @@ export function useFlameoutAnalytics() {
 
       return { label: bin.label, min: bin.min, max: bin.max, count, expected }
     })
-  })
-
-  const streakStats = computed(() => {
-    return {
-      currentStreak: store.bankroll.currentStreak,
-      longestWinStreak: store.bankroll.longestWinStreak,
-      longestLossStreak: store.bankroll.longestLossStreak
-    }
   })
 
   const sessionStats = computed(() => ({
@@ -64,18 +55,6 @@ export function useFlameoutAnalytics() {
 
   function getBreakEvenRate(multiplier: number): number {
     return breakEvenRate(multiplier)
-  }
-
-  function getHourlyCost(betCents: number, roundsPerHour: number = 100): number {
-    return hourlyCostCents(betCents, roundsPerHour, store.settings.houseEdgePercent)
-  }
-
-  /**
-   * Conditional probability: P(next round >= m) given last N rounds below threshold.
-   * Always equals the unconditional probability — rounds are independent.
-   */
-  function conditionalProbability(multiplier: number, _priorRounds: number, _threshold: number): number {
-    return probabilityOfReaching(multiplier, store.settings.houseEdgePercent)
   }
 
   /**
@@ -115,15 +94,12 @@ export function useFlameoutAnalytics() {
 
   return {
     distributionData,
-    streakStats,
     sessionStats,
     averageCrashPoint,
     medianCrashPoint,
     instantCrashRate,
     getProbability,
     getExpectedValue,
-    getBreakEvenRate,
-    getHourlyCost,
-    conditionalProbability
+    getBreakEvenRate
   }
 }

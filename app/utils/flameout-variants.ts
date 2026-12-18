@@ -6,7 +6,7 @@
  * detects collisions.
  */
 
-import { GAUNTLET_ITEM_DEFS, SLOT_SYMBOLS, SLOT_OUTCOMES } from '~/types/flameout'
+import { GAUNTLET_ITEM_DEFS, GAUNTLET_REFERENCE_BET, SLOT_SYMBOLS, SLOT_OUTCOMES } from '~/types/flameout'
 import type { GauntletItem, GauntletItemType, JackpotTrigger, SlotSymbol } from '~/types/flameout'
 import type { RandomFn } from './flameout-rng'
 
@@ -29,13 +29,41 @@ export function pickGauntletItemType(random: RandomFn = Math.random): GauntletIt
   return 'coin'
 }
 
-/** Uniform value within the item's range (sign carried by the def). */
-export function rollGauntletItemValue(type: GauntletItemType, random: RandomFn = Math.random): number {
+/**
+ * Scale a table value (cents at the reference bet) to the live bet. Rounds
+ * the magnitude, so bonuses and hazards round the same way and the spawn EV
+ * stays zero; never rounds an item away to nothing.
+ */
+export function scaleToBet(valueAtReference: number, betCents: number): number {
+  const magnitude = Math.max(1, Math.round((Math.abs(valueAtReference) * betCents) / GAUNTLET_REFERENCE_BET))
+  return valueAtReference < 0 ? -magnitude : magnitude
+}
+
+/** Uniform value within the item's range (sign carried by the def), scaled to the bet. */
+export function rollGauntletItemValue(
+  type: GauntletItemType,
+  random: RandomFn = Math.random,
+  betCents: number = GAUNTLET_REFERENCE_BET
+): number {
   const def = GAUNTLET_ITEM_DEFS[type]
   const absMin = Math.min(Math.abs(def.minValue), Math.abs(def.maxValue))
   const absMax = Math.max(Math.abs(def.minValue), Math.abs(def.maxValue))
   const absVal = Math.round(random() * (absMax - absMin) + absMin)
-  return def.minValue < 0 ? -absVal : absVal
+  return scaleToBet(def.minValue < 0 ? -absVal : absVal, betCents)
+}
+
+/**
+ * Balance a player must hold for the Gauntlet's items to be live: the worst
+ * hazard at this bet. Without it a player who bet the whole bankroll flew
+ * with nothing to lose — hazards cost whatever was left (nothing) while
+ * bonuses still paid in full. Items are inert below the reserve, bonuses
+ * and hazards alike, so every collision is paid for in full.
+ */
+export function gauntletReserveCents(betCents: number): number {
+  const worst = Math.max(...Object.values(GAUNTLET_ITEM_DEFS)
+    .filter(d => d.minValue < 0)
+    .map(d => Math.max(Math.abs(d.minValue), Math.abs(d.maxValue))))
+  return Math.abs(scaleToBet(-worst, betCents))
 }
 
 /**
@@ -49,14 +77,19 @@ export function gauntletSpawnEV(): number {
   return weighted / totalWeight
 }
 
-export function makeGauntletItem(id: number, currentMs: number, random: RandomFn = Math.random): GauntletItem {
+export function makeGauntletItem(
+  id: number,
+  currentMs: number,
+  random: RandomFn = Math.random,
+  betCents: number = GAUNTLET_REFERENCE_BET
+): GauntletItem {
   const type = pickGauntletItemType(random)
   return {
     id,
     type,
     timeMs: currentMs + 2500 + random() * 2000,
     yOffsetFrac: (random() - 0.5) * 2 * ITEM_Y_SPREAD_FRAC,
-    value: rollGauntletItemValue(type, random),
+    value: rollGauntletItemValue(type, random, betCents),
     collected: false,
     missed: false,
     radius: type === 'diamond' ? 14 : type === 'star' ? 13 : 11

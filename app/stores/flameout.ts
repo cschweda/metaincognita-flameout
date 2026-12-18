@@ -6,17 +6,20 @@ import type {
   BankrollState,
   RoundRecord,
   CurrentRound,
+  PendingSpin,
   SetupConfig
 } from '~/types/flameout'
-import { DEFAULT_SETTINGS, GAME_MODES, dollarsToCents } from '~/types/flameout'
-import { clampNumber } from '~/utils/flameout-math'
+import { DEFAULT_SETTINGS, GAME_MODES, JACKPOT_SPIN_MS, dollarsToCents } from '~/types/flameout'
+import { clampNumber, calculatePayoutCents, normalizeCashoutTarget, MIN_CASHOUT } from '~/utils/flameout-math'
 
 export const STORAGE_KEY = 'flameout-session'
 
-// Bump when the persisted shape changes; loadFromLocalStorage migrates.
-// v3: in-flight rounds persist (currentRound + real phase) so a reload or
-// closed tab resolves the round instead of rolling the bet back.
-const STORAGE_VERSION = 3
+// Stamped on every save so a future loader CAN branch on it. Nothing reads it
+// today: loadFromLocalStorage rebuilds every field through the sanitizers,
+// which is what lets one loader accept every shape saved so far.
+// v3: in-flight rounds persist (currentRound + real phase).
+// v4: pendingSpin (a jackpot spin in progress).
+const STORAGE_VERSION = 4
 
 const GAME_PHASES: GamePhase[] = ['SETUP', 'WAITING', 'RUNNING', 'CRASHED', 'SETTLING', 'BUSTED']
 
@@ -107,22 +110,29 @@ function sanitizeRound(raw: unknown): CurrentRound | null {
   }
 }
 
+/** Coerce a persisted in-progress jackpot spin; null if there isn't one. */
+function sanitizePendingSpin(raw: unknown): PendingSpin | null {
+  if (!raw || typeof raw !== 'object') return null
+  const source = raw as Record<string, unknown>
+  if (typeof source.startedAt !== 'number' || !Number.isFinite(source.startedAt)) return null
+  return {
+    payout: Math.max(0, Math.round(asFiniteNumber(source.payout, 0))),
+    startedAt: source.startedAt,
+    shiftedMs: Math.max(0, asFiniteNumber(source.shiftedMs, 0))
+  }
+}
+
 /**
- * Coerce persisted settings into the documented ranges — the same clamps
- * initializeGame applies, repeated at the load boundary so a hand-edited
- * payload can't smuggle in a negative edge, an absurd speed, or an unknown
- * game mode. (The bankroll and round get this treatment; settings should too.)
+ * Coerce settings into the documented ranges. The single set of clamps:
+ * initializeGame runs free-typed setup values through it and the loader runs
+ * the saved payload through it, so neither can smuggle in a negative edge,
+ * an absurd speed, or an unknown game mode.
  */
 function sanitizeSettings(raw: unknown): GameSettings {
   const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const defaults = DEFAULT_SETTINGS
   const minBet = Math.round(clampNumber(source.minBet, 1, 1_000_000, defaults.minBet))
-  const autoCashoutTarget
-    = typeof source.autoCashoutTarget === 'number'
-      && Number.isFinite(source.autoCashoutTarget)
-      && source.autoCashoutTarget >= 1.01
-      ? source.autoCashoutTarget
-      : null
+  const autoCashoutTarget = normalizeCashoutTarget(source.autoCashoutTarget)
   return {
     houseEdgePercent: clampNumber(source.houseEdgePercent, 0.5, 10, defaults.houseEdgePercent),
     startingBankroll: Math.round(clampNumber(source.startingBankroll, 100, 100_000_000, defaults.startingBankroll)),
@@ -133,6 +143,20 @@ function sanitizeSettings(raw: unknown): GameSettings {
     autoBet: source.autoBet === true,
     gameMode: GAME_MODES.some(m => m.id === source.gameMode) ? source.gameMode as GameMode : 'classic'
   }
+}
+
+type BetRejection = 'invalid' | 'min' | 'balance' | 'max'
+
+/** The one statement of what makes a bet acceptable; null when it is. */
+function betRejection(amount: number, settings: GameSettings, balance: number): BetRejection | null {
+  // NaN slips through every comparison (all false) and would poison the
+  // balance. Bets are whole cents: a fractional one would leave the balance
+  // fractional for good.
+  if (!Number.isInteger(amount)) return 'invalid'
+  if (amount < settings.minBet) return 'min'
+  if (amount > balance) return 'balance'
+  if (amount > settings.maxBet) return 'max'
+  return null
 }
 
 export const useFlameoutStore = defineStore('flameout', {
@@ -156,6 +180,9 @@ export const useFlameoutStore = defineStore('flameout', {
     // Jackpot mode: freeze round time while the reels spin
     jackpotSpinActive: false,
 
+    // The spin in progress — stake taken, payout owed at the reveal
+    pendingSpin: null as PendingSpin | null,
+
     // Another tab wrote this session while the game page was open here. The
     // game page parks behind a "continue here" prompt until the player picks
     // this tab again. Never persisted.
@@ -170,8 +197,7 @@ export const useFlameoutStore = defineStore('flameout', {
     canPlaceBet: (state): boolean => {
       return state.phase === 'WAITING'
         && !state.heldByOtherTab
-        && state.pendingBet >= state.settings.minBet
-        && state.pendingBet <= Math.min(state.settings.maxBet, state.bankroll.balance)
+        && betRejection(state.pendingBet, state.settings, state.bankroll.balance) === null
     },
 
     canCashOut: (state): boolean => {
@@ -186,14 +212,14 @@ export const useFlameoutStore = defineStore('flameout', {
     // Why Place Bet is disabled, in the player's terms — null when it isn't.
     betProblem: (state): string | null => {
       if (state.phase !== 'WAITING') return null
-      const { minBet, maxBet } = state.settings
       const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
-      if (state.pendingBet < minBet) return `Minimum bet is ${dollars(minBet)}`
-      if (state.pendingBet > state.bankroll.balance) {
-        return `Bet is more than your balance (${dollars(state.bankroll.balance)})`
+      switch (betRejection(state.pendingBet, state.settings, state.bankroll.balance)) {
+        case 'invalid': return 'Enter a bet amount'
+        case 'min': return `Minimum bet is ${dollars(state.settings.minBet)}`
+        case 'balance': return `Bet is more than your balance (${dollars(state.bankroll.balance)})`
+        case 'max': return `Maximum bet is ${dollars(state.settings.maxBet)}`
+        default: return null
       }
-      if (state.pendingBet > maxBet) return `Maximum bet is ${dollars(maxBet)}`
-      return null
     },
 
     winRate: (state): number => {
@@ -217,10 +243,6 @@ export const useFlameoutStore = defineStore('flameout', {
         state.bankroll.maxDrawdown,
         state.bankroll.peakBalance - state.bankroll.balance
       )
-    },
-
-    lastCrashPoints: (state): number[] => {
-      return state.roundHistory.slice(-30).map(r => r.crashPoint).reverse()
     }
   },
 
@@ -230,13 +252,14 @@ export const useFlameoutStore = defineStore('flameout', {
       // ranges so a negative edge or zero bankroll can't start a broken game.
       const bankrollCents = dollarsToCents(clampNumber(config.startingBankroll, 1, 1_000_000, 1000))
 
-      this.settings = {
+      // One set of clamps for a new game and a loaded one
+      this.settings = sanitizeSettings({
         ...DEFAULT_SETTINGS,
-        houseEdgePercent: clampNumber(config.houseEdgePercent, 0.5, 10, DEFAULT_SETTINGS.houseEdgePercent),
+        houseEdgePercent: config.houseEdgePercent,
         startingBankroll: bankrollCents,
-        speedFactor: clampNumber(config.speedFactor, 0.25, 10, DEFAULT_SETTINGS.speedFactor),
-        gameMode: GAME_MODES.some(m => m.id === config.gameMode) ? config.gameMode : 'classic'
-      }
+        speedFactor: config.speedFactor,
+        gameMode: config.gameMode
+      })
 
       this.bankroll = emptyBankroll(bankrollCents)
       this.currentRound = null
@@ -244,6 +267,7 @@ export const useFlameoutStore = defineStore('flameout', {
       this.nextRoundId = 1
       this.pendingBet = Math.min(1000, bankrollCents)
       this.jackpotSpinActive = false
+      this.pendingSpin = null
       this.phase = 'WAITING'
 
       // A session exists the moment it's configured — navigating back to the
@@ -286,19 +310,14 @@ export const useFlameoutStore = defineStore('flameout', {
     shiftRoundStart(ms: number) {
       if (!this.currentRound) return
       this.currentRound.startedAt += ms
+      if (this.pendingSpin) this.pendingSpin.shiftedMs += ms
     },
 
     // Returns whether the bet was accepted — callers must not start the run
     // on a rejected bet, or the round flies with nothing at stake.
     placeBet(amount: number): boolean {
       if (!this.currentRound || this.heldByOtherTab) return false
-      // NaN slips through every comparison below (all false), which would
-      // poison the balance with NaN — reject it explicitly. Bets are whole
-      // cents: a fractional one would leave the balance fractional for good.
-      if (!Number.isInteger(amount)) return false
-      if (amount > this.bankroll.balance) return false
-      if (amount < this.settings.minBet) return false
-      if (amount > this.settings.maxBet) return false
+      if (betRejection(amount, this.settings, this.bankroll.balance) !== null) return false
 
       this.currentRound.betAmount = amount
       this.bankroll.balance -= amount
@@ -317,13 +336,14 @@ export const useFlameoutStore = defineStore('flameout', {
       if (this.currentRound.betAmount === 0) return false
       // The store is the last line of defence for the one rule that matters:
       // nobody is paid a multiplier the round never reached.
-      if (!Number.isFinite(multiplier) || multiplier < 1) return false
+      // …and nobody is refunded at 1.00× (see MIN_CASHOUT).
+      if (!Number.isFinite(multiplier) || multiplier < MIN_CASHOUT) return false
       if (multiplier > this.currentRound.crashPoint) return false
 
       this.currentRound.cashedOut = true
       this.currentRound.cashoutMultiplier = multiplier
 
-      const payout = Math.floor(this.currentRound.betAmount * multiplier)
+      const payout = calculatePayoutCents(this.currentRound.betAmount, multiplier)
       this.bankroll.balance += payout
       this.bankroll.totalReturned += payout
 
@@ -336,7 +356,7 @@ export const useFlameoutStore = defineStore('flameout', {
 
     settleRound() {
       if (!this.currentRound) return
-      this.jackpotSpinActive = false
+      this.finishInterruptedSpin()
 
       const round = this.currentRound
 
@@ -347,7 +367,7 @@ export const useFlameoutStore = defineStore('flameout', {
       }
 
       const won = round.cashedOut
-      const payout = won ? Math.floor(round.betAmount * (round.cashoutMultiplier || 0)) : 0
+      const payout = won ? calculatePayoutCents(round.betAmount, round.cashoutMultiplier || 0) : 0
       const profit = payout - round.betAmount
 
       const record: RoundRecord = {
@@ -415,30 +435,83 @@ export const useFlameoutStore = defineStore('flameout', {
     },
 
     /**
-     * Apply a side-game result (gauntlet item, jackpot spin) to the balance.
-     * Deliberately NOT counted as totalReturned — side games are tracked in
-     * sideGameNet so the crash-game RTP stats stay honest.
+     * Apply a Gauntlet item to the balance. Deliberately NOT counted as
+     * totalReturned — side games are tracked in sideGameNet so the crash-game
+     * RTP stats stay honest.
+     *
+     * A hazard the balance cannot cover is refused, never trimmed to fit:
+     * trimming made hazards free for a player with nothing left while bonuses
+     * still paid. Callers keep items inert below gauntletReserveCents().
      */
-    applySideGameDelta(amountCents: number) {
-      const applied = amountCents < 0
-        ? -Math.min(-amountCents, this.bankroll.balance)
-        : amountCents
-      this.bankroll.balance += applied
-      this.bankroll.sideGameNet += applied
+    applySideGameDelta(amountCents: number): boolean {
+      if (!Number.isInteger(amountCents)) return false
+      if (amountCents < 0 && -amountCents > this.bankroll.balance) return false
+      this.creditSideGame(amountCents)
+      // Collections are occasional, so persist immediately — a reload
+      // mid-round must not roll collected items back.
+      this.saveToLocalStorage()
+      return true
+    },
+
+    creditSideGame(amountCents: number) {
+      this.bankroll.balance += amountCents
+      this.bankroll.sideGameNet += amountCents
       if (this.bankroll.balance > this.bankroll.peakBalance) {
         this.bankroll.peakBalance = this.bankroll.balance
       }
-      // Collections are occasional, so persist immediately — a reload
-      // mid-round must not roll collected items or spin results back.
+    },
+
+    /**
+     * Start a jackpot spin: take the stake now, owe the payout at the reveal,
+     * and freeze round time. The outcome is decided up front but the balance
+     * must not show it before the reels do, so the payout waits in
+     * pendingSpin — persisted, so leaving mid-spin can neither eat a win nor
+     * skip the freeze.
+     */
+    startJackpotSpin(stakeCents: number, payoutCents: number): boolean {
+      if (!this.currentRound || this.pendingSpin || this.heldByOtherTab) return false
+      if (!Number.isInteger(stakeCents) || stakeCents <= 0 || stakeCents > this.bankroll.balance) return false
+      this.creditSideGame(-stakeCents)
+      this.pendingSpin = { payout: Math.max(0, Math.round(payoutCents)), startedAt: Date.now(), shiftedMs: 0 }
+      this.jackpotSpinActive = true
       this.saveToLocalStorage()
+      return true
+    },
+
+    // The reels have stopped: pay what the spin owes (once).
+    revealJackpotSpin() {
+      if (!this.pendingSpin || this.pendingSpin.payout === 0) return
+      this.creditSideGame(this.pendingSpin.payout)
+      this.pendingSpin.payout = 0
+      if (!this.heldByOtherTab) this.saveToLocalStorage()
     },
 
     // End a jackpot spin: unfreeze round time and persist the shifted clock,
     // so a reload after the spin resolves the round on the frozen timeline
     // rather than one where the freeze never happened.
     endJackpotSpin() {
+      this.revealJackpotSpin()
+      this.pendingSpin = null
       this.jackpotSpinActive = false
-      this.saveToLocalStorage()
+      if (!this.heldByOtherTab) this.saveToLocalStorage()
+    },
+
+    /**
+     * The canvas that was animating a spin is gone (navigation, reload,
+     * another tab). Finish the spin from the books: pay what it owes and give
+     * the round the rest of the freeze it was due — JACKPOT_SPIN_MS in total,
+     * however long the app was actually away.
+     */
+    finishInterruptedSpin() {
+      this.jackpotSpinActive = false
+      const spin = this.pendingSpin
+      if (!spin) return
+      if (this.currentRound) {
+        const due = Math.min(Math.max(0, Date.now() - spin.startedAt), JACKPOT_SPIN_MS)
+        this.currentRound.startedAt += Math.max(0, due - spin.shiftedMs)
+      }
+      if (spin.payout > 0) this.creditSideGame(spin.payout)
+      this.pendingSpin = null
     },
 
     updateSettings(partial: Partial<GameSettings>) {
@@ -459,7 +532,8 @@ export const useFlameoutStore = defineStore('flameout', {
           nextRoundId: this.nextRoundId,
           pendingBet: this.pendingBet,
           phase: this.phase,
-          currentRound: this.currentRound
+          currentRound: this.currentRound,
+          pendingSpin: this.pendingSpin
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
       } catch {
@@ -499,7 +573,8 @@ export const useFlameoutStore = defineStore('flameout', {
           this.phase = 'WAITING'
         }
 
-        this.jackpotSpinActive = false
+        this.pendingSpin = sanitizePendingSpin(data.pendingSpin)
+        this.finishInterruptedSpin()
         return true
       } catch {
         return false

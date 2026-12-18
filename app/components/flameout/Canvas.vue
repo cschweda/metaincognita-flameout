@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatCents } from '~/types/flameout'
+import { formatCents, JACKPOT_SPIN_MS } from '~/types/flameout'
 import type { GauntletItem, JackpotTrigger, FloatingText, SlotSpinState } from '~/types/flameout'
 import { currentMultiplier as calcMultiplier } from '~/utils/flameout-math'
 import {
@@ -22,7 +22,8 @@ import {
   makeJackpotTrigger,
   jackpotSpawnInterval,
   rollReels,
-  calcSlotPayout
+  calcSlotPayout,
+  gauntletReserveCents
 } from '~/utils/flameout-variants'
 import { isEditableTarget } from '~/utils/keyboard'
 
@@ -138,6 +139,7 @@ function resetVariantState() {
   nextItemId = 0
   lastSpawnMs = 0
   activeSpin = null
+  releaseKeys()
 }
 
 function updatePlayerPosition(dt: number) {
@@ -164,7 +166,7 @@ function updateGauntlet(currentMs: number, dt: number) {
   updatePlayerPosition(dt)
 
   if (currentMs - lastSpawnMs > gauntletSpawnInterval(currentMs)) {
-    gauntletItems.push(makeGauntletItem(nextItemId++, currentMs))
+    gauntletItems.push(makeGauntletItem(nextItemId++, currentMs, Math.random, store.currentRound?.betAmount || undefined))
     lastSpawnMs = currentMs
   }
 
@@ -202,7 +204,9 @@ function updateJackpot(currentMs: number, dt: number) {
       activeSpin.phase = 'stop3'
     } else if (activeSpin.phase === 'stop3' && elapsed > 1600) {
       activeSpin.phase = 'result'
-      // Balance was already settled at collection — this is just the reveal
+      // The stake left at collection; the payout lands now, with the reels,
+      // so the balance can't give the result away early.
+      store.revealJackpotSpin()
       if (activeSpin.payout > 0) {
         sideNetThisRound += activeSpin.payout
         const isTriple = activeSpin.reels[0] === activeSpin.reels[1] && activeSpin.reels[1] === activeSpin.reels[2]
@@ -215,7 +219,7 @@ function updateJackpot(currentMs: number, dt: number) {
           maxLife: 2000
         })
       }
-    } else if (activeSpin.phase === 'result' && elapsed > 2500) {
+    } else if (activeSpin.phase === 'result' && elapsed > JACKPOT_SPIN_MS) {
       activeSpin = null
       // Unfreezes round time AND persists the shifted clock, so a reload
       // from here on resolves the round on the frozen timeline.
@@ -391,8 +395,22 @@ function draw() {
           const dx = jetX - itemX
           const dy = jetY - itemY
           if (Math.sqrt(dx * dx + dy * dy) < item.radius + 16) {
+            // Items are live only while the balance could cover the worst
+            // hazard at this bet — otherwise bonuses would be a free roll.
+            const reserve = gauntletReserveCents(round.betAmount)
+            if (store.bankroll.balance < reserve || !store.applySideGameDelta(item.value)) {
+              item.missed = true
+              floatingTexts.push({
+                x: itemX,
+                y: itemY - 20,
+                text: `Need ${formatCents(reserve)} in reserve`,
+                color: '#737373',
+                life: 0,
+                maxLife: 1200
+              })
+              continue
+            }
             item.collected = true
-            store.applySideGameDelta(item.value)
             sideNetThisRound += item.value
             floatingTexts.push({
               x: itemX,
@@ -452,14 +470,16 @@ function draw() {
               })
               continue
             }
-            trigger.collected = true
             const reels = rollReels()
             const payout = calcSlotPayout(reels, trigger.stake)
-            // Money settles at collection — the reel animation is pure
-            // presentation, so unmounting mid-spin can never eat a winning
-            // spin's payout. The HUD and floating text still reveal the
-            // outcome only when the reels stop.
-            store.applySideGameDelta(payout - trigger.stake)
+            // The store takes the stake now and owes the payout until the
+            // reels stop. It holds the spin, not this component, so
+            // unmounting mid-spin can never eat a winning spin's payout.
+            if (!store.startJackpotSpin(trigger.stake, payout)) {
+              trigger.missed = true
+              continue
+            }
+            trigger.collected = true
             sideNetThisRound -= trigger.stake
             floatingTexts.push({
               x: tX, y: tY - 20,
@@ -477,8 +497,6 @@ function draw() {
               triggerX: tX,
               triggerY: tY
             }
-            // Freeze round time while the reels roll (engine shifts startedAt)
-            store.jackpotSpinActive = true
           }
         }
 
@@ -752,6 +770,13 @@ function handleKeyDown(e: KeyboardEvent) {
   }
 }
 
+// A key released while the window is elsewhere never sends its keyup, and
+// the jet would keep drifting — drop held keys when focus leaves.
+function releaseKeys() {
+  keysDown.up = false
+  keysDown.down = false
+}
+
 function handleKeyUp(e: KeyboardEvent) {
   if (e.code === 'ArrowUp' || e.code === 'KeyW') keysDown.up = false
   if (e.code === 'ArrowDown' || e.code === 'KeyS') keysDown.down = false
@@ -784,6 +809,7 @@ onMounted(() => {
 
   window.addEventListener('keydown', handleKeyDown)
   window.addEventListener('keyup', handleKeyUp)
+  window.addEventListener('blur', releaseKeys)
 })
 
 onUnmounted(() => {
@@ -792,6 +818,7 @@ onUnmounted(() => {
   motionQuery?.removeEventListener('change', onMotionPreferenceChange)
   window.removeEventListener('keydown', handleKeyDown)
   window.removeEventListener('keyup', handleKeyUp)
+  window.removeEventListener('blur', releaseKeys)
 })
 </script>
 

@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   pickGauntletItemType,
   rollGauntletItemValue,
+  scaleToBet,
+  gauntletReserveCents,
   gauntletSpawnEV,
   makeGauntletItem,
   rollReels,
@@ -59,6 +61,34 @@ describe('gauntlet economy', () => {
     }
     // Mean item value within ±$0.10 of zero over 200K spawns
     expect(Math.abs(sum / N)).toBeLessThan(10)
+  })
+
+  it('scales item values with the bet and keeps the spawn EV at zero', () => {
+    expect(scaleToBet(300, 1000)).toBe(300)
+    expect(scaleToBet(300, 100)).toBe(30)
+    expect(scaleToBet(-1300, 100)).toBe(-130)
+    expect(scaleToBet(100, 1)).toBe(1) // never rounds an item away
+
+    for (const bet of [100, 2500, 100_000]) {
+      const random = mulberry32(bet)
+      const N = 200_000
+      let sum = 0
+      for (let i = 0; i < N; i++) sum += makeGauntletItem(i, 0, random, bet).value
+      // Mean within 1% of the bet of zero
+      expect(Math.abs(sum / N)).toBeLessThan(bet * 0.01)
+    }
+  })
+
+  it('the reserve covers the worst hazard at any bet', () => {
+    expect(gauntletReserveCents(1000)).toBe(1300)
+    expect(gauntletReserveCents(100)).toBe(130)
+    const random = mulberry32(5)
+    for (const bet of [100, 730, 5000]) {
+      const reserve = gauntletReserveCents(bet)
+      for (let i = 0; i < 5000; i++) {
+        expect(makeGauntletItem(i, 0, random, bet).value).toBeGreaterThanOrEqual(-reserve)
+      }
+    }
   })
 
   it('spawns items within the vertical band', () => {

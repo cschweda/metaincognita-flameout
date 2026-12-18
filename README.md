@@ -44,8 +44,8 @@ The format was born in the cryptocurrency casino community in 2014 and has since
 Three selectable game modes on the setup screen:
 
 - **Classic** — The original crash game. Watch the multiplier rise and cash out before the crash. Pure math, pure tension.
-- **Gauntlet** — Steer the jet vertically (arrow keys / W/S) to collect bonuses (coins, stars, diamonds) and dodge obstacles (mines, asteroids) as the multiplier climbs. The jet flies level like Scramble/Zaxxon — no tilting, just vertical translation. Items spawn ahead and scroll from right to left with increasing frequency. The item mix is balanced so a *spawned* item is worth **zero on average** (verified by unit test) — that is what flying blind earns. Steering is the skill element: dodge the mines, take the coins, and the side game pays, which is exactly why its result is tracked separately and never counted in the crash game's RTP.
-- **Jackpot** — Grab golden slot triggers to stake a 3-reel spin: the trigger's stake is deducted from your bankroll, and the reels pay 10× the stake for triple 7s, 5× for other triples, 2× for doubles (EV exactly equals the stake — variance only). Round time **freezes** while the reels roll, so a spin can never carry the round past its predetermined crash point. Stakes grow as the round progresses.
+- **Gauntlet** — Steer the jet vertically (arrow keys / W/S) to collect bonuses (coins, stars, diamonds) and dodge obstacles (mines, asteroids) as the multiplier climbs. The jet flies level like Scramble/Zaxxon — no tilting, just vertical translation. Items spawn ahead and scroll from right to left with increasing frequency. Item values **scale with your bet** (a coin is 10–50% of it), and items are only live while your balance could cover the worst hazard at that bet — bet everything and they pass straight through. The item mix is balanced so a *spawned* item is worth **zero on average** (verified by unit test) — that is what flying blind earns. Steering is the skill element: dodge the mines, take the coins, and the side game pays, which is exactly why its result is tracked separately and never counted in the crash game's RTP.
+- **Jackpot** — Grab golden slot triggers to stake a 3-reel spin: the trigger's stake is deducted from your bankroll at once, the payout lands when the reels stop, and the reels pay 10× the stake for triple 7s, 5× for other triples, 2× for doubles (EV exactly equals the stake — variance only). Round time **freezes** while the reels roll, so a spin can never carry the round past its predetermined crash point. Stakes grow as the round progresses.
 
 All variants share the same underlying crash point math and house edge. Side-game results are tracked separately from crash wagering (shown as "Side-Game Net" in the stats), so the empirical RTP you observe always reflects the crash game alone. The variant mechanics add engagement and distraction — exactly the psychology real casino crash game variants exploit, except real casinos price their bonus features *into* the edge rather than balancing them to zero.
 
@@ -53,7 +53,7 @@ All variants share the same underlying crash point math and house edge. Side-gam
 - **Probability Explorer**: Enter any multiplier target and see the exact probability, implied odds, break-even rate, and EV
 - **Session Statistics**: Running totals of rounds played, win/loss, total wagered, empirical RTP, streaks, peak balance, max drawdown
 - **Crash Point Distribution**: Observed vs. theoretical distribution histogram — converges over many rounds (law of large numbers)
-- **Streak Analysis**: Current and historical streak tracking with conditional probability display
+- **Streak Analysis**: Current and historical streak tracking
 - **Strategy Lab** (on the Analysis page): Configure Flat, Martingale, D'Alembert, Fibonacci, or Paroli systems and simulate 100K+ rounds instantly — including a compare-all mode that runs every system against the identical seeded crash sequence and charts the balance curves side by side
 - **Learn page** (`/learn`): The full mathematics — distribution, EV-invariance proof, variance profiles, gambler's fallacy, provably fair cryptography, and the history of the genre
 
@@ -244,7 +244,7 @@ While EV is invariant, variance is not. The standard deviation of returns per ro
 
 Crash games are particularly susceptible to the gambler's fallacy because the round history is prominently displayed. After seeing five consecutive crashes below 2.00×, it *feels* like a high crash is "due." It is not. Each round is an independent random event. The probability of the next round reaching 10.00× is exactly 9.7% (at 97% RTP) regardless of what happened in the previous 5, 50, or 500 rounds.
 
-Flameout exposes this explicitly through its analytics layer — showing conditional probabilities and empirical demonstrations that prior rounds have zero predictive value.
+Flameout exposes this explicitly through its analytics layer — with a probability calculator whose answer for any target never depends on the history strip, and a distribution chart that converges to theory regardless of streaks.
 
 ### Betting Systems Don't Work
 

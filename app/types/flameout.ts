@@ -60,7 +60,14 @@ export interface FloatingText {
   maxLife: number
 }
 
+/** The bet the item table below is written for; values scale with the bet. */
+export const GAUNTLET_REFERENCE_BET = 1000 // $10.00
+
 /**
+ * Values are cents at a $10.00 bet and scale linearly with the live bet
+ * (see scaleToBet) — a fixed $1–$20 item against a $0.10 bet was a faucet
+ * that paid a hundred times the stake.
+ *
  * Item mix is balanced so the EV of a *spawned* item is exactly $0.00
  * (sum of weight × midpoint value = 0) — see gauntletSpawnEV() and its test.
  * That is the EV of flying blind, not of playing: the player steers, so
@@ -100,6 +107,20 @@ export interface JackpotTrigger {
   radius: number
 }
 
+/** How long a spin freezes round time, start to finish. */
+export const JACKPOT_SPIN_MS = 2500
+
+/**
+ * A spin whose stake has been taken but whose reels are still rolling.
+ * Lives in the store (and in localStorage) rather than in the canvas, so
+ * the payout and the time freeze both survive a navigation or reload.
+ */
+export interface PendingSpin {
+  payout: number // cents still owed at the reveal; 0 once revealed
+  startedAt: number // wall-clock ms when the reels started
+  shiftedMs: number // round-time freeze already applied for this spin
+}
+
 export type SlotSpinPhase = 'idle' | 'spinning' | 'stop1' | 'stop2' | 'stop3' | 'result'
 
 export interface SlotSpinState {
@@ -107,7 +128,7 @@ export interface SlotSpinState {
   reels: [SlotSymbol, SlotSymbol, SlotSymbol]
   startTime: number
   stake: number // cents paid to start the spin
-  payout: number // cents (gross — stake already deducted at collection)
+  payout: number // cents (gross — credited when the reels stop)
   triggerX: number // screen position for the overlay
   triggerY: number
 }
@@ -180,7 +201,9 @@ export interface GameSettings {
 export const DEFAULT_SETTINGS: GameSettings = {
   houseEdgePercent: 3,
   startingBankroll: 100_000, // $1,000.00
-  minBet: 10, // $0.10
+  // $1.00. Payouts floor to the cent, and on a ten-cent bet that floor is
+  // most of the profit (10¢ × 1.05 pays 10¢) — a hidden edge of several points.
+  minBet: 100,
   maxBet: 100_000, // $1,000.00
   speedFactor: 1,
   autoCashoutTarget: null,
@@ -255,10 +278,6 @@ export interface SetupConfig {
 }
 
 // ── Helpers ───────────���─────────────────────────��───────────────────────────
-
-export function centsToDollars(cents: number): number {
-  return cents / 100
-}
 
 export function dollarsToCents(dollars: number): number {
   return Math.round(dollars * 100)

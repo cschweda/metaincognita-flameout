@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
+import { MIN_CASHOUT, normalizeCashoutTarget } from '~/utils/flameout-math'
 
 const store = useFlameoutStore()
 const engine = useFlameoutEngine()
@@ -8,6 +9,15 @@ const betInput = ref(store.pendingBet / 100)
 
 watch(betInput, (val) => {
   store.pendingBet = Math.round(val * 100)
+})
+
+// The store is the truth and it can change underneath this component: the
+// game page loads the saved session in its onMounted, which runs AFTER this
+// setup has already copied the defaults, and "Continue here" re-reads it
+// again later. Without these two watchers the fields showed $10 and "off"
+// while the button and the engine used the saved bet and a live target.
+watch(() => store.pendingBet, (cents) => {
+  if (Math.round(Number(betInput.value) * 100) !== cents) betInput.value = cents / 100
 })
 
 function halveBet() {
@@ -34,9 +44,11 @@ function handleAction() {
 const autoCashoutInput = ref<number | null>(store.settings.autoCashoutTarget)
 
 watch(autoCashoutInput, (val) => {
-  store.updateSettings({
-    autoCashoutTarget: typeof val === 'number' && Number.isFinite(val) && val >= 1.01 ? val : null
-  })
+  store.updateSettings({ autoCashoutTarget: normalizeCashoutTarget(val) })
+})
+
+watch(() => store.settings.autoCashoutTarget, (target) => {
+  if (normalizeCashoutTarget(autoCashoutInput.value) !== target) autoCashoutInput.value = target
 })
 
 // The auto-cashout field locks while a bet is at risk: the engine reads the
@@ -179,9 +191,9 @@ function toggleAutoBet() {
           <input
             v-model.lazy.number="autoCashoutInput"
             type="number"
-            :min="1.01"
+            :min="MIN_CASHOUT"
             :max="10000"
-            step="any"
+            step="0.01"
             placeholder="off"
             :disabled="betInFlight"
             :title="betInFlight ? 'Locked while a bet is in flight' : 'Cash out automatically at this multiplier'"

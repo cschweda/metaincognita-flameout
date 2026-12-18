@@ -216,9 +216,9 @@ const historyEvents = [
           <span class="font-mono text-amber-400">r</span>, cashing out at multiplier
           <span class="font-mono text-amber-400">m</span>:
         </p>
-        <pre class="rounded-lg bg-neutral-900 border border-neutral-800 p-4 text-sm font-mono text-amber-300 overflow-x-auto">EV = P(win) × payout − P(lose) × bet
-   = (r/m) × m − (1 − r/m) × 1
-   = r − 1 + r/m − r/m
+        <pre class="rounded-lg bg-neutral-900 border border-neutral-800 p-4 text-sm font-mono text-amber-300 overflow-x-auto">EV = P(win) × profit − P(lose) × bet
+   = (r/m) × (m − 1) − (1 − r/m) × 1
+   = r − r/m − 1 + r/m
    = r − 1</pre>
         <p class="text-neutral-400 text-sm leading-relaxed">
           The multiplier <span class="font-mono">m</span> cancels out completely. At 97% RTP
@@ -307,8 +307,9 @@ const historyEvents = [
         </p>
         <p class="text-neutral-400 text-sm leading-relaxed">
           The history strip exists for the same reason it exists in real crash games — it
-          generates false pattern-recognition. Flameout shows it to you <em>and</em> shows you
-          the conditional probabilities in the stats sidebar proving the patterns are noise.
+          generates false pattern-recognition. Flameout shows it to you <em>and</em> puts a
+          probability calculator in the stats sidebar: its answer for any target never moves,
+          whatever the strip above it says.
         </p>
       </section>
 
@@ -441,8 +442,9 @@ if H % 101 === 0 → crash at 1.00×   // ~0.99% instant crashes = ~1% edge
 else → crashPoint = floor((100 × 2⁵² − H) / (2⁵² − H)) / 100</pre>
             <p class="text-neutral-500 text-xs leading-relaxed">
               The divisibility check elegantly enforces the exact house edge: precisely 1 in
-              101 uniformly distributed values triggers an instant crash. Bustabit uses this
-              exact construction.
+              101 uniformly distributed values triggers an instant crash. This is the formula
+              from Bustabit's original version; its later version keeps the same idea with
+              a different formula and adds the client seed from step 2.
             </p>
           </div>
           <div class="rounded-lg bg-neutral-900/60 border border-neutral-800 p-4 space-y-1.5">

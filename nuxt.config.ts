@@ -25,9 +25,9 @@ export default defineNuxtConfig({
 
   spaLoadingTemplate: true,
 
-  // The bottom nav navigates programmatically (to save the session first),
-  // so the prerender crawler can't discover every route from links — list
-  // them explicitly.
+  // Every route is listed rather than left to the prerender crawler: /game
+  // is reached by router.push from the setup screen, and its rule also has
+  // to switch SSR off.
   routeRules: {
     '/': { prerender: true },
     '/learn': { prerender: true },

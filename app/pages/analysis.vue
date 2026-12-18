@@ -146,8 +146,9 @@ function formatPercent(n: number): string {
             >
               The variant side game is tracked separately, so it never contaminates the
               crash-game RTP above. A Jackpot spin returns exactly its stake on average.
-              Gauntlet items average out to zero only if you fly blind — steer well and
-              the side game pays, which is why it is kept out of the RTP. Real casino
+              Gauntlet items scale with your bet and average out to zero only if you fly
+              blind — steer well and the side game pays, which is why it is kept out of
+              the RTP. Real casino
               bonus features are never this generous: their "extras" are priced into the
               house edge.
             </p>

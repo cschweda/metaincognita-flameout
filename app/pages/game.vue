@@ -2,6 +2,7 @@
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import type { GameMode } from '~/types/flameout'
 import { isEditableTarget } from '~/utils/keyboard'
+import { calculatePayoutCents } from '~/utils/flameout-math'
 
 const route = useRoute()
 const router = useRouter()
@@ -103,6 +104,12 @@ function confirmNewGame() {
 }
 
 const didCashOut = computed(() => store.currentRound?.cashedOut === true)
+
+const cashoutProfit = computed(() => {
+  const round = store.currentRound
+  if (!round?.cashoutMultiplier) return 0
+  return calculatePayoutCents(round.betAmount, round.cashoutMultiplier) - round.betAmount
+})
 
 const phaseLabel = computed(() => {
   switch (store.phase) {
@@ -236,7 +243,7 @@ const liveAnnouncement = computed(() => {
               {{ formatMultiplier(store.currentRound?.cashoutMultiplier || 1) }}
             </div>
             <div class="text-emerald-400/80 text-lg font-mono mt-1">
-              +{{ formatCents(Math.floor((store.currentRound?.betAmount || 0) * (store.currentRound?.cashoutMultiplier || 0)) - (store.currentRound?.betAmount || 0)) }}
+              +{{ formatCents(cashoutProfit) }}
             </div>
           </div>
           <div
