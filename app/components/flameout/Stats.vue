@@ -185,7 +185,7 @@ const probResult = computed(() => {
             <span class="font-mono text-amber-400">{{ store.roundHistory.length ? `${analytics.medianCrashPoint.value.toFixed(2)}×` : '—' }}</span>
           </div>
           <div class="flex justify-between text-neutral-400">
-            <span title="Forced instant crashes — converges to the house edge">Instant (house edge)</span>
+            <span :title="`Share of rounds so far that were forced to crash at 1.00×. Over many rounds this approaches the ${store.settings.houseEdgePercent}% house edge.`">Forced instant crashes</span>
             <span class="font-mono text-red-400">{{ formatPercent(analytics.instantCrashRate.value) }}</span>
           </div>
         </div>
