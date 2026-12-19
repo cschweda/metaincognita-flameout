@@ -164,6 +164,9 @@ describe('forced instant crashes', () => {
     const detail = buildStatDetail('instant', ctx)
     expect(ids(detail.rounds)).toEqual([1])
     expect(detail.facts).toContainEqual({ label: 'Your rate', value: '25.0%' })
+    // …and it accounts for the 1.00× round it left out, so the count doesn't look wrong
+    expect(detail.facts).toContainEqual({ label: 'Other rounds shown as 1.00×', value: '1' })
+    expect(detail.body.join(' ')).toMatch(/between 1\.00× and 1\.01×/)
     expect(detail.facts).toContainEqual({ label: 'Expected over time', value: '3%' })
   })
 })

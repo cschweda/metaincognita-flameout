@@ -393,14 +393,19 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
 
     case 'instant': {
       const forced = history.filter(isForcedInstant)
+      // Shown as 1.00× but not forced: the two-decimal display rounds a
+      // crash anywhere in [1.00, 1.01) down to 1.00×.
+      const natural = history.filter(r => r.crashPoint === 1.00 && !isForcedInstant(r)).length
       return {
         title: 'Forced Instant Crashes',
         body: [
           `This is how the house edge is taken. In ${edge}% of rounds the game crashes at 1.00× before anyone can cash out, and every bet on that round is lost.`,
-          `The figure is the share of your rounds so far that went this way. It is not the house edge itself: over a few rounds it is often 0%, and over many rounds it approaches ${edge}%.`
+          `The figure is the share of your rounds so far that went this way. It is not the house edge itself: over a few rounds it is often 0%, and over many rounds it approaches ${edge}%.`,
+          'Not every round shown as 1.00× is one of these. A round can also crash on its own between 1.00× and 1.01×, which displays as 1.00× because crash points are rounded down to two decimals. Those are ordinary crashes and are not counted here.'
         ],
         facts: [
           { label: 'Forced instant crashes', value: String(forced.length) },
+          { label: 'Other rounds shown as 1.00×', value: String(natural) },
           { label: 'Rounds counted', value: String(history.length) },
           { label: 'Your rate', value: history.length ? percent(forced.length / history.length) : '—' },
           { label: 'Expected over time', value: `${edge}%` }
