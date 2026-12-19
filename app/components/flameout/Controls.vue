@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
-import { MIN_CASHOUT, normalizeCashoutTarget } from '~/utils/flameout-math'
+import { MIN_CASHOUT, calculatePayoutCents, normalizeCashoutTarget } from '~/utils/flameout-math'
 
 const store = useFlameoutStore()
 const engine = useFlameoutEngine()
@@ -48,6 +48,27 @@ watch(autoCashoutInput, (val) => {
   store.updateSettings({ autoCashoutTarget: target })
   // Show what the game will actually use: 2.456 becomes 2.46, 1.001 is off
   if (val !== target) autoCashoutInput.value = target
+})
+
+// What cashing out this instant would pay: the bet and the winnings together,
+// from the same function the store pays with, so the button never shows a
+// cent the cashout won't deliver.
+const livePayout = computed(() => {
+  const round = store.currentRound
+  if (!round || round.betAmount === 0) return 0
+  return calculatePayoutCents(round.betAmount, Math.max(1, round.currentMultiplier))
+})
+
+// The money result of this round once it is decided: paid and profit on a
+// cashout, the stake on a crash. Null when there was no bet to win or lose.
+const roundMoney = computed(() => {
+  const round = store.currentRound
+  if (!round || round.betAmount === 0) return null
+  if (round.cashedOut) {
+    const paid = calculatePayoutCents(round.betAmount, round.cashoutMultiplier || 0)
+    return { won: true, paid, profit: paid - round.betAmount, lost: 0 }
+  }
+  return { won: false, paid: 0, profit: -round.betAmount, lost: round.betAmount }
 })
 
 // Nothing cashes out below MIN_CASHOUT, so the button waits for it
@@ -113,7 +134,12 @@ function toggleAutoBet() {
           name="i-lucide-hand"
           class="w-7 h-7"
         />
-        CASH OUT {{ formatMultiplier(store.currentRound?.currentMultiplier || 1) }}
+        <span class="flex flex-col items-start leading-none">
+          <span>CASH OUT <span class="font-mono tabular-nums">{{ formatCents(livePayout) }}</span></span>
+          <span class="text-sm font-bold mt-1 opacity-80">
+            at <span class="font-mono tabular-nums">{{ formatMultiplier(store.currentRound?.currentMultiplier || 1) }}</span>
+          </span>
+        </span>
       </button>
 
       <!-- RUNNING but already cashed out: show winnings -->
@@ -122,17 +148,39 @@ function toggleAutoBet() {
         class="w-full max-w-md py-4 rounded-xl bg-emerald-600/20 border-2 border-emerald-500/40 text-emerald-400 font-bold text-lg text-center"
       >
         Cashed out at {{ formatMultiplier(store.currentRound?.cashoutMultiplier || 0) }}
+        <div
+          v-if="roundMoney"
+          class="text-sm font-medium mt-0.5"
+        >
+          Paid <span class="font-mono">{{ formatCents(roundMoney.paid) }}</span>
+          (<span class="font-mono">+{{ formatCents(roundMoney.profit) }}</span> profit)
+        </div>
       </div>
 
       <!-- CRASHED -->
       <div
         v-else-if="store.phase === 'CRASHED'"
-        class="w-full max-w-md py-4 rounded-xl bg-red-600/20 border-2 border-red-500/40 text-red-400 font-bold text-lg text-center"
+        class="w-full max-w-md py-4 rounded-xl border-2 font-bold text-lg text-center"
+        :class="store.currentRound?.cashedOut
+          ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-400'
+          : 'bg-red-600/20 border-red-500/40 text-red-400'"
       >
         {{ store.currentRound?.cashedOut
           ? `Won! Cashed out at ${formatMultiplier(store.currentRound?.cashoutMultiplier || 0)}`
           : `Crashed at ${formatMultiplier(store.currentRound?.crashPoint || 0)}`
         }}
+        <div
+          v-if="roundMoney"
+          class="text-sm font-medium mt-0.5"
+        >
+          <template v-if="roundMoney.won">
+            Paid <span class="font-mono">{{ formatCents(roundMoney.paid) }}</span>
+            (<span class="font-mono">+{{ formatCents(roundMoney.profit) }}</span> profit)
+          </template>
+          <template v-else>
+            Lost <span class="font-mono">{{ formatCents(roundMoney.lost) }}</span>
+          </template>
+        </div>
       </div>
 
       <!-- SETTLING -->

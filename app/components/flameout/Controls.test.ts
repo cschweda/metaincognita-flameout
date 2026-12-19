@@ -100,4 +100,58 @@ describe('FlameoutControls', () => {
     await nextTick()
     expect(cashOut().attributes('disabled')).toBeUndefined()
   })
+
+  it('shows what cashing out would pay, in dollars, as the multiplier climbs', async () => {
+    const { wrapper } = mountControls()
+    store.startRound(5)
+    store.placeBet(50_000) // $500.00
+    store.setPhase('RUNNING')
+    store.updateMultiplier(1.47, 2500)
+    await nextTick()
+
+    const cashOut = () => wrapper.findAll('button').find(b => b.text().includes('CASH OUT'))!
+    expect(cashOut().text()).toContain('$735.00')
+    expect(cashOut().text()).toContain('1.47×')
+
+    store.updateMultiplier(2, 4600)
+    await nextTick()
+    expect(cashOut().text()).toContain('$1000.00')
+  })
+
+  it('shows the amount paid and the profit once cashed out, and still after the crash', async () => {
+    const { wrapper } = mountControls()
+    store.startRound(5)
+    store.placeBet(50_000)
+    store.setPhase('RUNNING')
+    store.cashOut(1.47)
+    await nextTick()
+    expect(wrapper.text()).toContain('Cashed out at 1.47×')
+    expect(wrapper.text()).toContain('$735.00')
+    expect(wrapper.text()).toContain('+$235.00')
+
+    store.setPhase('CRASHED')
+    await nextTick()
+    expect(wrapper.text()).toContain('Won! Cashed out at 1.47×')
+    expect(wrapper.text()).toContain('$735.00')
+    expect(wrapper.text()).toContain('+$235.00')
+  })
+
+  it('shows the amount lost when the round crashes first', async () => {
+    const { wrapper } = mountControls()
+    store.startRound(1.24)
+    store.placeBet(50_000)
+    store.setPhase('CRASHED')
+    await nextTick()
+    expect(wrapper.text()).toContain('Crashed at 1.24×')
+    expect(wrapper.text()).toMatch(/Lost\s*\$500\.00/)
+  })
+
+  it('shows no money line for a crash the player had no bet on', async () => {
+    const { wrapper } = mountControls()
+    store.startRound(1.24)
+    store.setPhase('CRASHED')
+    await nextTick()
+    expect(wrapper.text()).toContain('Crashed at 1.24×')
+    expect(wrapper.text()).not.toContain('Lost')
+  })
 })
