@@ -4,8 +4,14 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19
+
 ### Added
 
+- **Every stat in the Session panel opens a detail modal.** Each row and tile is a button; the modal says what the figure means, shows the numbers it is worked out from, and lists the actual rounds behind it where the history still holds them: the rounds of a streak, the stretch from high point to low point of the max drawdown, the round that set the peak, each forced instant crash. When the rounds can't be reconstructed (trimmed from the 1,000-round history, or a drawdown that involved a side game or re-buy) it says so instead of listing rounds that don't add up
+- **The Rounds modal lists every round of the session with a win-rate sparkline**: the running win rate after each round, and under it one tick per round, up and green for a win, down and red for a loss. Hover or the arrow keys read any round; both update live as rounds settle
+- **Biggest Win and Biggest Loss** rows in the Session panel: the largest single-round result in dollars, with the round behind it
+- **Dollar amounts on Cash Out and on the round result.** The button shows what cashing out now would pay, beside the multiplier, from the same function the store pays with. The result box shows the amount paid and the profit on a win, and the amount lost on a crash
 - **Log-scale toggle and y-axis anchors on the Strategy Lab chart.** On a linear axis one Martingale spike flattens every other curve into the floor; `log y` shows the grind underneath. The chart now also labels its top value and the starting-bankroll line, so the curves have a readable scale
 - **The hub exit** (`AppHubLink`): a gold `METAINCOGNITA` wordmark pinned to the far left of the top bar, on every route, linking out to `https://metaincognita.com` — the floor the whole suite hangs off. Flameout previously had no way home: once you were inside the simulator, the only way back to the other games was the browser's back button. It is a real `<a href>` (it leaves the SPA), opens in the same tab, is never gated or hidden, and — unlike the **Back** button beside it, which still confirms because it really does end a live round — it never confirms. It destroys nothing, and a player must always be able to get out. Suite chrome, so it stays gold in every app (guidelines §5)
 - **Social preview card**: `public/og.png` (source: `docs/og-card.html`, rendered at 1072×561) plus `og:`/`twitter:` meta — shared links now unfurl with a branded card instead of nothing
@@ -13,6 +19,10 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- **The setup page is two columns on wide screens**, with the game modes and Start Game on the left and the settings, now marked optional, on the right, so Start Game is on screen without scrolling. Players had reported not knowing how to start. Narrow screens stay one column with Start Game pinned to the bottom; the resume banner sits above both columns
+- **"Best Win" and "Worst Loss" are now "Longest Win" and "Longest Loss".** They were streak lengths that read as amounts
+- **"Instant (house edge)" is now "Forced instant crashes"**, and its modal explains that a round can also crash naturally between 1.00× and 1.01× and display as 1.00× without being one. The old label read 0.0% on a short session and looked like a claim that the edge was zero
+- The round-result box is green when the round was won; it was red for every outcome
 - **The first Gauntlet crate and the first Jackpot trigger arrive 1.2–2.0 seconds into the round**, instead of 3.9–5.9 and 5.0–7.0. About three rounds in four are still flying at that point; on the old schedule roughly half had crashed before any crate reached the jet
 - **Gauntlet items are mystery crates with a 3% house edge.** Every crate looks the same, and what it holds is rolled at the moment of contact, so steering decides how many side bets you take and never which ones — the way a real casino "skill" bonus works. The outcome table is unchanged and still balanced to zero; the edge is taken by a share of would-be bonuses coming up empty, sized so a crate costs 3% of what it puts at risk (39¢ at a $10 bet). Gauntlet used to pay anyone who steered well, which contradicted the simulator's own lesson
 - **P&L is split into crash game and side game** in the game header, the stats sidebar and the Analysis page, whenever a side game is in play. A good run in the Gauntlet can no longer hide what the house edge is doing to the crash bets underneath
