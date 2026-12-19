@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import { clampNumber } from '~/utils/flameout-math'
+import { biggestRound } from '~/utils/flameout-stat-details'
+import type { StatKey } from '~/utils/flameout-stat-details'
 
 const store = useFlameoutStore()
 const analytics = useFlameoutAnalytics()
@@ -10,6 +12,16 @@ const stats = computed(() => analytics.sessionStats.value)
 function formatPercent(n: number): string {
   return `${(n * 100).toFixed(1)}%`
 }
+
+// Every stat is a button that opens its explanation and the data behind it.
+const openStat = ref<StatKey | null>(null)
+const biggestWin = computed(() => biggestRound(store.roundHistory, 'win'))
+const biggestLoss = computed(() => biggestRound(store.roundHistory, 'loss'))
+
+const interactive = 'cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-400'
+// The dotted underline on the label is the cue that a row opens something.
+const rowClass = `w-full flex justify-between gap-2 text-left text-neutral-400 rounded -mx-1 px-1 py-0.5 hover:bg-neutral-800/70 hover:text-neutral-200 [&>span:first-child]:underline [&>span:first-child]:decoration-dotted [&>span:first-child]:decoration-neutral-600 [&>span:first-child]:underline-offset-4 ${interactive}`
+const tileClass = `w-full text-left bg-neutral-900/60 rounded-lg p-2.5 hover:bg-neutral-800/80 ${interactive}`
 
 const activeTab = ref<'session' | 'probability'>('session')
 const probInput = ref(2)
@@ -79,49 +91,74 @@ const probResult = computed(() => {
 
         <!-- Quick stats grid -->
         <div class="grid grid-cols-2 gap-2">
-          <div class="bg-neutral-900/60 rounded-lg p-2.5">
-            <div class="text-[10px] text-neutral-400 uppercase">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="tileClass"
+            @click="openStat = 'rounds'"
+          >
+            <span class="block text-[10px] text-neutral-400 uppercase">
               Rounds
-            </div>
-            <div class="text-sm font-bold text-neutral-200 font-mono">
+            </span>
+            <span class="block text-sm font-bold text-neutral-200 font-mono">
               {{ stats.roundsPlayed }}
-            </div>
-          </div>
-          <div class="bg-neutral-900/60 rounded-lg p-2.5">
-            <div class="text-[10px] text-neutral-400 uppercase">
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="tileClass"
+            @click="openStat = 'winRate'"
+          >
+            <span class="block text-[10px] text-neutral-400 uppercase">
               Win Rate
-            </div>
-            <div class="text-sm font-bold text-neutral-200 font-mono">
+            </span>
+            <span class="block text-sm font-bold text-neutral-200 font-mono">
               {{ formatPercent(stats.winRate) }}
-            </div>
-          </div>
-          <div class="bg-neutral-900/60 rounded-lg p-2.5">
-            <div class="text-[10px] text-neutral-400 uppercase">
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="tileClass"
+            @click="openStat = 'wagered'"
+          >
+            <span class="block text-[10px] text-neutral-400 uppercase">
               Wagered
-            </div>
-            <div class="text-sm font-bold text-neutral-200 font-mono">
+            </span>
+            <span class="block text-sm font-bold text-neutral-200 font-mono">
               {{ formatCents(stats.totalWagered) }}
-            </div>
-          </div>
-          <div class="bg-neutral-900/60 rounded-lg p-2.5">
-            <div class="text-[10px] text-neutral-400 uppercase">
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="tileClass"
+            @click="openStat = 'rtp'"
+          >
+            <span class="block text-[10px] text-neutral-400 uppercase">
               RTP
-            </div>
-            <div
-              class="text-sm font-bold font-mono"
+            </span>
+            <span
+              class="block text-sm font-bold font-mono"
               :class="stats.empiricalRTP >= 1 ? 'text-emerald-400' : 'text-amber-400'"
             >
               {{ stats.roundsPlayed > 0 ? formatPercent(stats.empiricalRTP) : '—' }}
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
 
         <!-- Streaks -->
-        <div class="space-y-1.5 text-xs">
-          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium">
+        <div class="space-y-0.5 text-xs">
+          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium pb-1">
             Streaks
           </div>
-          <div class="flex justify-between text-neutral-400">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'currentStreak'"
+          >
             <span>Current</span>
             <span
               class="font-mono font-bold"
@@ -129,37 +166,83 @@ const probResult = computed(() => {
             >
               {{ stats.currentStreak > 0 ? `W${stats.currentStreak}` : stats.currentStreak < 0 ? `L${Math.abs(stats.currentStreak)}` : '—' }}
             </span>
-          </div>
-          <div class="flex justify-between text-neutral-400">
-            <span>Best Win</span>
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'bestWin'"
+          >
+            <span>Longest Win</span>
             <span class="font-mono text-emerald-400">{{ stats.longestWinStreak }}</span>
-          </div>
-          <div class="flex justify-between text-neutral-400">
-            <span>Worst Loss</span>
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'worstLoss'"
+          >
+            <span>Longest Loss</span>
             <span class="font-mono text-red-400">{{ stats.longestLossStreak }}</span>
-          </div>
+          </button>
         </div>
 
         <!-- Financial details -->
-        <div class="space-y-1.5 text-xs">
-          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium">
+        <div class="space-y-0.5 text-xs">
+          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium pb-1">
             Financial
           </div>
-          <div class="flex justify-between text-neutral-400">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'peakBalance'"
+          >
             <span>Peak Balance</span>
             <span class="font-mono text-neutral-300">{{ formatCents(stats.peakBalance) }}</span>
-          </div>
-          <div class="flex justify-between text-neutral-400">
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'maxDrawdown'"
+          >
             <span>Max Drawdown</span>
             <span class="font-mono text-red-400">{{ formatCents(stats.maxDrawdown) }}</span>
-          </div>
-          <div class="flex justify-between text-neutral-400">
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'returned'"
+          >
             <span>Returned</span>
             <span class="font-mono text-neutral-300">{{ formatCents(stats.totalReturned) }}</span>
-          </div>
-          <div
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'biggestWin'"
+          >
+            <span>Biggest Win</span>
+            <span class="font-mono text-emerald-400">{{ biggestWin ? formatCents(biggestWin.profit) : '—' }}</span>
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'biggestLoss'"
+          >
+            <span>Biggest Loss</span>
+            <span class="font-mono text-red-400">{{ biggestLoss ? formatCents(-biggestLoss.profit) : '—' }}</span>
+          </button>
+          <button
             v-if="store.settings.gameMode !== 'classic' || store.bankroll.sideGameNet !== 0"
-            class="flex justify-between text-neutral-400"
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'sideGame'"
           >
             <span>Side Game <span class="text-neutral-400">(not in RTP)</span></span>
             <span
@@ -168,42 +251,72 @@ const probResult = computed(() => {
             >
               {{ store.bankroll.sideGameNet >= 0 ? '+' : '' }}{{ formatCents(store.bankroll.sideGameNet) }}
             </span>
-          </div>
+          </button>
         </div>
 
         <!-- Crash stats -->
-        <div class="space-y-1.5 text-xs">
-          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium">
+        <div class="space-y-0.5 text-xs">
+          <div class="text-neutral-400 uppercase tracking-wider text-[10px] font-medium pb-1">
             Crash Points
           </div>
-          <div class="flex justify-between text-neutral-400">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'averageCrash'"
+          >
             <span>Average</span>
             <span class="font-mono text-amber-400">{{ store.roundHistory.length ? `${analytics.averageCrashPoint.value.toFixed(2)}×` : '—' }}</span>
-          </div>
-          <div class="flex justify-between text-neutral-400">
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'medianCrash'"
+          >
             <span>Median</span>
             <span class="font-mono text-amber-400">{{ store.roundHistory.length ? `${analytics.medianCrashPoint.value.toFixed(2)}×` : '—' }}</span>
-          </div>
-          <div class="flex justify-between text-neutral-400">
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'instant'"
+          >
             <span :title="`Share of rounds so far that were forced to crash at 1.00×. Over many rounds this approaches the ${store.settings.houseEdgePercent}% house edge.`">Forced instant crashes</span>
             <span class="font-mono text-red-400">{{ formatPercent(analytics.instantCrashRate.value) }}</span>
-          </div>
+          </button>
         </div>
 
         <!-- Config reminder -->
-        <div class="pt-2 border-t border-neutral-800 space-y-1 text-[10px] text-neutral-400">
-          <div class="flex justify-between">
+        <div class="pt-2 border-t border-neutral-800 text-[10px] text-neutral-400">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'houseEdge'"
+          >
             <span>House Edge</span>
             <span>{{ store.settings.houseEdgePercent }}%</span>
-          </div>
-          <div class="flex justify-between">
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'theoreticalRtp'"
+          >
             <span>Theoretical RTP</span>
             <span>{{ ((1 - store.settings.houseEdgePercent / 100) * 100).toFixed(1) }}%</span>
-          </div>
-          <div class="flex justify-between">
+          </button>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            :class="rowClass"
+            @click="openStat = 'speed'"
+          >
             <span>Speed</span>
             <span>{{ store.settings.speedFactor }}×</span>
-          </div>
+          </button>
         </div>
       </template>
 
@@ -286,5 +399,7 @@ const probResult = computed(() => {
         </div>
       </template>
     </div>
+
+    <FlameoutStatDetail v-model:stat="openStat" />
   </div>
 </template>
