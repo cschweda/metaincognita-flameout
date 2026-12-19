@@ -63,6 +63,11 @@ const open = computed({
           </div>
         </dl>
 
+        <FlameoutWinRateSparkline
+          v-if="detail.winRate?.length"
+          :points="detail.winRate"
+        />
+
         <div
           v-if="detail.rounds.length"
           class="space-y-1.5"

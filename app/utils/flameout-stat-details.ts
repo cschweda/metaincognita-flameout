@@ -31,6 +31,25 @@ export interface StatDetail {
   rounds: RoundRecord[]
   /** Why rounds are missing, when the figure has rounds behind it but they can't be shown. */
   note?: string
+  /** Win rate after each round, oldest first — drawn as a sparkline above the rounds. */
+  winRate?: WinRatePoint[]
+}
+
+export interface WinRatePoint {
+  id: number
+  won: boolean
+  /** Rounds won so far ÷ rounds so far, counting this one. */
+  rate: number
+}
+
+/** The running win rate after every round in the history, oldest first. */
+export function winRateSeries(history: RoundRecord[]): WinRatePoint[] {
+  let wins = 0
+  return history.map((round, i) => {
+    const won = isWin(round)
+    if (won) wins++
+    return { id: round.id, won, rate: wins / (i + 1) }
+  })
 }
 
 export interface StatContext {
@@ -144,7 +163,8 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
   const none = bankroll.roundsPlayed === 0
 
   switch (key) {
-    case 'rounds':
+    case 'rounds': {
+      const trimmed = bankroll.roundsPlayed > history.length
       return {
         title: 'Rounds',
         body: ['Rounds you had a bet on. Rounds you sat out are not counted and are not recorded anywhere.'],
@@ -153,8 +173,14 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
           { label: 'Won (cashed out)', value: String(bankroll.roundsWon) },
           { label: 'Lost (crashed first)', value: String(bankroll.roundsLost) }
         ],
-        rounds: []
+        roundsLabel: history.length > 1 ? 'Every round, newest first' : 'Every round',
+        rounds: [...history].reverse(),
+        winRate: winRateSeries(history),
+        note: trimmed
+          ? `Only the most recent ${history.length.toLocaleString('en-US')} of your ${bankroll.roundsPlayed.toLocaleString('en-US')} rounds are kept, so the chart and the list cover those.`
+          : undefined
       }
+    }
 
     case 'winRate':
       return {

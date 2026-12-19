@@ -6,6 +6,7 @@ import {
   buildStatDetail,
   currentStreakRounds,
   longestStreak,
+  winRateSeries,
   worstDrawdown
 } from './flameout-stat-details'
 import type { StatContext, StatKey } from './flameout-stat-details'
@@ -92,6 +93,36 @@ describe('streaks', () => {
     const detail = buildStatDetail('bestWin', session([]))
     expect(detail.facts).toEqual([{ label: 'Longest streak', value: 'None yet' }])
     expect(detail.note).toBeUndefined()
+  })
+})
+
+describe('rounds', () => {
+  //                 W          L            L            W
+  const ctx = session([[1000, 2], [1000, null], [1000, null], [1000, 2]])
+
+  it('tracks the win rate after every round', () => {
+    expect(winRateSeries(ctx.history)).toEqual([
+      { id: 1, won: true, rate: 1 },
+      { id: 2, won: false, rate: 1 / 2 },
+      { id: 3, won: false, rate: 1 / 3 },
+      { id: 4, won: true, rate: 2 / 4 }
+    ])
+    expect(winRateSeries([])).toEqual([])
+  })
+
+  it('lists every round, newest first, with the win-rate series alongside', () => {
+    const detail = buildStatDetail('rounds', ctx)
+    expect(ids(detail.rounds)).toEqual([4, 3, 2, 1])
+    expect(detail.winRate!.map(p => p.id)).toEqual([1, 2, 3, 4]) // the chart reads left to right
+    expect(detail.winRate!.at(-1)!.rate).toBe(ctx.bankroll.roundsWon / ctx.bankroll.roundsPlayed)
+    expect(detail.note).toBeUndefined()
+  })
+
+  it('says which rounds it covers once older ones have dropped out of the history', () => {
+    const trimmed = { ...ctx, history: ctx.history.slice(2) }
+    const detail = buildStatDetail('rounds', trimmed)
+    expect(ids(detail.rounds)).toEqual([4, 3])
+    expect(detail.note).toMatch(/most recent 2 of your 4 rounds/)
   })
 })
 
