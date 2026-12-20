@@ -4,6 +4,15 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **The RTP modal and the README say that payouts are rounded down to the cent.** Whole-dollar bets pay exactly; a bet with odd cents can lose a fraction of a cent on each win, which is worth up to about half a point of RTP near the $1 minimum. The rounding itself is unchanged
+- **The README spells out what the Gauntlet's 3% is 3% of**: the worst hazard a crate can hold, which is 3.9% of the crash bet per crate and about 12% of what crates take from players
+
+### Fixed
+
+- The README no longer says both side games are balanced to zero. Jackpot spins are; Gauntlet crates have carried a 3% edge since 0.5.0
+
 ## [0.5.0] - 2026-12-19
 
 ### Added
