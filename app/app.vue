@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const SITE = 'https://flameout.metaincognita.com'
-const DESCRIPTION = 'A free crash game simulator in the style of Aviator, JetX, Spaceman and Cash or Crash. Learn the probability and house edge behind them. No real money.'
+const DESCRIPTION = 'Free crash game simulator in the style of Aviator, JetX, Spaceman and Cash or Crash. Learn the math behind the house edge. No real money.'
 
 // One canonical URL per route, without a trailing slash except at the root.
 // og:url follows it, so a shared /learn link is attributed to /learn and not
@@ -9,6 +9,14 @@ const route = useRoute()
 const canonical = computed(() => SITE + (route.path === '/' ? '/' : route.path.replace(/\/+$/, '')))
 
 const { public: { buildDate } } = useRuntimeConfig()
+
+// Names for the WebPage node below; they match each page's own <title>.
+const PAGE_NAMES: Record<string, string> = {
+  '/': 'Flameout — Crash Game Simulator',
+  '/learn': 'Learn — The Mathematics of Crash Games | Flameout',
+  '/history': 'Round History | Flameout',
+  '/analysis': 'Session Analysis & Strategy Lab | Flameout'
+}
 
 // Structured data for search engines and AI systems: what the site is, who
 // publishes it, and when it was first published and last built. A JSON-LD
@@ -54,6 +62,7 @@ const jsonLd = computed(() => JSON.stringify({
       '@type': 'WebPage',
       '@id': `${canonical.value}#webpage`,
       'url': canonical.value,
+      'name': PAGE_NAMES[route.path] ?? PAGE_NAMES['/'],
       'isPartOf': { '@id': `${SITE}/#website` },
       'about': { '@id': `${SITE}/#app` },
       'author': { '@id': 'https://metaincognita.com/#organization' },
