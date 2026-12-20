@@ -9,9 +9,9 @@ Flameout is modelled on real-money crash games: MoneyPot (2014) and Bustabit (20
 ## Pages
 
 - [Simulator](https://flameout.metaincognita.com/): choose a game mode and settings, then play rounds of the crash game
-- [Learn: The Mathematics of Crash Games](https://flameout.metaincognita.com/learn): the crash-point distribution, how crash points are generated, the expected-value proof, variance, the gambler's fallacy, why betting systems fail, house edge in context, provably fair cryptography, and the history of the format from MoneyPot to Aviator
-- [Session Analysis & Strategy Lab](https://flameout.metaincognita.com/analysis): empirical return-to-player for your session, crash distribution against theory, and batch simulation of betting systems
-- [Round History](https://flameout.metaincognita.com/history): every round of your session, with crash points, bets, cashouts and running balance
+- [Learn: The Mathematics of Crash Games](https://flameout.metaincognita.com/learn/): the crash-point distribution, how crash points are generated, the expected-value proof, variance, the gambler's fallacy, why betting systems fail, house edge in context, provably fair cryptography, and the history of the format from MoneyPot to Aviator
+- [Session Analysis & Strategy Lab](https://flameout.metaincognita.com/analysis/): empirical return-to-player for your session, crash distribution against theory, and batch simulation of betting systems
+- [Round History](https://flameout.metaincognita.com/history/): every round of your session, with crash points, bets, cashouts and running balance
 
 ## Optional
 
