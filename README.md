@@ -74,12 +74,13 @@ All variants share the same underlying crash point math and house edge. Side-gam
 
 ## Local-Only by Design
 
-Everything runs in your browser. There is no backend, no serverless functions, no database, no accounts, and no analytics:
+Everything runs in your browser. There is no backend, no serverless functions, no database, and no accounts:
 
 - All game logic, math, and batch simulation run entirely client-side
 - Session state lives in `localStorage` and never leaves your machine
 - All assets — fonts and icons included — are bundled at build time
-- The production Content-Security-Policy (`connect-src 'self'`) makes external requests impossible at runtime
+- The only third party is [Plausible](https://plausible.io) analytics, which counts page views without cookies and without collecting personal data. Bets, balances and round history are never sent to it
+- The production Content-Security-Policy allows requests to the site itself and to `plausible.io`, and blocks every other external request at runtime
 - Netlify serves prebuilt static files only (`netlify_static` preset — no Netlify Functions)
 
 ---

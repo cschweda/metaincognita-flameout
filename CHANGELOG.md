@@ -4,6 +4,10 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Plausible analytics** on every page, including the client-only game shell. Cookieless, no personal data. The Content-Security-Policy allows `https://plausible.io` in `script-src` and `connect-src` and nothing else off-site; the inline stub is allowed by hash like the other inline scripts
+
 ## [0.5.0] - 2026-12-19
 
 ### Added
