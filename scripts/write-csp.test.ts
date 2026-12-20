@@ -22,9 +22,17 @@ describe('write-csp', () => {
   it('builds a script-src with hashes and no unsafe-inline', () => {
     const policy = buildPolicy([sha('x')])
     const scriptSrc = policy.split('; ').find(d => d.startsWith('script-src'))!
-    expect(scriptSrc).toBe(`script-src 'self' ${sha('x')}`)
+    expect(scriptSrc).toBe(`script-src 'self' https://plausible.io ${sha('x')}`)
     expect(scriptSrc).not.toContain('unsafe-inline')
     expect(policy).toContain(`object-src 'none'`)
     expect(policy).toContain(`base-uri 'self'`)
+  })
+
+  it('lets Plausible load and report, and nothing else off-site', () => {
+    const directives = buildPolicy([sha('x')]).split('; ')
+    expect(directives).toContain(`connect-src 'self' https://plausible.io`)
+    // Every other directive stays same-origin
+    const offSite = directives.filter(d => d.includes('https://'))
+    expect(offSite.map(d => d.split(' ')[0])).toEqual(['script-src', 'connect-src'])
   })
 })

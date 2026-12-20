@@ -4,6 +4,10 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Plausible analytics** on every page, including the client-only game shell. Cookieless, no personal data. The Content-Security-Policy allows `https://plausible.io` in `script-src` and `connect-src` and nothing else off-site; the inline stub is allowed by hash like the other inline scripts
+
 ### Changed
 
 - **The RTP modal and the README say that payouts are rounded down to the cent.** Whole-dollar bets pay exactly; a bet with odd cents can lose a fraction of a cent on each win, which is worth up to about half a point of RTP near the $1 minimum. The rounding itself is unchanged

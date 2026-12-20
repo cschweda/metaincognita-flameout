@@ -42,15 +42,19 @@ export function inlineScriptHashes(html) {
   return hashes
 }
 
+// Plausible analytics: the loader script comes from this origin and events
+// are POSTed back to it (/api/event). Nothing else leaves the site.
+const ANALYTICS_ORIGIN = 'https://plausible.io'
+
 export function buildPolicy(hashes) {
   return [
     `default-src 'self'`,
-    `script-src 'self' ${hashes.join(' ')}`,
+    `script-src 'self' ${ANALYTICS_ORIGIN} ${hashes.join(' ')}`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob:`,
     `media-src 'self'`,
     `font-src 'self' data:`,
-    `connect-src 'self'`,
+    `connect-src 'self' ${ANALYTICS_ORIGIN}`,
     `frame-ancestors 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
