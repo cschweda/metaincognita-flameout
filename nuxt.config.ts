@@ -22,7 +22,16 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'en' },
-      title: 'Flameout — Crash Game Simulator'
+      title: 'Flameout — Crash Game Simulator',
+      // Plausible analytics (cookieless, no personal data). Declared here
+      // rather than in app.vue so the client-only /game shell carries it too.
+      // The loader is allowed by host in the CSP and the inline stub by its
+      // sha256, which scripts/write-csp.mjs picks up from the built HTML like
+      // any other inline script. Plausible ignores localhost on its own.
+      script: [
+        { src: 'https://plausible.io/js/pa-SLSHPt7luWlK_P0pP2nTZ.js', async: true },
+        { innerHTML: 'window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()' }
+      ]
     }
   },
 

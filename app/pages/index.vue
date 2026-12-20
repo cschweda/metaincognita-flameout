@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { GAME_MODES } from '~/types/flameout'
 import type { GameMode } from '~/types/flameout'
+import { track } from '~/utils/analytics'
 
 const router = useRouter()
 const store = useFlameoutStore()
@@ -57,6 +58,12 @@ function beginNewSession() {
     startingBankroll: startingBankroll.value,
     speedFactor: speedFactor.value,
     gameMode: gameMode.value
+  })
+  // What the game will actually run with, after the store's clamps
+  track('Game Started', {
+    mode: store.settings.gameMode,
+    edge: `${store.settings.houseEdgePercent}%`,
+    speed: `${store.settings.speedFactor}x`
   })
   router.push('/game')
 }
