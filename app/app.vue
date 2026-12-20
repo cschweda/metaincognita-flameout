@@ -2,17 +2,19 @@
 const SITE = 'https://flameout.metaincognita.com'
 const DESCRIPTION = 'Free crash game simulator in the style of Aviator, JetX, Spaceman and Cash or Crash. Learn the math behind the house edge. No real money.'
 
-// One canonical URL per route, without a trailing slash except at the root.
-// og:url follows it, so a shared /learn link is attributed to /learn and not
-// to the home page.
+// One canonical URL per route, with a trailing slash: Netlify serves each
+// prerendered page at /learn/ and answers /learn with a 301, and a canonical
+// should name the URL that answers directly. og:url follows it, so a shared
+// /learn link is attributed to /learn/ and not to the home page.
 const route = useRoute()
-const canonical = computed(() => SITE + (route.path === '/' ? '/' : route.path.replace(/\/+$/, '')))
+const path = computed(() => route.path.replace(/\/+$/, ''))
+const canonical = computed(() => `${SITE}${path.value}/`)
 
 const { public: { buildDate } } = useRuntimeConfig()
 
 // Names for the WebPage node below; they match each page's own <title>.
 const PAGE_NAMES: Record<string, string> = {
-  '/': 'Flameout — Crash Game Simulator',
+  '': 'Flameout — Crash Game Simulator',
   '/learn': 'Learn — The Mathematics of Crash Games | Flameout',
   '/history': 'Round History | Flameout',
   '/analysis': 'Session Analysis & Strategy Lab | Flameout'
@@ -62,7 +64,7 @@ const jsonLd = computed(() => JSON.stringify({
       '@type': 'WebPage',
       '@id': `${canonical.value}#webpage`,
       'url': canonical.value,
-      'name': PAGE_NAMES[route.path] ?? PAGE_NAMES['/'],
+      'name': PAGE_NAMES[path.value] ?? PAGE_NAMES[''],
       'isPartOf': { '@id': `${SITE}/#website` },
       'about': { '@id': `${SITE}/#app` },
       'author': { '@id': 'https://metaincognita.com/#organization' },

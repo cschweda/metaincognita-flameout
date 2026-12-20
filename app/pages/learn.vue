@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useSeoMeta({
   title: 'Learn — The Mathematics of Crash Games | Flameout',
-  description: 'How crash games work: the inverse distribution, the EV-invariance proof, why betting systems fail, provably fair cryptography, and the history from MoneyPot to Aviator.'
+  description: 'How crash games work: the distribution, the EV proof, why betting systems fail, provably fair hashing, and the history from MoneyPot to Aviator.'
 })
 
 const sections = [
