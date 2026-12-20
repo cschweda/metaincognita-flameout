@@ -299,18 +299,80 @@ const historyEvents = [
         <h2 class="text-xl font-bold text-neutral-200">
           The gambler's fallacy
         </h2>
+        <p class="text-neutral-300 text-sm leading-relaxed">
+          The gambler's fallacy is the belief that after the same thing has happened several
+          times in a row, the opposite is now "due". It feels like common sense. It is wrong,
+          and it is one of the most expensive mistakes a person can make with money.
+          ("Fallacy" just means a mistake in thinking that feels right.)
+        </p>
+
+        <h3 class="text-sm font-semibold text-neutral-300 pt-1">
+          Start with a coin
+        </h3>
         <p class="text-neutral-400 text-sm leading-relaxed">
-          Crash games are unusually good at triggering the gambler's fallacy because the
-          round history is displayed prominently. After five straight crashes below 2×, a
-          big one <em>feels</em> due. It is not. Every round is an independent draw: the
-          probability that the next round reaches 10× is exactly 9.7% (at 97% RTP) whether
-          the last 5, 50, or 500 rounds were low or high.
+          Flip a coin. It can land heads or tails, and each is equally likely: one chance in
+          two. Now suppose it lands heads five times in a row. Almost everyone feels that tails
+          is more likely on the next flip, because tails is overdue.
         </p>
         <p class="text-neutral-400 text-sm leading-relaxed">
-          The history strip exists for the same reason it exists in real crash games — it
-          generates false pattern-recognition. Flameout shows it to you <em>and</em> puts a
-          probability calculator in the stats sidebar: its answer for any target never moves,
-          whatever the strip above it says.
+          It isn't. The chance of tails on the next flip is still one in two, exactly what it
+          was before the first flip. The coin is a piece of metal. It has no memory of what it
+          did last time, it is not keeping score, and nothing is pushing it to even things out.
+          Every flip starts from scratch.
+        </p>
+
+        <h3 class="text-sm font-semibold text-neutral-300 pt-1">
+          Why it feels true
+        </h3>
+        <p class="text-neutral-400 text-sm leading-relaxed">
+          We know that over thousands of flips, heads and tails come out roughly half and half.
+          So it seems that after a run of heads, some extra tails must be on the way to
+          balance it. But that is not how the balance happens. The five heads are never paid
+          back. They simply stop mattering: five flips are a large share of ten flips and a
+          tiny share of ten thousand. The streak is not corrected, it is drowned out.
+        </p>
+        <p class="text-neutral-400 text-sm leading-relaxed">
+          The mistake works in the other direction too. After a run of wins, people feel they
+          are "on a hot streak" and that the winning will continue. It is the same error: the
+          past is being used to predict something the past has no effect on.
+        </p>
+
+        <h3 class="text-sm font-semibold text-neutral-300 pt-1">
+          A famous night in Monte Carlo
+        </h3>
+        <p class="text-neutral-400 text-sm leading-relaxed">
+          In 1913, at the casino in Monte Carlo, a roulette wheel landed on black 26 times in
+          a row. (A roulette wheel is a spinning wheel where a ball lands on either a red or
+          a black pocket, close to an even chance each time.) As the run went on, players
+          crowded the table and bet more and more money on red, certain that red had to come
+          next. It kept landing on black, and they lost millions. The wheel did not know it
+          was on a streak.
+        </p>
+
+        <h3 class="text-sm font-semibold text-neutral-300 pt-1">
+          What this has to do with a crash game
+        </h3>
+        <p class="text-neutral-400 text-sm leading-relaxed">
+          In this game, each round ends at a random moment, the "crash". The number on screen
+          shows how many times your bet you would get back if you stopped right now, so 2×
+          means double. The game picks each round's ending fresh, the way a coin is flipped
+          fresh, and no round knows anything about the rounds before it.
+        </p>
+        <p class="text-neutral-400 text-sm leading-relaxed">
+          So after five rounds in a row that ended early, a long one <em>feels</em> due. It is
+          not. With the standard settings, the chance that the next round reaches 10× is 9.7%,
+          a little under one in ten, whether the last 5, 50, or 500 rounds were short or long.
+        </p>
+        <p class="text-neutral-400 text-sm leading-relaxed">
+          This is where the money goes. A player who believes a big round is due bets more on
+          the next one, and more again when it fails to arrive. The chance of winning has not
+          changed at all. Only the amount at risk has.
+        </p>
+        <p class="text-neutral-400 text-sm leading-relaxed">
+          Real crash games show a strip of recent results at the top of the screen, and that
+          strip is what sets the feeling off: the eye finds patterns in it that are not there.
+          Flameout shows you the same strip <em>and</em> puts a probability calculator in the
+          stats sidebar. Its answer for any target never moves, whatever the strip above it says.
         </p>
       </section>
 
