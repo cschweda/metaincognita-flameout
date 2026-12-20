@@ -16,6 +16,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- **The Learn page explains the gambler's fallacy from scratch**, for a reader with no background in maths or gambling: a coin that has no memory, why the feeling is so convincing, the 1913 Monte Carlo roulette run, and what it means for a crash game
 - **The social card is 1200×630**, up from 1072×561, the size the large-card platforms recommend. Same artwork
 
 - **The RTP modal and the README say that payouts are rounded down to the cent.** Whole-dollar bets pay exactly; a bet with odd cents can lose a fraction of a cent on each win, which is worth up to about half a point of RTP near the $1 minimum. The rounding itself is unchanged
