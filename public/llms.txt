@@ -1,0 +1,18 @@
+# Flameout
+
+> Flameout is a free, browser-based crash game simulator for learning casino mathematics. A multiplier climbs from 1.00× until it crashes at a random point; the player tries to cash out first. No real money is wagered and there is no account. It is part of the Metaincognita casino simulator suite.
+
+Flameout is an educational tool, not a gambling product. Play money only. The session (balance, round history) is kept in the browser's local storage. With the default 3% house edge, the chance of the multiplier reaching a target m is 0.97 / m, so every cash-out target has the same expected return of 97%: no betting system changes it.
+
+Flameout is modelled on real-money crash games: MoneyPot (2014) and Bustabit (2015), Aviator by Spribe, JetX by SmartSoft Gaming, Spaceman by Pragmatic Play, Cash or Crash by Evolution, Aviatrix, and DraftKings Rocket. It is an independent project, not affiliated with any of them, and the same mathematics applies to all of them.
+
+## Pages
+
+- [Simulator](https://flameout.metaincognita.com/): choose a game mode and settings, then play rounds of the crash game
+- [Learn: The Mathematics of Crash Games](https://flameout.metaincognita.com/learn): the crash-point distribution, how crash points are generated, the expected-value proof, variance, the gambler's fallacy, why betting systems fail, house edge in context, provably fair cryptography, and the history of the format from MoneyPot to Aviator
+- [Session Analysis & Strategy Lab](https://flameout.metaincognita.com/analysis): empirical return-to-player for your session, crash distribution against theory, and batch simulation of betting systems
+- [Round History](https://flameout.metaincognita.com/history): every round of your session, with crash points, bets, cashouts and running balance
+
+## Optional
+
+- [Metaincognita](https://metaincognita.com): the suite of casino simulators Flameout belongs to

@@ -9,7 +9,12 @@ All notable changes to Flameout will be documented in this file.
 - **Plausible analytics** on every page, including the client-only game shell. Cookieless, no personal data. The Content-Security-Policy allows `https://plausible.io` in `script-src` and `connect-src` and nothing else off-site; the inline stub is allowed by hash like the other inline scripts
 - **Ten Plausible events**: Game Started (mode, edge, speed), First Bet, Session Milestone at 10 / 50 / 100 / 500 rounds, Busted, Rebuy, Strategy Lab Run (strategy, rounds), Stat Detail Opened (stat), How To Play Shown, Auto Cashout Set and Auto Bet Enabled. Nothing is sent per round, and no bet, balance or payout is ever sent
 
+- **Search and AI metadata.** Every page has a canonical URL, and `og:url` follows it instead of always naming the home page. A JSON-LD block describes the site, the app and the page, with the publisher (Metaincognita), the first-published date and the build date. `robots.txt`, `sitemap.xml` and `llms.txt` are served from the site root
+- **The games that inspired Flameout** are named on the Learn page (MoneyPot, Bustabit, Aviator, JetX, Spaceman, Cash or Crash, Aviatrix, DraftKings Rocket), in a line on the setup page, and in the description, keywords and `llms.txt`, with a note that Flameout is not affiliated with any of them
+
 ### Changed
+
+- **The social card is 1200×630**, up from 1072×561, the size the large-card platforms recommend. Same artwork
 
 - **The RTP modal and the README say that payouts are rounded down to the cent.** Whole-dollar bets pay exactly; a bet with odd cents can lose a fraction of a cent on each win, which is worth up to about half a point of RTP near the $1 minimum. The rounding itself is unchanged
 - **The README spells out what the Gauntlet's 3% is 3% of**: the worst hazard a crate can hold, which is 3.9% of the crash bet per crate and about 12% of what crates take from players
