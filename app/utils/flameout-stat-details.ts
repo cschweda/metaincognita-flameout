@@ -214,7 +214,8 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
         title: 'RTP (return to player)',
         body: [
           'What you have been paid back as a share of what you wagered. Above 100% means the crash game has paid you more than you bet so far.',
-          `Over a short session this swings widely. Over many rounds it settles toward the theoretical ${percent(rtp)}, which is what a ${edge}% house edge leaves. Side-game results are not included.`
+          `Over a short session this swings widely. Over many rounds it settles toward the theoretical ${percent(rtp)}, which is what a ${edge}% house edge leaves. Side-game results are not included.`,
+          'Payouts are rounded down to the cent. Whole-dollar bets always pay exactly; a bet with odd cents can lose a fraction of a cent on each win, which pulls this figure slightly lower.'
         ],
         facts: [
           { label: 'Returned', value: formatCents(bankroll.totalReturned) },
