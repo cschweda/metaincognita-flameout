@@ -3,6 +3,9 @@ import { GAME_MODES } from '~/types/flameout'
 import type { GameMode } from '~/types/flameout'
 import { track } from '~/utils/analytics'
 
+// Aviator, JetX, Spaceman and Cash or Crash: the best-known four.
+const inspirationList = new Intl.ListFormat('en', { type: 'conjunction' }).format(CRASH_INSPIRATION_NAMES.slice(2, 6))
+
 const router = useRouter()
 const store = useFlameoutStore()
 const engine = useFlameoutEngine()
@@ -309,6 +312,15 @@ function resumeGame() {
         </NuxtLink>
         <p class="text-neutral-400 text-xs">
           All amounts are for simulation purposes only. No real money is wagered.
+        </p>
+        <p class="text-neutral-400 text-xs">
+          Modelled on real-money crash games such as {{ inspirationList }}.
+          <NuxtLink
+            to="/learn#inspiration"
+            class="underline hover:text-amber-400 transition-colors"
+          >
+            Not affiliated with any of them
+          </NuxtLink>.
         </p>
       </div>
     </div>
