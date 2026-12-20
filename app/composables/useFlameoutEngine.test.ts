@@ -340,4 +340,60 @@ describe('useFlameoutEngine', () => {
       expect(reloaded.bankroll.balance).toBe(balanceAfterBet)
     })
   })
+
+  describe('analytics events', () => {
+    let plausible: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+      plausible = vi.fn()
+      window.plausible = plausible as unknown as typeof window.plausible
+    })
+
+    afterEach(() => {
+      delete window.plausible
+    })
+
+    const eventNames = () => plausible.mock.calls.map(call => call[0])
+
+    function playRound(crashPoint: number, bet: number) {
+      startRoundWithBet(crashPoint, bet)
+      vi.setSystemTime(Date.now() + elapsedFor(crashPoint + 1))
+      vi.advanceTimersByTime(16) // the frame that sees the crash
+      vi.advanceTimersByTime(1500) // settle
+    }
+
+    it('reports the first bet of a session once', () => {
+      playRound(1.5, 100)
+      vi.advanceTimersByTime(500)
+      playRound(1.5, 100)
+
+      expect(eventNames().filter(name => name === 'First Bet')).toHaveLength(1)
+      expect(plausible).toHaveBeenCalledWith('First Bet', { props: { mode: 'classic' } })
+    })
+
+    it('reports a milestone on the round that reaches it, and a bust with a band', () => {
+      // $1000 bankroll, $100 lost per round: the 10th round is both the
+      // first milestone and the bust.
+      for (let round = 1; round <= 10; round++) {
+        expect(eventNames()).not.toContain('Session Milestone')
+        playRound(1.5, 10000)
+        vi.advanceTimersByTime(500)
+      }
+
+      expect(plausible).toHaveBeenCalledWith('Session Milestone', { props: { rounds: '10', mode: 'classic' } })
+      expect(plausible).toHaveBeenCalledWith('Busted', { props: { rounds: '10-49', mode: 'classic' } })
+      expect(store.phase).toBe('BUSTED')
+
+      engine.rebuy()
+      expect(eventNames()).toContain('Rebuy')
+    })
+
+    it('never sends money', () => {
+      // A $123.45 bet: neither the amount nor a money-named prop goes out
+      playRound(1.5, 12345)
+      const props = plausible.mock.calls.map(call => call[1]?.props ?? {})
+      expect(props.flatMap(Object.keys).every(key => ['mode', 'rounds'].includes(key))).toBe(true)
+      expect(JSON.stringify(props)).not.toMatch(/123/)
+    })
+  })
 })

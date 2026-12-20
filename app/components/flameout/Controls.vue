@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import { MIN_CASHOUT, calculatePayoutCents, normalizeCashoutTarget } from '~/utils/flameout-math'
+import { track } from '~/utils/analytics'
 
 const store = useFlameoutStore()
 const engine = useFlameoutEngine()
@@ -89,6 +90,14 @@ const betInFlight = computed(() =>
 
 function toggleAutoBet() {
   store.updateSettings({ autoBet: !store.settings.autoBet })
+  if (store.settings.autoBet) track('Auto Bet Enabled')
+}
+
+// Reported from the field's own change event, not from a watcher: the target
+// also changes when a saved session loads, and that is not the player.
+function reportAutoCashout(event: Event) {
+  const typed = (event.target as HTMLInputElement).valueAsNumber
+  if (normalizeCashoutTarget(typed) !== null) track('Auto Cashout Set')
 }
 </script>
 
@@ -262,6 +271,7 @@ function toggleAutoBet() {
             :disabled="betInFlight"
             :title="betInFlight ? 'Locked while a bet is in flight' : 'Cash out automatically at this multiplier'"
             class="w-16 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none disabled:opacity-50"
+            @change="reportAutoCashout"
           >
           <span class="text-xs text-neutral-400">×</span>
         </div>
