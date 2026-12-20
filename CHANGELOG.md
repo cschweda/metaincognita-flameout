@@ -7,6 +7,7 @@ All notable changes to Flameout will be documented in this file.
 ### Added
 
 - **Plausible analytics** on every page, including the client-only game shell. Cookieless, no personal data. The Content-Security-Policy allows `https://plausible.io` in `script-src` and `connect-src` and nothing else off-site; the inline stub is allowed by hash like the other inline scripts
+- **Ten Plausible events**: Game Started (mode, edge, speed), First Bet, Session Milestone at 10 / 50 / 100 / 500 rounds, Busted, Rebuy, Strategy Lab Run (strategy, rounds), Stat Detail Opened (stat), How To Play Shown, Auto Cashout Set and Auto Bet Enabled. Nothing is sent per round, and no bet, balance or payout is ever sent
 
 ### Changed
 

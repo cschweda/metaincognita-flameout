@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import { clampNumber } from '~/utils/flameout-math'
+import { track } from '~/utils/analytics'
 import { biggestRound } from '~/utils/flameout-stat-details'
 import type { StatKey } from '~/utils/flameout-stat-details'
 
@@ -15,6 +16,9 @@ function formatPercent(n: number): string {
 
 // Every stat is a button that opens its explanation and the data behind it.
 const openStat = ref<StatKey | null>(null)
+watch(openStat, (stat) => {
+  if (stat) track('Stat Detail Opened', { stat })
+})
 const biggestWin = computed(() => biggestRound(store.roundHistory, 'win'))
 const biggestLoss = computed(() => biggestRound(store.roundHistory, 'loss'))
 

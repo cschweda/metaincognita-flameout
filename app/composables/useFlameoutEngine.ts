@@ -2,6 +2,7 @@ import { useFlameoutStore } from '~/stores/flameout'
 import { generateCrashPoint, MIN_CASHOUT } from '~/utils/flameout-math'
 import { resolveRound, crashElapsedMs } from '~/utils/flameout-round'
 import type { RoundOutcome } from '~/utils/flameout-round'
+import { track, roundsBand, SESSION_MILESTONES } from '~/utils/analytics'
 import type { GamePhase } from '~/types/flameout'
 
 /**
@@ -58,6 +59,8 @@ export function useFlameoutEngine() {
       if (!staged) store.discardRound()
       return false
     }
+    // Only one bet can be placed before the first round settles
+    if (store.bankroll.roundsPlayed === 0) track('First Bet', { mode: store.settings.gameMode })
     startRunningPhase()
     return true
   }
@@ -181,11 +184,22 @@ export function useFlameoutEngine() {
     if (store.phase === 'SETUP' || store.phase === 'BUSTED') return
 
     store.setPhase('SETTLING')
+    const roundsBefore = store.bankroll.roundsPlayed
     store.settleRound()
     store.saveToLocalStorage()
 
+    // The count moves by one per settled round, so each milestone is
+    // reported exactly once (a betless round does not move it).
+    const rounds = store.bankroll.roundsPlayed
+    if (rounds > roundsBefore && SESSION_MILESTONES.includes(rounds)) {
+      track('Session Milestone', { rounds, mode: store.settings.gameMode })
+    }
+
     // settleRound() may flip the phase to BUSTED (TS can't see the mutation)
-    if ((store.phase as GamePhase) === 'BUSTED') return
+    if ((store.phase as GamePhase) === 'BUSTED') {
+      track('Busted', { rounds: roundsBand(rounds), mode: store.settings.gameMode })
+      return
+    }
 
     if (!startNext) {
       // Resolved from outside the game page: park at the betting screen
@@ -279,6 +293,7 @@ export function useFlameoutEngine() {
   }
 
   function rebuy() {
+    track('Rebuy')
     store.rebuy()
     startBettingPhase()
   }

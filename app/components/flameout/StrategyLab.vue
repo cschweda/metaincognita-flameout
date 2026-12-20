@@ -3,6 +3,7 @@ import { formatCents, dollarsToCents } from '~/types/flameout'
 import type { BatchSimResult, StrategyType } from '~/types/flameout'
 import { runBatchSimulation, STRATEGY_OPTIONS } from '~/composables/useFlameoutStrategy'
 import { clampNumber, normalizeCashoutTarget, MIN_CASHOUT } from '~/utils/flameout-math'
+import { track } from '~/utils/analytics'
 
 const STRATEGY_COLORS: Record<StrategyType, string> = {
   flat: '#34d399',
@@ -88,6 +89,7 @@ function runSimulation() {
     }
   })
   simDurationMs.value = performance.now() - started
+  track('Strategy Lab Run', { strategy: compareAll.value ? 'compare all' : strategyType.value, rounds: rounds.value })
 }
 
 const totalRoundsSimulated = computed(() =>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { track } from '~/utils/analytics'
+
 const store = useFlameoutStore()
 
 const SEEN_KEY = 'flameout-how-to-play-seen'
@@ -20,6 +22,8 @@ onMounted(() => {
   }
   if (!seen) {
     show.value = true
+    // Shown once per browser, so this also counts first-time players
+    track('How To Play Shown')
   }
 })
 
