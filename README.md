@@ -8,6 +8,10 @@ Watch the multiplier climb. Cash out before the crash. Then see why the house al
 
 Flameout is part of the [Metaincognita](https://metaincognita.com) casino simulator suite. No real money is wagered. This is an educational tool designed to demystify the mathematics behind one of the fastest-growing game formats in online gambling.
 
+![A round in flight: the jet at 1.94×, the CASH OUT button showing what cashing out now would pay, and the session statistics panel on the right](docs/screenshots/game.png)
+
+*A round in flight. The multiplier is at 1.94×, the button shows what cashing out now would pay, and the panel on the right tracks the session: balance, win rate, RTP, streaks and crash points.*
+
 ---
 
 ## What Is a Crash Game?
@@ -46,11 +50,17 @@ The format was born in the cryptocurrency casino community in 2014 and has since
 ### Game Variants
 Three selectable game modes on the setup screen:
 
+![The setup screen: Classic, Gauntlet and Jackpot modes on the left, with house edge, starting bankroll and game speed settings on the right](docs/screenshots/setup.png)
+
 - **Classic** — The original crash game. Watch the multiplier rise and cash out before the crash. Pure math, pure tension.
 - **Gauntlet** — Steer the jet vertically (arrow keys / W/S, or touch and drag) into **mystery crates**, or around them. Every crate looks the same; what it holds — a coin, star or diamond, a mine or asteroid, or nothing — is rolled by the random number generator at the moment of contact. That is how a real casino "skill" bonus works: steering decides *how many* side bets you take, never *which*, and flying past a crate is declining the bet. Outcomes scale with your bet, and each crate carries a **3% house edge** on what it puts at risk, so the more you open, the more you are expected to lose. "At risk" means the worst hazard a crate can hold ($13 at a $10 bet), so a crate costs about 39¢ at a $10 bet (verified by unit test). That is the gentlest way to state it: the same 39¢ is 3.9% of the crash bet, and because most crates lose far less than the worst case, the house keeps about 12¢ of every dollar that crates take from players. A crate can only be opened while your balance covers the worst thing in it. The result is tracked separately and never counted in the crash game's RTP.
 - **Jackpot** — Grab golden slot triggers to stake a 3-reel spin: the trigger's stake is deducted from your bankroll at once, the payout lands when the reels stop, and the reels pay 10× the stake for triple 7s, 5× for other triples, 2× for doubles (EV exactly equals the stake — variance only). Round time **freezes** while the reels roll, so a spin can never carry the round past its predetermined crash point. Stakes grow as the round progresses.
 
 All variants share the same underlying crash point math and house edge. Side-game results are tracked separately from crash wagering (shown as "Side-Game Net" in the stats), so the empirical RTP you observe always reflects the crash game alone. The variant mechanics add engagement and distraction — exactly the psychology real casino crash game variants exploit. The two side games are priced differently on purpose: Gauntlet crates carry their own edge, the way a real casino prices a bonus feature, while Jackpot spins are balanced to zero and add variance only.
+
+![Gauntlet mode: the jet flying toward two mystery crates marked with question marks](docs/screenshots/gauntlet.png)
+
+*Gauntlet mode. Each mystery crate is a side bet decided on contact; steer into it or around it.*
 
 ### Analytics & Education
 - **Probability Explorer**: Enter any multiplier target and see the exact probability, implied odds, break-even rate, and EV
@@ -59,6 +69,14 @@ All variants share the same underlying crash point math and house edge. Side-gam
 - **Streak Analysis**: Current and historical streak tracking
 - **Strategy Lab** (on the Analysis page): Configure Flat, Martingale, D'Alembert, Fibonacci, or Paroli systems and simulate 100K+ rounds instantly — including a compare-all mode that runs every system against the identical seeded crash sequence and charts the balance curves side by side
 - **Learn page** (`/learn`): The full mathematics — distribution, EV-invariance proof, variance profiles, gambler's fallacy, provably fair cryptography, and the history of the genre
+
+![The Session Analysis page: rounds, win rate, empirical RTP and net profit, with financial totals, streaks and the crash point distribution](docs/screenshots/analysis.png)
+
+*Session Analysis: what actually happened in your session, set against the theoretical 97% RTP.*
+
+![The Strategy Lab comparing five betting systems over the same crash sequence: Martingale, D'Alembert and Fibonacci go bust, Flat and Paroli lose steadily](docs/screenshots/strategy-lab.png)
+
+*The Strategy Lab running all five betting systems against the same crash sequence. Three go bust; the other two lose steadily.*
 
 ### UI
 - Dark mode interface (Bloomberg terminal aesthetic)
