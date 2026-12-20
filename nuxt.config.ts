@@ -44,6 +44,13 @@ export default defineNuxtConfig({
 
   spaLoadingTemplate: true,
 
+  // The day this build was made, for dateModified in the JSON-LD (app.vue).
+  runtimeConfig: {
+    public: {
+      buildDate: new Date().toISOString().slice(0, 10)
+    }
+  },
+
   // Every route is listed rather than left to the prerender crawler: /game
   // is reached by router.push from the setup screen, and its rule also has
   // to switch SSR off.

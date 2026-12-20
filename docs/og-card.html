@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1072px; height: 561px; overflow: hidden; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  /* The artwork is laid out at 1072×561 and scaled as one piece to the
+     1200×630 canvas; background, stars and vignette cover the full canvas. */
+  .stage {
+    position: absolute; left: 0; top: 1px;
+    width: 1072px; height: 561px;
+    transform: scale(1.1194); transform-origin: 0 0;
+  }
   body {
     position: relative;
     font-family: -apple-system, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
@@ -63,6 +70,7 @@
 </style>
 </head>
 <body>
+  <div class="stage">
   <svg class="curve" width="1072" height="561" viewBox="0 0 1072 561" fill="none">
     <defs>
       <linearGradient id="line" x1="0" y1="561" x2="1072" y2="0">
@@ -101,6 +109,7 @@
     <span class="badge b4">12.06×</span>
   </div>
   <div class="note">No real money. Just math.</div>
+  </div>
   <div class="vignette"></div>
 
   <script>
@@ -109,8 +118,8 @@
       s.className = 'star'
       const size = 0.6 + Math.random() * 2.2
       s.style.width = s.style.height = size + 'px'
-      s.style.left = Math.random() * 1072 + 'px'
-      s.style.top = Math.random() * 561 + 'px'
+      s.style.left = Math.random() * 1200 + 'px'
+      s.style.top = Math.random() * 630 + 'px'
       s.style.opacity = 0.15 + Math.random() * 0.55
       if (Math.random() < 0.16) s.style.background = '#fcd9a4'
       document.body.insertBefore(s, document.body.firstChild.nextSibling)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useSeoMeta({
   title: 'Learn — The Mathematics of Crash Games | Flameout',
-  description: 'How crash games work: the inverse distribution, the EV-invariance proof, why betting systems fail, provably fair cryptography, and the history from MoneyPot to Aviator.'
+  description: 'How crash games work: the distribution, the EV proof, why betting systems fail, provably fair hashing, and the history from MoneyPot to Aviator.'
 })
 
 const sections = [
@@ -14,7 +14,8 @@ const sections = [
   { id: 'systems', label: 'Betting systems' },
   { id: 'context', label: 'House edge in context' },
   { id: 'provably-fair', label: 'Provably fair' },
-  { id: 'history', label: 'History' }
+  { id: 'history', label: 'History' },
+  { id: 'inspiration', label: 'Inspirations' }
 ]
 
 const probabilityRows = [
@@ -497,6 +498,39 @@ else → crashPoint = floor((100 × 2⁵² − H) / (2⁵² − H)) / 100</pre>
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- The real games Flameout is modelled on -->
+      <section
+        id="inspiration"
+        class="space-y-4 scroll-mt-16"
+      >
+        <h2 class="text-xl font-bold text-neutral-200">
+          The games that inspired Flameout
+        </h2>
+        <p class="text-neutral-400 text-sm leading-relaxed">
+          Flameout simulates the game these real-money titles all share: a multiplier that climbs until it
+          crashes, and one decision about when to get out. The mathematics on this page applies to every one of them.
+        </p>
+        <ul class="space-y-3">
+          <li
+            v-for="game in CRASH_INSPIRATIONS"
+            :key="game.name"
+            class="border-l border-neutral-800 pl-4 space-y-1"
+          >
+            <p class="text-sm font-semibold text-neutral-300">
+              {{ game.name }}
+              <span class="font-normal text-neutral-400">· {{ game.maker }}</span>
+            </p>
+            <p class="text-neutral-400 text-xs leading-relaxed">
+              {{ game.note }}
+            </p>
+          </li>
+        </ul>
+        <p class="text-neutral-400 text-xs leading-relaxed">
+          Flameout is an independent educational project. It is not affiliated with or endorsed by any of these
+          games or their makers, and the names belong to their owners.
+        </p>
       </section>
 
       <!-- CTA -->
