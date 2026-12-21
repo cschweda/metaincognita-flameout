@@ -6,6 +6,12 @@ All notable changes to Flameout will be documented in this file.
 
 ### Added
 
+- **After a cashout, the game shows where the round would have crashed**, under the profit. Screen readers hear it too. It appears only once the bet is settled
+
+## [0.7.0] - 2026-12-21
+
+### Added
+
 - **The Strategy Lab plays 1,000 sessions of each system**, not one, and leads with the odds: how often a system goes bust, how often it finishes ahead, its median ending balance and its average result. Over 1,000 rounds Fibonacci finishes ahead about 73% of the time and still loses money on average, which a single run could not show. The run can be stopped early and keeps what it has. The balance chart is now labelled as one of those sessions
 
 ### Changed
