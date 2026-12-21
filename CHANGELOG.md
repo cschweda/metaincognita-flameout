@@ -22,8 +22,24 @@ All notable changes to Flameout will be documented in this file.
 - **The RTP modal and the README say that payouts are rounded down to the cent.** Whole-dollar bets pay exactly; a bet with odd cents can lose a fraction of a cent on each win, which is worth up to about half a point of RTP near the $1 minimum. The rounding itself is unchanged
 - **The README spells out what the Gauntlet's 3% is 3% of**: the worst hazard a crate can hold, which is 3.9% of the crash bet per crate and about 12% of what crates take from players
 
+### Security
+
+Red/blue audit, 2026-12-21. The full report, including what was attacked and held, is in the README.
+
+- **The Content-Security-Policy no longer blocks a script on `/game`.** Nuxt UI injected a color cleanup script at runtime, where `write-csp.mjs` could not see it to hash it. The upgraded Nuxt UI does not inject it, so the policy stays as strict as it was
+- **A saved round whose start time is in the future can end.** It used to hold at 1.00× with Cash Out locked until the clock caught up
+- **`write-csp.mjs` hashes import maps and speculation rules.** It skipped them as data, but browsers hold them to `script-src`. Nuxt 4.7 puts an import map on every page, and without its hash the whole site renders blank
+- CI declares read-only permissions
+- **Dependencies upgraded within their major versions** (Nuxt 4.7.1, Nuxt UI 4.13.3, Vue 3.5.48, Vite 8.4.5) and the lockfile rebuilt. `pnpm audit` went from 179 advisories, 7 critical, to 27, none critical. The remaining ones are in build and test tooling
+
 ### Fixed
 
+- **Space no longer bets or cashes out behind an open dialog.** Clicking text in a stats dialog and pressing Space placed a real bet underneath it. Steering keys are off there too, so the arrows can scroll the dialog
+- **Crates and slot triggers stay on screen.** After the first of a round, about 9–30% were centred past the top or bottom of the canvas. The jet stays on screen too
+- **The canvas keeps its size from one phase to the next.** It changed height by up to 35px, went blank for a frame and drew a new set of stars each time
+- Stat rows are at least 24px tall (WCAG 2.5.8), and every page has a `main` landmark
+- The EV proof in the README used the gross payout where the profit belongs, the same mistake fixed on the Learn page in 0.5.0
+- The Learn page and Strategy Lab no longer imply that every betting system loses the same amount. They lose the same share of what they wager, and over short runs Martingale and Fibonacci often finish ahead
 - The README no longer says both side games are balanced to zero. Jackpot spins are; Gauntlet crates have carried a 3% edge since 0.5.0
 
 ## [0.5.0] - 2026-12-19

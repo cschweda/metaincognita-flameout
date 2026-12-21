@@ -106,98 +106,102 @@ function reportAutoCashout(event: Event) {
     <div class="flex flex-col items-center gap-2 py-3 px-4">
       <!-- Main action button — BIG and impossible to miss -->
 
-      <!-- WAITING: Place Bet -->
-      <button
-        v-if="store.phase === 'WAITING'"
-        :disabled="!store.canPlaceBet"
-        class="w-full max-w-md py-4 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 hover:to-emerald-700 text-white font-bold text-xl tracking-wide transition-all duration-150 shadow-lg shadow-emerald-900/30 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        @click="handleAction"
-      >
-        <UIcon
-          name="i-lucide-rocket"
-          class="w-5 h-5"
-        />
-        Place Bet ({{ formatCents(store.pendingBet) }})
-      </button>
-
-      <!-- RUNNING during a jackpot spin: round time is frozen, cashout locked -->
-      <div
-        v-else-if="store.phase === 'RUNNING' && store.jackpotSpinActive"
-        class="w-full max-w-md py-4 rounded-xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 font-bold text-lg text-center flex items-center justify-center gap-2"
-      >
-        <UIcon
-          name="i-lucide-loader-circle"
-          class="w-5 h-5 motion-safe:animate-spin"
-        />
-        Reels spinning — multiplier frozen
-      </div>
-
-      <!-- RUNNING: Cash Out — pulsing, urgent, unmissable -->
-      <button
-        v-else-if="store.phase === 'RUNNING' && store.canCashOut"
-        :disabled="!cashoutReady"
-        class="disabled:opacity-60 disabled:cursor-not-allowed w-full max-w-md py-5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-neutral-950 font-black text-2xl tracking-wide transition-all duration-100 shadow-xl shadow-amber-900/40 active:scale-[0.97] motion-safe:animate-pulse flex items-center justify-center gap-3 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-neutral-950"
-        @click="handleAction"
-      >
-        <UIcon
-          name="i-lucide-hand"
-          class="w-7 h-7"
-        />
-        <span class="flex flex-col items-start leading-none">
-          <span>CASH OUT <span class="font-mono tabular-nums">{{ formatCents(livePayout) }}</span></span>
-          <span class="text-sm font-bold mt-1 opacity-80">
-            at <span class="font-mono tabular-nums">{{ formatMultiplier(store.currentRound?.currentMultiplier || 1) }}</span>
-          </span>
-        </span>
-      </button>
-
-      <!-- RUNNING but already cashed out: show winnings -->
-      <div
-        v-else-if="store.phase === 'RUNNING' && store.currentRound?.cashedOut"
-        class="w-full max-w-md py-4 rounded-xl bg-emerald-600/20 border-2 border-emerald-500/40 text-emerald-400 font-bold text-lg text-center"
-      >
-        Cashed out at {{ formatMultiplier(store.currentRound?.cashoutMultiplier || 0) }}
-        <div
-          v-if="roundMoney"
-          class="text-sm font-medium mt-0.5"
+      <!-- As tall as its tallest state (Cash Out), so the canvas above keeps
+           its size from one phase to the next -->
+      <div class="w-full min-h-[86px] flex items-center justify-center">
+        <!-- WAITING: Place Bet -->
+        <button
+          v-if="store.phase === 'WAITING'"
+          :disabled="!store.canPlaceBet"
+          class="w-full max-w-md py-4 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 hover:to-emerald-700 text-white font-bold text-xl tracking-wide transition-all duration-150 shadow-lg shadow-emerald-900/30 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          @click="handleAction"
         >
-          Paid <span class="font-mono">{{ formatCents(roundMoney.paid) }}</span>
-          (<span class="font-mono">+{{ formatCents(roundMoney.profit) }}</span> profit)
+          <UIcon
+            name="i-lucide-rocket"
+            class="w-5 h-5"
+          />
+          Place Bet ({{ formatCents(store.pendingBet) }})
+        </button>
+
+        <!-- RUNNING during a jackpot spin: round time is frozen, cashout locked -->
+        <div
+          v-else-if="store.phase === 'RUNNING' && store.jackpotSpinActive"
+          class="w-full max-w-md py-4 rounded-xl bg-amber-500/10 border-2 border-amber-500/40 text-amber-400 font-bold text-lg text-center flex items-center justify-center gap-2"
+        >
+          <UIcon
+            name="i-lucide-loader-circle"
+            class="w-5 h-5 motion-safe:animate-spin"
+          />
+          Reels spinning — multiplier frozen
         </div>
-      </div>
 
-      <!-- CRASHED -->
-      <div
-        v-else-if="store.phase === 'CRASHED'"
-        class="w-full max-w-md py-4 rounded-xl border-2 font-bold text-lg text-center"
-        :class="store.currentRound?.cashedOut
-          ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-400'
-          : 'bg-red-600/20 border-red-500/40 text-red-400'"
-      >
-        {{ store.currentRound?.cashedOut
-          ? `Won! Cashed out at ${formatMultiplier(store.currentRound?.cashoutMultiplier || 0)}`
-          : `Crashed at ${formatMultiplier(store.currentRound?.crashPoint || 0)}`
-        }}
-        <div
-          v-if="roundMoney"
-          class="text-sm font-medium mt-0.5"
+        <!-- RUNNING: Cash Out — pulsing, urgent, unmissable -->
+        <button
+          v-else-if="store.phase === 'RUNNING' && store.canCashOut"
+          :disabled="!cashoutReady"
+          class="disabled:opacity-60 disabled:cursor-not-allowed w-full max-w-md py-5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-neutral-950 font-black text-2xl tracking-wide transition-all duration-100 shadow-xl shadow-amber-900/40 active:scale-[0.97] motion-safe:animate-pulse flex items-center justify-center gap-3 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-neutral-950"
+          @click="handleAction"
         >
-          <template v-if="roundMoney.won">
+          <UIcon
+            name="i-lucide-hand"
+            class="w-7 h-7"
+          />
+          <span class="flex flex-col items-start leading-none">
+            <span>CASH OUT <span class="font-mono tabular-nums">{{ formatCents(livePayout) }}</span></span>
+            <span class="text-sm font-bold mt-1 opacity-80">
+              at <span class="font-mono tabular-nums">{{ formatMultiplier(store.currentRound?.currentMultiplier || 1) }}</span>
+            </span>
+          </span>
+        </button>
+
+        <!-- RUNNING but already cashed out: show winnings -->
+        <div
+          v-else-if="store.phase === 'RUNNING' && store.currentRound?.cashedOut"
+          class="w-full max-w-md py-4 rounded-xl bg-emerald-600/20 border-2 border-emerald-500/40 text-emerald-400 font-bold text-lg text-center"
+        >
+          Cashed out at {{ formatMultiplier(store.currentRound?.cashoutMultiplier || 0) }}
+          <div
+            v-if="roundMoney"
+            class="text-sm font-medium mt-0.5"
+          >
             Paid <span class="font-mono">{{ formatCents(roundMoney.paid) }}</span>
             (<span class="font-mono">+{{ formatCents(roundMoney.profit) }}</span> profit)
-          </template>
-          <template v-else>
-            Lost <span class="font-mono">{{ formatCents(roundMoney.lost) }}</span>
-          </template>
+          </div>
         </div>
-      </div>
 
-      <!-- SETTLING -->
-      <div
-        v-else
-        class="w-full max-w-md py-3 rounded-xl bg-neutral-800/50 border border-neutral-700 text-neutral-400 font-medium text-center"
-      >
-        Next round...
+        <!-- CRASHED -->
+        <div
+          v-else-if="store.phase === 'CRASHED'"
+          class="w-full max-w-md py-4 rounded-xl border-2 font-bold text-lg text-center"
+          :class="store.currentRound?.cashedOut
+            ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-400'
+            : 'bg-red-600/20 border-red-500/40 text-red-400'"
+        >
+          {{ store.currentRound?.cashedOut
+            ? `Won! Cashed out at ${formatMultiplier(store.currentRound?.cashoutMultiplier || 0)}`
+            : `Crashed at ${formatMultiplier(store.currentRound?.crashPoint || 0)}`
+          }}
+          <div
+            v-if="roundMoney"
+            class="text-sm font-medium mt-0.5"
+          >
+            <template v-if="roundMoney.won">
+              Paid <span class="font-mono">{{ formatCents(roundMoney.paid) }}</span>
+              (<span class="font-mono">+{{ formatCents(roundMoney.profit) }}</span> profit)
+            </template>
+            <template v-else>
+              Lost <span class="font-mono">{{ formatCents(roundMoney.lost) }}</span>
+            </template>
+          </div>
+        </div>
+
+        <!-- SETTLING -->
+        <div
+          v-else
+          class="w-full max-w-md py-3 rounded-xl bg-neutral-800/50 border border-neutral-700 text-neutral-400 font-medium text-center"
+        >
+          Next round...
+        </div>
       </div>
 
       <!-- Kept OUT of the v-if chain above: sitting between the Place Bet

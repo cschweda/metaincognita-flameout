@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import type { GameMode } from '~/types/flameout'
-import { isEditableTarget, isKeyboardFocusedControl } from '~/utils/keyboard'
+import { isDialogOpen, isEditableTarget, isKeyboardFocusedControl } from '~/utils/keyboard'
 import { calculatePayoutCents } from '~/utils/flameout-math'
 
 const route = useRoute()
@@ -13,6 +13,7 @@ const engine = useFlameoutEngine()
 function handleKeydown(e: KeyboardEvent) {
   // Key repeat would place a bet and instantly cash out at ~1.00×
   if (e.repeat) return
+  if (isDialogOpen()) return
   if (isEditableTarget(e.target) || isKeyboardFocusedControl(e.target)) return
   if (e.code === 'Space') {
     e.preventDefault()
@@ -31,7 +32,7 @@ function handleKeydown(e: KeyboardEvent) {
 // "pressed" by Space on key-up in some browsers, on top of the bet or
 // cashout the key-down just made. Swallow that second action.
 function handleKeyup(e: KeyboardEvent) {
-  if (e.code !== 'Space') return
+  if (e.code !== 'Space' || isDialogOpen()) return
   if (isEditableTarget(e.target) || isKeyboardFocusedControl(e.target)) return
   e.preventDefault()
 }
@@ -251,7 +252,9 @@ const liveAnnouncement = computed(() => {
         </div>
 
         <!-- Multiplier display -->
-        <div class="flex items-center justify-center py-3 shrink-0">
+        <!-- Fixed height: it holds one line, two lines or nothing depending on the
+             phase, and letting it resize moved and resized the canvas above it. -->
+        <div class="flex items-center justify-center h-[108px] shrink-0">
           <div
             v-if="store.phase === 'RUNNING'"
             class="text-center"

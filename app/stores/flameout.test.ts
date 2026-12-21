@@ -438,6 +438,22 @@ describe('flameout store', () => {
       expect(reloaded.currentRound!.startedAt).toBe(store.currentRound!.startedAt)
     })
 
+    it('pulls a round start from the future back to now, so the round can end', () => {
+      const payload = {
+        version: 4,
+        settings: {},
+        bankroll: { balance: 50_000 },
+        roundHistory: [],
+        phase: 'RUNNING',
+        currentRound: { crashPoint: 2, betAmount: 1000, startedAt: Date.now() + 1e12 }
+      }
+      localStorage.setItem('flameout-session', JSON.stringify(payload))
+      setActivePinia(createPinia())
+      const store = useFlameoutStore()
+      expect(store.loadFromLocalStorage()).toBe(true)
+      expect(store.currentRound!.startedAt).toBeLessThanOrEqual(Date.now())
+    })
+
     it('parks at WAITING when an in-flight phase has no usable round', () => {
       const payload = {
         version: 3,

@@ -29,9 +29,11 @@ function htmlFiles(dir) {
 }
 
 // Inline = no src attribute. Data blocks (application/json, the Nuxt payload)
-// are never executed, so CSP does not apply to them.
+// are never executed, so CSP does not apply to them. Import maps and speculation
+// rules look like data but ARE governed by script-src: Nuxt's import map must be
+// hashed, or the browser drops it and every page renders blank.
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc\s*=)([^>]*)>([\s\S]*?)<\/script>/gi
-const DATA_BLOCK = /type\s*=\s*["']?(application\/(ld\+)?json|importmap|speculationrules)/i
+const DATA_BLOCK = /type\s*=\s*["']?application\/(ld\+)?json/i
 
 export function inlineScriptHashes(html) {
   const hashes = []

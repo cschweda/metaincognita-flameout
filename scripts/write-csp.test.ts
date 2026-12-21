@@ -19,6 +19,11 @@ describe('write-csp', () => {
     expect(inlineScriptHashes(html)).toEqual([])
   })
 
+  it('hashes import maps and speculation rules — script-src governs both', () => {
+    const html = `<script type="importmap">{"imports":{}}</script><script type="speculationrules">{"prefetch":[]}</script>`
+    expect(inlineScriptHashes(html)).toEqual([sha('{"imports":{}}'), sha('{"prefetch":[]}')])
+  })
+
   it('builds a script-src with hashes and no unsafe-inline', () => {
     const policy = buildPolicy([sha('x')])
     const scriptSrc = policy.split('; ').find(d => d.startsWith('script-src'))!

@@ -28,3 +28,13 @@ export function isKeyboardFocusedControl(target: EventTarget | null): boolean {
     return false // selector unsupported — treat as mouse focus
   }
 }
+
+/**
+ * True while a modal is on screen. Game shortcuts must not reach the game
+ * behind it: Space with a stats dialog open used to place a real bet, or
+ * cash one out, underneath it. Asks the document rather than the event target
+ * because focus can sit on the body while a dialog is open.
+ */
+export function isDialogOpen(): boolean {
+  return document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
+}
