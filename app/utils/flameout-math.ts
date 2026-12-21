@@ -153,3 +153,14 @@ export function binProbability(min: number, max: number, houseEdgePercent: numbe
   const pMin = max === Infinity ? 0 : rtp / max
   return (rtp / min) - pMin
 }
+
+/**
+ * A count as a whole percentage. Never says 0% or 100% about something that
+ * did, or did not always, happen.
+ */
+export function formatShare(count: number, total: number): string {
+  if (total <= 0) return '—'
+  if (count > 0 && count / total < 0.01) return '<1%'
+  if (count < total && count / total > 0.99) return '>99%'
+  return `${Math.round((count / total) * 100)}%`
+}

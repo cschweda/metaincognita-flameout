@@ -1,6 +1,6 @@
-import type { StrategyConfig, StrategyType, BatchSimConfig, BatchSimResult } from '~/types/flameout'
+import type { StrategyConfig, StrategyType, BatchSimConfig, BatchSimResult, SessionSample, SessionSampleConfig } from '~/types/flameout'
 import { generateCrashPoint, calculatePayoutCents } from '~/utils/flameout-math'
-import { createRng } from '~/utils/flameout-rng'
+import { createRng, seedAtOffset } from '~/utils/flameout-rng'
 
 /**
  * Calculate the next bet for a given strategy and history.
@@ -70,88 +70,182 @@ function fibonacci(n: number): number {
   return b
 }
 
+/** One player using one system: what the next bet depends on, and the money. */
+interface PlayerState {
+  balance: number
+  currentBet: number
+  previousWon: boolean | null
+  fibPosition: number
+  consecutiveWins: number
+  totalWagered: number
+  totalReturned: number
+}
+
+function createPlayer(strategy: StrategyConfig, startingBankroll: number): PlayerState {
+  return {
+    balance: startingBankroll,
+    currentBet: strategy.baseBet,
+    previousWon: null,
+    fibPosition: 0,
+    consecutiveWins: 0,
+    totalWagered: 0,
+    totalReturned: 0
+  }
+}
+
+/** Size and place the next bet. False when there is nothing left to bet. */
+function placeBet(player: PlayerState, strategy: StrategyConfig): boolean {
+  const bet = nextBet(strategy, player.previousWon, player.currentBet, player.fibPosition, player.consecutiveWins)
+  // Can't bet more than balance
+  player.currentBet = Math.min(bet, player.balance)
+  if (player.currentBet < 1) return false
+  player.balance -= player.currentBet
+  player.totalWagered += player.currentBet
+  return true
+}
+
+/** Settle the bet in flight against a crash point. */
+function settleBet(player: PlayerState, strategy: StrategyConfig, crashPoint: number): boolean {
+  // A tie is a win — same rule as the live engine, so both converge to
+  // P(win) = rtp/m and the Lab's numbers stay comparable to live play.
+  const won = crashPoint >= strategy.cashoutTarget
+  if (won) {
+    const payout = calculatePayoutCents(player.currentBet, strategy.cashoutTarget)
+    player.balance += payout
+    player.totalReturned += payout
+    player.consecutiveWins++
+  } else {
+    player.consecutiveWins = 0
+  }
+  player.fibPosition = nextFibPosition(player.fibPosition, won)
+  player.previousWon = won
+  return won
+}
+
 /**
  * Run a batch simulation with the given config.
  */
 export function runBatchSimulation(config: BatchSimConfig): BatchSimResult {
   const random = createRng(config.seed)
-  let balance = config.startingBankroll
-  let peakBalance = balance
-  let troughBalance = balance
-  let totalWagered = 0
-  let totalReturned = 0
+  const player = createPlayer(config.strategy, config.startingBankroll)
+  let peakBalance = player.balance
+  let troughBalance = player.balance
   let roundsWon = 0
-  let roundsLost = 0
-  let busted = false
   let bustedAtRound: number | null = null
-  let fibPosition = 0
-  let consecutiveWins = 0
-  let previousWon: boolean | null = null
-  let currentBet = config.strategy.baseBet
-
-  const balanceCurve: number[] = [balance]
+  const balanceCurve: number[] = [player.balance]
 
   let roundsPlayed = 0
-  for (let i = 0; i < config.rounds; i++) {
-    // Calculate bet
-    currentBet = nextBet(config.strategy, previousWon, currentBet, fibPosition, consecutiveWins)
-
-    // Can't bet more than balance
-    if (currentBet > balance) currentBet = balance
-    if (currentBet < 1) {
-      busted = true
-      bustedAtRound = i
+  while (roundsPlayed < config.rounds) {
+    if (!placeBet(player, config.strategy)) {
+      bustedAtRound = roundsPlayed
       break
     }
-
-    const { crashPoint } = generateCrashPoint(config.houseEdgePercent, random)
-
-    balance -= currentBet
-    totalWagered += currentBet
     roundsPlayed++
+    if (settleBet(player, config.strategy, generateCrashPoint(config.houseEdgePercent, random).crashPoint)) roundsWon++
 
-    // A tie is a win — same rule as the live engine, so both converge to
-    // P(win) = rtp/m and the Lab's numbers stay comparable to live play.
-    const won = crashPoint >= config.strategy.cashoutTarget
-    if (won) {
-      const payout = calculatePayoutCents(currentBet, config.strategy.cashoutTarget)
-      balance += payout
-      totalReturned += payout
-      roundsWon++
-      consecutiveWins++
-    } else {
-      roundsLost++
-      consecutiveWins = 0
-    }
-
-    fibPosition = nextFibPosition(fibPosition, won)
-    previousWon = won
-
+    const { balance } = player
     if (balance > peakBalance) peakBalance = balance
     if (balance < troughBalance) troughBalance = balance
     balanceCurve.push(balance)
 
     if (balance < 1) {
-      busted = true
-      bustedAtRound = i + 1
+      bustedAtRound = roundsPlayed
       break
     }
   }
 
   return {
-    finalBalance: balance,
+    finalBalance: player.balance,
     peakBalance,
     troughBalance,
     roundsPlayed,
     roundsWon,
-    roundsLost,
-    totalWagered,
-    totalReturned,
-    empiricalRTP: totalWagered > 0 ? totalReturned / totalWagered : 0,
-    busted,
+    roundsLost: roundsPlayed - roundsWon,
+    totalWagered: player.totalWagered,
+    totalReturned: player.totalReturned,
+    empiricalRTP: player.totalWagered > 0 ? player.totalReturned / player.totalWagered : 0,
+    busted: bustedAtRound !== null,
     bustedAtRound,
     balanceCurve
   }
+}
+
+/**
+ * Plays whole sessions one at a time, so the caller can spread a long run over
+ * several frames and show results as they come in.
+ *
+ * Every system in a session faces the same crash sequence. Session 1 is the
+ * sequence runBatchSimulation() plays for the same seed; later sessions
+ * continue from where a full-length one would have ended, so none overlap and
+ * a system's results don't depend on which others it is compared with.
+ */
+export function createSessionSampler(config: SessionSampleConfig) {
+  const tallies = config.strategies.map(strategy => ({
+    strategy,
+    finalBalances: [] as number[],
+    busts: 0,
+    ahead: 0,
+    totalWagered: 0,
+    totalReturned: 0
+  }))
+  let sessions = 0
+  let roundsSimulated = 0
+
+  function playSession() {
+    const random = createRng(seedAtOffset(config.seed, sessions * config.rounds))
+    const players = tallies.map(t => createPlayer(t.strategy, config.startingBankroll))
+    let alive = players.map((_, i) => i)
+
+    for (let round = 0; round < config.rounds && alive.length > 0; round++) {
+      const { crashPoint } = generateCrashPoint(config.houseEdgePercent, random)
+      let someoneBusted = false
+      for (const i of alive) {
+        const player = players[i]!
+        const { strategy } = tallies[i]!
+        if (placeBet(player, strategy)) {
+          settleBet(player, strategy, crashPoint)
+          roundsSimulated++
+        }
+        if (player.balance < 1) someoneBusted = true
+      }
+      if (someoneBusted) alive = alive.filter(i => players[i]!.balance >= 1)
+    }
+
+    players.forEach((player, i) => {
+      const tally = tallies[i]!
+      tally.finalBalances.push(player.balance)
+      tally.totalWagered += player.totalWagered
+      tally.totalReturned += player.totalReturned
+      if (player.balance < 1) tally.busts++
+      else if (player.balance > config.startingBankroll) tally.ahead++
+    })
+    sessions++
+  }
+
+  function summary(): SessionSample {
+    return {
+      sessions,
+      roundsSimulated,
+      systems: tallies.map(t => ({
+        type: t.strategy.type,
+        busts: t.busts,
+        ahead: t.ahead,
+        behind: sessions - t.busts - t.ahead,
+        medianFinalBalance: median(t.finalBalances),
+        averageResult: sessions > 0 ? (t.totalReturned - t.totalWagered) / sessions : 0,
+        lossShare: t.totalWagered > 0 ? 1 - t.totalReturned / t.totalWagered : 0
+      }))
+    }
+  }
+
+  return { playSession, summary }
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = sorted.length >> 1
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2
 }
 
 /**

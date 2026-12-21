@@ -6,6 +6,21 @@ All notable changes to Flameout will be documented in this file.
 
 ### Added
 
+- **The Strategy Lab plays 1,000 sessions of each system**, not one, and leads with the odds: how often a system goes bust, how often it finishes ahead, its median ending balance and its average result. Over 1,000 rounds Fibonacci finishes ahead about 73% of the time and still loses money on average, which a single run could not show. The run can be stopped early and keeps what it has. The balance chart is now labelled as one of those sessions
+
+### Changed
+
+- The Strategy Lab starts at 1,000 rounds per session instead of 10,000, closer to a real session
+- Major upgrades: Pinia 4 (with `@pinia/nuxt` 1), Vitest 5 and happy-dom 21. No source changes were needed. `pnpm audit` is down to 25 advisories, none critical. TypeScript stays on 6.0 until `typescript-eslint` supports 7
+
+### Fixed
+
+- On a phone, the Strategy Lab's results table could not be scrolled with a keyboard
+
+## [0.6.0] - 2026-12-21
+
+### Added
+
 - **Plausible analytics** on every page, including the client-only game shell. Cookieless, no personal data. The Content-Security-Policy allows `https://plausible.io` in `script-src` and `connect-src` and nothing else off-site; the inline stub is allowed by hash like the other inline scripts
 - **Ten Plausible events**: Game Started (mode, edge, speed), First Bet, Session Milestone at 10 / 50 / 100 / 500 rounds, Busted, Rebuy, Strategy Lab Run (strategy, rounds), Stat Detail Opened (stat), How To Play Shown, Auto Cashout Set and Auto Bet Enabled. Nothing is sent per round, and no bet, balance or payout is ever sent
 

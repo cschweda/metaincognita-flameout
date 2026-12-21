@@ -275,6 +275,31 @@ export interface BatchSimResult {
   balanceCurve: number[]
 }
 
+export interface SessionSampleConfig {
+  rounds: number // per session
+  houseEdgePercent: number
+  startingBankroll: number // cents
+  strategies: StrategyConfig[]
+  seed: number
+}
+
+/** How one system did over many sessions. busts + behind + ahead = sessions. */
+export interface SystemOdds {
+  type: StrategyType
+  busts: number
+  behind: number // still playing at the end, with no more than it started with
+  ahead: number
+  medianFinalBalance: number // cents
+  averageResult: number // cents per session, negative = a loss
+  lossShare: number // of everything wagered, pooled over the sessions
+}
+
+export interface SessionSample {
+  sessions: number
+  roundsSimulated: number
+  systems: SystemOdds[]
+}
+
 // ── Analytics ─────────────��───────────────────────────��─────────────────────
 
 export interface DistributionBin {

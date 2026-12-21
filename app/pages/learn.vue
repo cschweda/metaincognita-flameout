@@ -392,10 +392,12 @@ const historyEvents = [
           spikier flavors of the same non-solution.
         </p>
         <p class="text-neutral-400 text-sm leading-relaxed">
-          You don't have to take this on faith. The Strategy Lab runs all five systems
-          against the <em>identical</em> crash sequence — 100,000 rounds in well under a second —
-          and shows every one of them losing about the same share of what it wagers. The systems
-          that raise their bets wager more, so in dollars they usually lose more.
+          You don't have to take this on faith. The Strategy Lab plays 1,000 sessions of all five
+          systems against <em>identical</em> crash sequences and shows how often each one goes bust
+          or finishes ahead. Over a short session Fibonacci usually finishes ahead, and it still
+          loses money on average: the sessions that go bust cost more than all the small wins
+          bring in. Every system loses about the same share of what it wagers, and the ones that
+          raise their bets wager more.
         </p>
         <NuxtLink
           to="/analysis#strategy-lab"
