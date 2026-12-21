@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { mulberry32, createRng } from './flameout-rng'
+import { mulberry32, createRng, seedAtOffset } from './flameout-rng'
 
 describe('mulberry32', () => {
   it('produces values in [0, 1)', () => {
@@ -55,5 +55,20 @@ describe('createRng', () => {
   it('returns Math.random when no seed', () => {
     const rng = createRng()
     expect(rng).toBe(Math.random)
+  })
+})
+
+describe('seedAtOffset', () => {
+  it('resumes the sequence exactly where it would have been', () => {
+    for (const seed of [0, 1337, -5, 999_999_999]) {
+      const straight = mulberry32(seed)
+      for (let i = 0; i < 1000; i++) straight()
+      const jumped = mulberry32(seedAtOffset(seed, 1000))
+      for (let i = 0; i < 50; i++) expect(jumped()).toBe(straight())
+    }
+  })
+
+  it('leaves the seed alone at offset 0', () => {
+    expect(mulberry32(seedAtOffset(1337, 0))()).toBe(mulberry32(1337)())
   })
 })

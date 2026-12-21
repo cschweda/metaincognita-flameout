@@ -8,7 +8,8 @@ import {
   breakEvenRate,
   binProbability,
   timeToMultiplier,
-  clampNumber
+  clampNumber,
+  formatShare
 } from './flameout-math'
 import { mulberry32 } from './flameout-rng'
 
@@ -258,5 +259,24 @@ describe('clampNumber', () => {
     expect(clampNumber(Infinity, 0.5, 10, 3)).toBe(3)
     expect(clampNumber('7' as unknown, 0.5, 10, 3)).toBe(3)
     expect(clampNumber(undefined, 0.5, 10, 3)).toBe(3)
+  })
+})
+
+describe('formatShare', () => {
+  it('rounds to a whole percentage', () => {
+    expect(formatShare(485, 1000)).toBe('49%')
+    expect(formatShare(0, 1000)).toBe('0%')
+    expect(formatShare(1000, 1000)).toBe('100%')
+  })
+
+  it('never rounds a rare outcome to never, or a near-certain one to always', () => {
+    expect(formatShare(1, 1000)).toBe('<1%')
+    expect(formatShare(999, 1000)).toBe('>99%')
+    expect(formatShare(10, 1000)).toBe('1%')
+    expect(formatShare(990, 1000)).toBe('99%')
+  })
+
+  it('has no answer for nothing', () => {
+    expect(formatShare(0, 0)).toBe('—')
   })
 })
