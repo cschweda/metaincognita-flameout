@@ -11,8 +11,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '~': resolve(__dirname, 'app'),
-      '#imports': resolve(__dirname, '.nuxt/imports.d.ts')
+      '~': resolve(import.meta.dirname, 'app'),
+      '#imports': resolve(import.meta.dirname, '.nuxt/imports.d.ts')
     }
   }
 })
