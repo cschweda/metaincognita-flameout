@@ -26,10 +26,11 @@ All notable changes to Flameout will be documented in this file.
 
 Red/blue audit, 2026-12-21. The full report, including what was attacked and held, is in the README.
 
-- **The Content-Security-Policy no longer blocks one of the app's own scripts on `/game`.** Nuxt UI injects a color cleanup script at runtime, so it was in no HTML file for `write-csp.mjs` to hash. Its hash is now listed, and a test fails if Nuxt UI changes it
+- **The Content-Security-Policy no longer blocks a script on `/game`.** Nuxt UI injected a color cleanup script at runtime, where `write-csp.mjs` could not see it to hash it. The upgraded Nuxt UI does not inject it, so the policy stays as strict as it was
 - **A saved round whose start time is in the future can end.** It used to hold at 1.00× with Cash Out locked until the clock caught up
+- **`write-csp.mjs` hashes import maps and speculation rules.** It skipped them as data, but browsers hold them to `script-src`. Nuxt 4.7 puts an import map on every page, and without its hash the whole site renders blank
 - CI declares read-only permissions
-- **Known and still open:** `pnpm audit` lists 179 advisories (7 critical) in dependencies, almost all build tooling. The one that matters most is `@nuxt/devtools`, which affects the machine running `pnpm dev` and needs 3.3.1 or later
+- **Dependencies upgraded within their major versions** (Nuxt 4.7.1, Nuxt UI 4.13.3, Vue 3.5.48, Vite 8.4.5) and the lockfile rebuilt. `pnpm audit` went from 179 advisories, 7 critical, to 27, none critical. The remaining ones are in build and test tooling
 
 ### Fixed
 

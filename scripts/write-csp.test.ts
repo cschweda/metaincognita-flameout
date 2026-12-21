@@ -1,8 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { inlineScriptHashes, buildPolicy, NUXT_UI_COLORS_CLEANUP } from './write-csp.mjs'
+import { inlineScriptHashes, buildPolicy } from './write-csp.mjs'
 
 const sha = (body: string) => `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`
 
@@ -20,10 +19,9 @@ describe('write-csp', () => {
     expect(inlineScriptHashes(html)).toEqual([])
   })
 
-  it('allows the exact cleanup script Nuxt UI injects at runtime', () => {
-    // No HTML file contains it, so only the source can say it has changed
-    const plugin = readFileSync('node_modules/@nuxt/ui/dist/runtime/plugins/colors.js', 'utf8')
-    expect(plugin).toContain(`innerHTML: "${NUXT_UI_COLORS_CLEANUP}"`)
+  it('hashes import maps and speculation rules — script-src governs both', () => {
+    const html = `<script type="importmap">{"imports":{}}</script><script type="speculationrules">{"prefetch":[]}</script>`
+    expect(inlineScriptHashes(html)).toEqual([sha('{"imports":{}}'), sha('{"prefetch":[]}')])
   })
 
   it('builds a script-src with hashes and no unsafe-inline', () => {

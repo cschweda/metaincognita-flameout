@@ -115,7 +115,7 @@ Last run: **2026-12-21**, against a production build served with its real Conten
 | Medium | **Space reached the game behind an open dialog.** Click any text in a stats dialog, press Space, and a $10 bet was placed underneath it. The same key could cash out a live round | Game shortcuts and steering keys are off while a dialog is open |
 | Low | **Crates and slot triggers left the screen.** After the first one of a round, about 9–30% were centred past the top or bottom edge, more of them the longer the round ran | Items and the jet are held inside the visible canvas |
 | Low | **A saved round with a start time in the future never ended.** It sat at 1.00× with Cash Out locked. An edited save does it, and so does setting the clock back and reloading | The start time is capped at the present on load |
-| Low | **The CSP blocked one of the app's own scripts on `/game`.** Nuxt UI injects a small cleanup script at runtime, where the build-time hasher cannot see it | Its hash is in the policy; a test fails if Nuxt UI changes the script |
+| Low | **The CSP blocked one of the app's own scripts on `/game`.** Nuxt UI injects a small cleanup script at runtime, where the build-time hasher cannot see it | Nuxt UI upgraded to a version that no longer injects it, so the policy needed no exception |
 | Low | **The canvas changed height by up to 35px between phases**, going blank for a frame and drawing a new set of stars | The panels around it keep their height; a resize keeps the same sky and repaints at once |
 | Low | **Accessibility:** 14 stat rows were under the 24px minimum target size (WCAG 2.5.8), and no page had a `main` landmark | Both fixed; axe reports 0 AA violations on the game page, desktop and mobile |
 | Info | **Documentation errors.** The EV proof in this README used the payout where the profit belongs. The Learn page and the Strategy Lab implied every betting system loses the same amount | Proof corrected. The text now says they lose the same *share* of what they wager |
@@ -132,7 +132,7 @@ Last run: **2026-12-21**, against a production build served with its real Conten
 
 ### Open and accepted
 
-- **Outdated build tooling (open).** `pnpm audit` lists 179 advisories, 7 of them critical. The site is static files with no server, so the server-side ones have nothing to attack in production. The critical `@nuxt/devtools` advisory (arbitrary commands through its RPC, fixed in 3.3.1) concerns the machine running `pnpm dev`; the dev server is bound to localhost, which limits it but does not fix it. The fix is a dependency upgrade in its own PR. Vite is on 7.3.8, which is patched for CVE-2026-140097
+- **Build tooling (mostly fixed).** `pnpm audit` listed 179 advisories, 7 critical. A dependency upgrade the same day brought that to 27 with none critical, and removed `@nuxt/devtools`, whose advisory allowed commands to be run on the machine running `pnpm dev`. The rest are in packages that build and test the app (`tar`, `happy-dom`, `minimatch`, `glob`) and are not in the site visitors load
 - **You can cheat yourself (accepted).** The live crash point and the balance are in your browser's storage, and `Math.random()` is not a cryptographic generator. There is no money, account or leaderboard to protect
 - **Plausible's script is trusted (accepted).** It is allowed by origin rather than by content hash, because Plausible updates it in place
 
