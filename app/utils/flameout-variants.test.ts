@@ -13,6 +13,7 @@ import {
   calcSlotPayout,
   slotSpinEV,
   makeJackpotTrigger,
+  keepOnCanvas,
   ITEM_Y_SPREAD_FRAC
 } from './flameout-variants'
 import { GAUNTLET_ITEM_DEFS, GAUNTLET_EDGE, SLOT_OUTCOMES } from '~/types/flameout'
@@ -220,6 +221,18 @@ describe('jackpot slot machine', () => {
       const later = makeJackpotTrigger(i, 0, random)
       expect(later.timeMs).toBeGreaterThanOrEqual(2800)
       expect(later.timeMs).toBeLessThan(4800)
+    }
+  })
+})
+
+describe('keepOnCanvas', () => {
+  it('holds a position inside the canvas and leaves a visible one alone', () => {
+    expect(keepOnCanvas(200, 400)).toBe(200)
+    for (const y of [-150, 0, 400, 520]) {
+      const held = keepOnCanvas(y, 400)
+      // A 16px trigger must be wholly visible
+      expect(held).toBeGreaterThanOrEqual(16)
+      expect(held).toBeLessThanOrEqual(400 - 16)
     }
   })
 })

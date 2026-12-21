@@ -106,9 +106,9 @@ function saveSession() {
     </nav>
 
     <!-- Page content -->
-    <div class="flex-1 flex flex-col min-h-0">
+    <main class="flex-1 flex flex-col min-h-0">
       <slot />
-    </div>
+    </main>
 
     <!-- Bottom status bar -->
     <nav class="h-9 flex items-center justify-between px-3 bg-neutral-900 border-t border-neutral-800 shrink-0 z-50">

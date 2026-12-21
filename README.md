@@ -104,6 +104,40 @@ Everything runs in your browser. There is no backend, no serverless functions, n
 
 ---
 
+## Red/Blue Audit
+
+Last run: **2026-12-21**, against a production build served with its real Content-Security-Policy. The red side tries to cheat the game, break it or attack a visitor; the blue side fixes what works and adds a test where one can hold it.
+
+### Found and fixed
+
+| Severity | Red: what worked | Blue: what changed |
+|---|---|---|
+| Medium | **Space reached the game behind an open dialog.** Click any text in a stats dialog, press Space, and a $10 bet was placed underneath it. The same key could cash out a live round | Game shortcuts and steering keys are off while a dialog is open |
+| Low | **Crates and slot triggers left the screen.** After the first one of a round, about 9–30% were centred past the top or bottom edge, more of them the longer the round ran | Items and the jet are held inside the visible canvas |
+| Low | **A saved round with a start time in the future never ended.** It sat at 1.00× with Cash Out locked. An edited save does it, and so does setting the clock back and reloading | The start time is capped at the present on load |
+| Low | **The CSP blocked one of the app's own scripts on `/game`.** Nuxt UI injects a small cleanup script at runtime, where the build-time hasher cannot see it | Its hash is in the policy; a test fails if Nuxt UI changes the script |
+| Low | **The canvas changed height by up to 35px between phases**, going blank for a frame and drawing a new set of stars | The panels around it keep their height; a resize keeps the same sky and repaints at once |
+| Low | **Accessibility:** 14 stat rows were under the 24px minimum target size (WCAG 2.5.8), and no page had a `main` landmark | Both fixed; axe reports 0 AA violations on the game page, desktop and mobile |
+| Info | **Documentation errors.** The EV proof in this README used the payout where the profit belongs. The Learn page and the Strategy Lab implied every betting system loses the same amount | Proof corrected. The text now says they lose the same *share* of what they wager |
+| Info | The CI workflow did not state its permissions | Declared read-only |
+
+### Attacked and held
+
+- **The odds.** 20 million rounds at each of 1% and 3% edge: the return at nine cashout targets from 1.01× to 100×, and the forced-instant rate, match theory within sampling error
+- **The round resolver.** 300,000 rounds with irregular frame gaps at five speeds: auto-cashout won exactly when the crash point was at or above the target, every time
+- **Payouts.** All 1.7 million combinations of a $1–$30 bet and a 1.01×–7.00× multiplier match exact integer arithmetic
+- **The side games.** A crate costs 3% of what it puts at risk at four bet sizes, and a Jackpot spin returns 100.0% of its stake
+- **Script injection.** No `v-html`, no `eval`, and the only URL parameters (`demo`, `mode`) are checked against known values. A `?demo` link cannot replace a saved session
+- **Headers on the live site.** CSP without `unsafe-inline` scripts, HSTS, `nosniff`, no framing
+
+### Open and accepted
+
+- **Outdated build tooling (open).** `pnpm audit` lists 179 advisories, 7 of them critical. The site is static files with no server, so the server-side ones have nothing to attack in production. The critical `@nuxt/devtools` advisory (arbitrary commands through its RPC, fixed in 3.3.1) concerns the machine running `pnpm dev`; the dev server is bound to localhost, which limits it but does not fix it. The fix is a dependency upgrade in its own PR. Vite is on 7.3.8, which is patched for CVE-2026-140097
+- **You can cheat yourself (accepted).** The live crash point and the balance are in your browser's storage, and `Math.random()` is not a cryptographic generator. There is no money, account or leaderboard to protect
+- **Plausible's script is trusted (accepted).** It is allowed by origin rather than by content hash, because Plausible updates it in place
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -235,9 +269,9 @@ This is the most important mathematical property of crash games and the central 
 Proof for a $1 bet at RTP `r`, cashing out at multiplier `m`:
 
 ```
-EV = P(win) × payout − P(lose) × bet
-EV = (r/m) × m − (1 − r/m) × 1
-EV = r − 1 + r/m − r/m
+EV = P(win) × profit − P(lose) × bet
+EV = (r/m) × (m − 1) − (1 − r/m) × 1
+EV = r − r/m − 1 + r/m
 EV = r − 1
 ```
 
@@ -272,7 +306,7 @@ Flameout exposes this explicitly through its analytics layer — with a probabil
 
 The Martingale strategy (double your bet after each loss, revert to base after each win) is popular among crash game players. It does not change the expected value. It changes the *distribution* of outcomes: frequent small wins punctuated by catastrophic losses when a long losing streak exhausts the bankroll.
 
-Flameout's Strategy Lab allows you to simulate Martingale, D'Alembert, Fibonacci, Paroli, and flat betting over thousands of rounds, then compare — visually demonstrating that all systems converge to the same house edge.
+Flameout's Strategy Lab allows you to simulate Martingale, D'Alembert, Fibonacci, Paroli, and flat betting over thousands of rounds, then compare — visually demonstrating that all systems lose the same share of whatever they wager. What differs is how much they wager, and so how much they lose in dollars.
 
 ### House Edge in Context
 

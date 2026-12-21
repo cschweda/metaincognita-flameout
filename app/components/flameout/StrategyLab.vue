@@ -474,7 +474,9 @@ function formatRound(n: number | null): string {
           (expected loss {{ formatCents(Math.round(runs[0]!.result.totalWagered * expectedLossPerDollar)) }}
           for {{ runs[0]!.label }}'s wagering, for example). Betting systems change the
           <em>shape</em> of the ride — Martingale grinds upward then collapses, Paroli swings —
-          but never the destination. Re-roll the seed and watch the same story repeat.
+          but never that share. One run is one player's luck: over short runs Martingale and
+          Fibonacci often finish ahead, and the runs that go bust pay for them. Re-roll the seed
+          a few times, then try more rounds.
         </p>
         <p
           v-if="simDurationMs !== null"

@@ -101,7 +101,9 @@ function sanitizeRound(raw: unknown): CurrentRound | null {
     instant: source.instant === true,
     currentMultiplier: Math.max(1, asFiniteNumber(source.currentMultiplier, 1)),
     betAmount: Math.max(0, Math.round(asFiniteNumber(source.betAmount, 0))),
-    startedAt,
+    // A start in the future (clock set back, edited save) would hold the round
+    // at 1.00× with cashout locked until the clock caught up.
+    startedAt: Math.min(startedAt, Date.now()),
     elapsedMs: Math.max(0, asFiniteNumber(source.elapsedMs, 0)),
     cashedOut: source.cashedOut === true,
     cashoutMultiplier: typeof cashoutMultiplier === 'number' && Number.isFinite(cashoutMultiplier)

@@ -46,6 +46,11 @@ export function inlineScriptHashes(html) {
 // are POSTed back to it (/api/event). Nothing else leaves the site.
 const ANALYTICS_ORIGIN = 'https://plausible.io'
 
+// Nuxt UI adds this one in the browser, on the client-only /game page, so it is
+// in no HTML file for the scan above to find. The policy blocked it, which left
+// a duplicate color <style> behind and an error in the console.
+export const NUXT_UI_COLORS_CLEANUP = `document.head.removeChild(document.querySelector('[data-nuxt-ui-colors]'))`
+
 export function buildPolicy(hashes) {
   return [
     `default-src 'self'`,
@@ -66,9 +71,10 @@ function main() {
   if (!existsSync(DIST)) throw new Error('dist/ is missing — run `nuxt build` first')
 
   const files = htmlFiles(DIST)
-  const hashes = [...new Set(files.flatMap(file => inlineScriptHashes(readFileSync(file, 'utf8'))))].sort()
-  if (files.length === 0 || hashes.length === 0) {
-    throw new Error(`Found ${files.length} HTML files and ${hashes.length} inline scripts in dist/ — refusing to write a CSP that would block the app`)
+  const found = files.flatMap(file => inlineScriptHashes(readFileSync(file, 'utf8')))
+  const hashes = [...new Set([...found, ...inlineScriptHashes(`<script>${NUXT_UI_COLORS_CLEANUP}</script>`)])].sort()
+  if (files.length === 0 || found.length === 0) {
+    throw new Error(`Found ${files.length} HTML files and ${found.length} inline scripts in dist/ — refusing to write a CSP that would block the app`)
   }
 
   const existing = existsSync(HEADERS) ? readFileSync(HEADERS, 'utf8') : ''
