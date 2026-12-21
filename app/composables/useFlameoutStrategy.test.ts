@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { nextBet, nextFibPosition, runBatchSimulation } from './useFlameoutStrategy'
+import { STRATEGY_OPTIONS, createSessionSampler, nextBet, nextFibPosition, runBatchSimulation } from './useFlameoutStrategy'
+import type { StrategyType } from '~/types/flameout'
 
 describe('nextBet', () => {
   it('flat: always returns base bet', () => {
@@ -142,5 +143,59 @@ describe('runBatchSimulation', () => {
 
     // Initial balance + one entry per round played
     expect(result.balanceCurve.length).toBe(result.roundsPlayed + 1)
+  })
+})
+
+describe('createSessionSampler', () => {
+  const base = { rounds: 1000, houseEdgePercent: 3, startingBankroll: 100_000, seed: 1337 }
+  const strategy = (type: StrategyType) => ({ type, baseBet: 100, cashoutTarget: 2 })
+  const all = STRATEGY_OPTIONS.map(o => strategy(o.value))
+
+  function sample(strategies = all, sessions = 1, overrides = {}) {
+    const sampler = createSessionSampler({ ...base, ...overrides, strategies })
+    for (let i = 0; i < sessions; i++) sampler.playSession()
+    return sampler.summary()
+  }
+
+  it('session 1 is the run the chart shows, for every system', () => {
+    // 10,000 rounds, so the systems that go bust are covered too
+    const { systems } = sample(all, 1, { rounds: 10_000 })
+    systems.forEach((system, i) => {
+      const single = runBatchSimulation({ ...base, rounds: 10_000, strategy: all[i]! })
+      expect(system.medianFinalBalance).toBe(single.finalBalance)
+      expect(system.busts).toBe(single.busted ? 1 : 0)
+      expect(system.lossShare).toBeCloseTo(1 - single.empiricalRTP, 12)
+    })
+    expect(systems.some(s => s.busts === 1)).toBe(true)
+  })
+
+  it('every session ends exactly one way', () => {
+    for (const s of sample(all, 50).systems) expect(s.busts + s.behind + s.ahead).toBe(50)
+  })
+
+  it('gives a system the same results alone as in a comparison', () => {
+    const together = sample(all, 30).systems.find(s => s.type === 'martingale')
+    expect(sample([strategy('martingale')], 30).systems[0]).toEqual(together)
+  })
+
+  it('counts an unchanged bankroll as behind, not ahead', () => {
+    // One flat $1 round at 2x: either +$1 or -$1. Zero rounds: unchanged.
+    expect(sample([strategy('flat')], 3, { rounds: 0 }).systems[0]).toMatchObject({ busts: 0, behind: 3, ahead: 0 })
+  })
+
+  it('matches theory for one flat round', () => {
+    // P(win) = 0.97 / 2 = 48.5%. Standard error over 20,000 sessions is 0.35 points.
+    const [flat] = sample([strategy('flat')], 20_000, { rounds: 1 }).systems
+    expect(Math.abs(flat!.ahead / 20_000 - 0.485)).toBeLessThan(0.015)
+  })
+
+  it('shows Fibonacci usually ahead over 1,000 rounds and still losing on average', () => {
+    const fib = sample(all, 1000).systems.find(s => s.type === 'fibonacci')!
+    expect(fib.ahead).toBeGreaterThan(600)
+    expect(fib.averageResult).toBeLessThan(0)
+  })
+
+  it('is empty before the first session', () => {
+    expect(sample(all, 0)).toMatchObject({ sessions: 0, roundsSimulated: 0 })
   })
 })

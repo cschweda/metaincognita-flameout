@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatCents, dollarsToCents } from '~/types/flameout'
-import type { BatchSimResult, StrategyType } from '~/types/flameout'
-import { runBatchSimulation, STRATEGY_OPTIONS } from '~/composables/useFlameoutStrategy'
+import type { BatchSimResult, SessionSample, StrategyType } from '~/types/flameout'
+import { createSessionSampler, runBatchSimulation, STRATEGY_OPTIONS } from '~/composables/useFlameoutStrategy'
 import { clampNumber, normalizeCashoutTarget, MIN_CASHOUT } from '~/utils/flameout-math'
 import { track } from '~/utils/analytics'
 
@@ -16,13 +16,17 @@ const STRATEGY_COLORS: Record<StrategyType, string> = {
 const ROUND_PRESETS = [1_000, 10_000, 100_000]
 const EDGE_PRESETS = [1, 3, 5]
 
+const SESSIONS = 1000
+// How long to simulate before letting the page paint and take input.
+const SLICE_MS = 30
+
 // ── Config ──────────────────────────────────────────────────────────────────
 
 const compareAll = ref(true)
 const strategyType = ref<StrategyType>('martingale')
 const baseBetDollars = ref(1)
 const cashoutTarget = ref(2.0)
-const rounds = ref(10_000)
+const rounds = ref(1_000)
 const bankrollDollars = ref(1000)
 const houseEdge = ref(3)
 const seed = ref(1337)
@@ -40,14 +44,24 @@ interface LabRun {
   result: BatchSimResult
 }
 
-const runs = ref<LabRun[]>([])
+const runs = shallowRef<LabRun[]>([])
+const sample = shallowRef<SessionSample | null>(null)
+const running = ref(false)
+// Bumped to abandon a run in progress: a new run, Stop, or leaving the page.
+let runId = 0
 // What the results on screen were actually run with. The table, chart and
 // takeaway read this, never the form — editing a field after a run used to
 // rewrite the P/L column and the house edge under results it didn't produce.
-const ran = ref({ bankrollCents: 0, houseEdge: 3, seed: 0 })
-const simDurationMs = ref<number | null>(null)
+const ran = ref({ bankrollCents: 0, houseEdge: 3, seed: 0, rounds: 0 })
 
-function runSimulation() {
+function stopSimulation() {
+  runId++
+  running.value = false
+}
+
+onBeforeUnmount(stopSimulation)
+
+async function runSimulation() {
   // Clamp free-typed inputs (a cashout target below 1.01× would "win" every
   // round at a nonsense RTP) and write back so the form shows the values
   // actually simulated.
@@ -63,11 +77,17 @@ function runSimulation() {
   ran.value = {
     bankrollCents: dollarsToCents(bankrollDollars.value),
     houseEdge: houseEdge.value,
-    seed: seed.value
+    seed: seed.value,
+    rounds: rounds.value
   }
+  const strategies = types.map(type => ({
+    type,
+    baseBet: dollarsToCents(baseBetDollars.value),
+    cashoutTarget: cashoutTarget.value
+  }))
 
-  const started = performance.now()
-  runs.value = types.map((type) => {
+  runs.value = strategies.map((strategy) => {
+    const { type } = strategy
     const option = STRATEGY_OPTIONS.find(o => o.value === type)!
     return {
       type,
@@ -80,20 +100,34 @@ function runSimulation() {
         // Same seed for every strategy: identical crash sequence, so the
         // only difference between curves is the betting system itself.
         seed: seed.value,
-        strategy: {
-          type,
-          baseBet: dollarsToCents(baseBetDollars.value),
-          cashoutTarget: cashoutTarget.value
-        }
+        strategy
       })
     }
   })
-  simDurationMs.value = performance.now() - started
   track('Strategy Lab Run', { strategy: compareAll.value ? 'compare all' : strategyType.value, rounds: rounds.value })
-}
 
-const totalRoundsSimulated = computed(() =>
-  runs.value.reduce((a, r) => a + r.result.roundsPlayed, 0))
+  const sampler = createSessionSampler({
+    rounds: rounds.value,
+    houseEdgePercent: houseEdge.value,
+    startingBankroll: ran.value.bankrollCents,
+    strategies,
+    seed: seed.value
+  })
+  const id = ++runId
+  running.value = true
+  let sessions = 0
+  while (sessions < SESSIONS) {
+    const sliceEnd = performance.now() + SLICE_MS
+    do {
+      sampler.playSession()
+      sessions++
+    } while (sessions < SESSIONS && performance.now() < sliceEnd)
+    sample.value = sampler.summary()
+    await new Promise(resolve => setTimeout(resolve))
+    if (id !== runId) return
+  }
+  running.value = false
+}
 
 const expectedLossPerDollar = computed(() => ran.value.houseEdge / 100)
 
@@ -108,6 +142,13 @@ const logScale = ref(false)
 
 const chartMaxBalance = computed(() =>
   Math.max(1, ...runs.value.map(r => r.result.peakBalance)))
+
+// Computed, so the session count ticking up doesn't redraw 100,000-point curves
+const curves = computed(() => runs.value.map(run => ({
+  type: run.type,
+  color: run.color,
+  points: curvePath(run.result.balanceCurve)
+})))
 
 function curvePath(curve: number[]): string {
   if (curve.length < 2) return ''
@@ -161,8 +202,9 @@ function formatRound(n: number | null): string {
         Strategy Lab
       </h3>
       <p class="text-neutral-400 text-xs mt-1">
-        Batch-simulate betting systems over thousands of rounds. Every system faces the
-        identical crash sequence (same seed) — the only variable is how it sizes bets.
+        Play 1,000 sessions of each betting system and see how often it goes bust or finishes
+        ahead. In each session every system faces the identical crash sequence — the only
+        variable is how it sizes bets.
       </p>
     </div>
 
@@ -245,7 +287,7 @@ function formatRound(n: number | null): string {
         </label>
 
         <div class="flex flex-col gap-1 text-xs text-neutral-400">
-          Rounds
+          Rounds per session
           <div class="flex gap-1">
             <button
               v-for="preset in ROUND_PRESETS"
@@ -304,21 +346,52 @@ function formatRound(n: number | null): string {
 
         <button
           class="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-700 to-orange-700 hover:from-amber-800 hover:to-orange-800 text-white font-bold text-sm transition-all active:scale-[0.98] flex items-center gap-2"
-          @click="runSimulation"
+          @click="running ? stopSimulation() : runSimulation()"
         >
           <UIcon
-            name="i-lucide-play"
+            :name="running ? 'i-lucide-square' : 'i-lucide-play'"
             class="w-4 h-4"
           />
-          Run Simulation
+          {{ running ? 'Stop' : 'Run Simulation' }}
         </button>
       </div>
     </div>
 
     <!-- Results -->
-    <template v-if="runs.length > 0">
+    <template v-if="sample">
+      <!-- Odds over many sessions -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h4 class="text-sm font-semibold text-neutral-200">
+            The odds over {{ sample.sessions.toLocaleString() }} {{ sample.sessions === 1 ? 'session' : 'sessions' }}
+          </h4>
+          <span
+            class="text-xs text-neutral-400 font-mono"
+            role="status"
+          >{{ running ? `Simulating ${SESSIONS.toLocaleString()} sessions…` : `${sample.roundsSimulated.toLocaleString()} rounds simulated` }}</span>
+        </div>
+        <div
+          class="h-0.5 rounded-full bg-neutral-800 overflow-hidden"
+          :class="{ invisible: !running }"
+          aria-hidden="true"
+        >
+          <div
+            class="h-full bg-amber-500"
+            :style="{ width: `${(sample.sessions / SESSIONS) * 100}%` }"
+          />
+        </div>
+        <FlameoutStrategyOdds
+          :sample="sample"
+          :rounds="ran.rounds"
+          :bankroll-cents="ran.bankrollCents"
+        />
+      </div>
+
       <!-- Balance curves -->
       <div class="space-y-2">
+        <h4 class="text-sm font-semibold text-neutral-200">
+          One of those sessions, round by round
+        </h4>
         <svg
           :viewBox="`0 0 ${CHART_W} ${CHART_H}`"
           class="w-full rounded-lg bg-neutral-950/80 border border-neutral-800"
@@ -352,10 +425,10 @@ function formatRound(n: number | null): string {
             font-family="monospace"
           >start {{ formatCents(ran.bankrollCents) }}</text>
           <polyline
-            v-for="run in runs"
-            :key="run.type"
-            :points="curvePath(run.result.balanceCurve)"
-            :stroke="run.color"
+            v-for="curve in curves"
+            :key="curve.type"
+            :points="curve.points"
+            :stroke="curve.color"
             stroke-width="1.5"
             fill="none"
             stroke-linejoin="round"
@@ -395,7 +468,12 @@ function formatRound(n: number | null): string {
       </div>
 
       <!-- Results table -->
-      <div class="rounded-lg border border-neutral-800 overflow-x-auto">
+      <div
+        class="rounded-lg border border-neutral-800 overflow-x-auto focus-visible:outline-2 focus-visible:outline-amber-500"
+        role="region"
+        aria-label="Results of the session charted above"
+        tabindex="0"
+      >
         <table class="w-full text-xs">
           <thead class="bg-neutral-900/80">
             <tr class="text-neutral-400 uppercase tracking-wider">
@@ -474,16 +552,11 @@ function formatRound(n: number | null): string {
           (expected loss {{ formatCents(Math.round(runs[0]!.result.totalWagered * expectedLossPerDollar)) }}
           for {{ runs[0]!.label }}'s wagering, for example). Betting systems change the
           <em>shape</em> of the ride — Martingale grinds upward then collapses, Paroli swings —
-          but never that share. One run is one player's luck: over short runs Martingale and
-          Fibonacci often finish ahead, and the runs that go bust pay for them. Re-roll the seed
-          a few times, then try more rounds.
+          but never that share. Compare 1K rounds with 10K: the longer you play, the fewer
+          sessions finish ahead.
         </p>
-        <p
-          v-if="simDurationMs !== null"
-          class="text-[10px] text-neutral-400 font-mono"
-        >
-          Simulated {{ totalRoundsSimulated.toLocaleString() }} rounds in {{ simDurationMs.toFixed(0) }}ms
-          · seed {{ ran.seed }} · identical crash sequence across systems
+        <p class="text-[10px] text-neutral-400 font-mono">
+          Seed {{ ran.seed }} · the same seed always gives the same results
         </p>
       </div>
     </template>

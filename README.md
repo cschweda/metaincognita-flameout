@@ -67,16 +67,16 @@ All variants share the same underlying crash point math and house edge. Side-gam
 - **Session Statistics**: Running totals of rounds played, win/loss, total wagered, empirical RTP, streaks, peak balance, max drawdown
 - **Crash Point Distribution**: Observed vs. theoretical distribution histogram — converges over many rounds (law of large numbers)
 - **Streak Analysis**: Current and historical streak tracking
-- **Strategy Lab** (on the Analysis page): Configure Flat, Martingale, D'Alembert, Fibonacci, or Paroli systems and simulate 100K+ rounds instantly — including a compare-all mode that runs every system against the identical seeded crash sequence and charts the balance curves side by side
+- **Strategy Lab** (on the Analysis page): Configure Flat, Martingale, D'Alembert, Fibonacci, or Paroli systems and play 1,000 sessions of up to 100K rounds each. It shows how often each system goes bust, how often it finishes ahead and what it loses on average, then charts one of those sessions round by round. Every system faces the identical seeded crash sequences
 - **Learn page** (`/learn`): The full mathematics — distribution, EV-invariance proof, variance profiles, gambler's fallacy, provably fair cryptography, and the history of the genre
 
 ![The Session Analysis page: rounds, win rate, empirical RTP and net profit, with financial totals, streaks and the crash point distribution](docs/screenshots/analysis.png)
 
 *Session Analysis: what actually happened in your session, set against the theoretical 97% RTP.*
 
-![The Strategy Lab comparing five betting systems over the same crash sequence: Martingale, D'Alembert and Fibonacci go bust, Flat and Paroli lose steadily](docs/screenshots/strategy-lab.png)
+![The Strategy Lab after 1,000 sessions of five betting systems: Fibonacci finishes ahead in 73% of them and still loses $117.55 on average](docs/screenshots/strategy-lab.png)
 
-*The Strategy Lab running all five betting systems against the same crash sequence. Three go bust; the other two lose steadily.*
+*The Strategy Lab after 1,000 sessions of each betting system. Fibonacci finishes ahead in 73% of them and still loses money on average.*
 
 ### UI
 - Dark mode interface (Bloomberg terminal aesthetic)
@@ -201,6 +201,7 @@ app/
     HowToPlay.vue              — First-visit tutorial modal
     Stats.vue                  — Session/Probability sidebar
     StrategyLab.vue            — Batch simulation UI with compare-all chart
+    StrategyOdds.vue           — Bust / ahead odds over many sessions
   spa-loading-template.html    — Branded dark loading screen
   pages/
     index.vue                  — Setup screen
@@ -306,7 +307,7 @@ Flameout exposes this explicitly through its analytics layer — with a probabil
 
 The Martingale strategy (double your bet after each loss, revert to base after each win) is popular among crash game players. It does not change the expected value. It changes the *distribution* of outcomes: frequent small wins punctuated by catastrophic losses when a long losing streak exhausts the bankroll.
 
-Flameout's Strategy Lab allows you to simulate Martingale, D'Alembert, Fibonacci, Paroli, and flat betting over thousands of rounds, then compare — visually demonstrating that all systems lose the same share of whatever they wager. What differs is how much they wager, and so how much they lose in dollars.
+Flameout's Strategy Lab allows you to simulate Martingale, D'Alembert, Fibonacci, Paroli, and flat betting over thousands of rounds, then compare — visually demonstrating that all systems lose the same share of whatever they wager. What differs is how much they wager, and so how much they lose in dollars. It plays 1,000 sessions of each, because a single run misleads: over 1,000 rounds at 2×, with $1 bets and $1,000, Fibonacci finishes ahead about 73% of the time and still loses money on average.
 
 ### House Edge in Context
 
