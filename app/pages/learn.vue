@@ -394,7 +394,8 @@ const historyEvents = [
         <p class="text-neutral-400 text-sm leading-relaxed">
           You don't have to take this on faith. The Strategy Lab runs all five systems
           against the <em>identical</em> crash sequence — 100,000 rounds in well under a second —
-          and shows every one of them converging to the same expected loss.
+          and shows every one of them losing about the same share of what it wagers. The systems
+          that raise their bets wager more, so in dollars they usually lose more.
         </p>
         <NuxtLink
           to="/analysis#strategy-lab"

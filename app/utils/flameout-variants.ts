@@ -18,6 +18,18 @@ export const JACKPOT_SPAWN_BASE_MS = 2200
 /** Vertical spawn band, as a fraction of canvas height around the curve. */
 export const ITEM_Y_SPREAD_FRAC = 0.38
 
+/** Closest an item or the jet may come to the top or bottom edge, in px. */
+const EDGE_INSET_PX = 24
+
+/**
+ * Hold a y position inside the visible canvas. The spawn band is centred on
+ * the curve, and the curve runs near the bottom early and near the top later,
+ * so up to about 30% of crates and triggers were centred past an edge.
+ */
+export function keepOnCanvas(y: number, height: number): number {
+  return Math.max(EDGE_INSET_PX, Math.min(height - EDGE_INSET_PX, y))
+}
+
 export function pickGauntletItemType(random: RandomFn = Math.random): GauntletItemType {
   const types = Object.entries(GAUNTLET_ITEM_DEFS)
   const totalWeight = types.reduce((a, [, d]) => a + d.weight, 0)

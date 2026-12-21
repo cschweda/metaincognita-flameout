@@ -24,7 +24,7 @@ const biggestLoss = computed(() => biggestRound(store.roundHistory, 'loss'))
 
 const interactive = 'cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-400'
 // The dotted underline on the label is the cue that a row opens something.
-const rowClass = `w-full flex justify-between gap-2 text-left text-neutral-400 rounded -mx-1 px-1 py-0.5 hover:bg-neutral-800/70 hover:text-neutral-200 [&>span:first-child]:underline [&>span:first-child]:decoration-dotted [&>span:first-child]:decoration-neutral-600 [&>span:first-child]:underline-offset-4 ${interactive}`
+const rowClass = `w-full min-h-6 flex items-center justify-between gap-2 text-left text-neutral-400 rounded -mx-1 px-1 py-0.5 hover:bg-neutral-800/70 hover:text-neutral-200 [&>span:first-child]:underline [&>span:first-child]:decoration-dotted [&>span:first-child]:decoration-neutral-600 [&>span:first-child]:underline-offset-4 ${interactive}`
 const tileClass = `w-full text-left bg-neutral-900/60 rounded-lg p-2.5 hover:bg-neutral-800/80 ${interactive}`
 
 const activeTab = ref<'session' | 'probability'>('session')

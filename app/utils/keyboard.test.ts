@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
-import { isEditableTarget, isKeyboardFocusedControl } from './keyboard'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { isDialogOpen, isEditableTarget, isKeyboardFocusedControl } from './keyboard'
 
 describe('isEditableTarget', () => {
   it('is true for every element the user can type in', () => {
@@ -43,5 +43,29 @@ describe('isKeyboardFocusedControl', () => {
       throw new Error('unsupported selector')
     })
     expect(isKeyboardFocusedControl(button)).toBe(false)
+  })
+})
+
+describe('isDialogOpen', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('is true only while a dialog is in the document, wherever focus is', () => {
+    expect(isDialogOpen()).toBe(false)
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    document.body.append(dialog)
+    expect(document.activeElement).toBe(document.body)
+    expect(isDialogOpen()).toBe(true)
+    dialog.remove()
+    expect(isDialogOpen()).toBe(false)
+  })
+
+  it('ignores tooltips, which do not take over the page', () => {
+    const tip = document.createElement('div')
+    tip.setAttribute('role', 'tooltip')
+    document.body.append(tip)
+    expect(isDialogOpen()).toBe(false)
   })
 })
