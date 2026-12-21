@@ -130,6 +130,12 @@ const cashoutProfit = computed(() => {
   return calculatePayoutCents(round.betAmount, round.cashoutMultiplier) - round.betAmount
 })
 
+// Only once the bet is settled: during the round this would give it away
+const crashReveal = computed(() =>
+  store.phase === 'CRASHED' && didCashOut.value
+    ? `Would have crashed at ${formatMultiplier(store.currentRound?.crashPoint || 1)}`
+    : '')
+
 const phaseLabel = computed(() => {
   switch (store.phase) {
     case 'WAITING': return 'Place Your Bet'
@@ -168,6 +174,7 @@ const multiplierColor = computed(() => {
 
 // Round results announced to screen readers (the canvas itself is silent)
 const liveAnnouncement = computed(() => {
+  if (crashReveal.value) return `${phaseLabel.value}. ${crashReveal.value}`
   if (store.phase === 'CRASHED' || store.phase === 'BUSTED') return phaseLabel.value
   if (store.phase === 'WAITING') return 'Place your bet'
   return ''
@@ -252,7 +259,7 @@ const liveAnnouncement = computed(() => {
         </div>
 
         <!-- Multiplier display -->
-        <!-- Fixed height: it holds one line, two lines or nothing depending on the
+        <!-- Fixed height: it holds up to three lines or nothing depending on the
              phase, and letting it resize moved and resized the canvas above it. -->
         <div class="flex items-center justify-center h-[108px] shrink-0">
           <div
@@ -275,6 +282,9 @@ const liveAnnouncement = computed(() => {
             </div>
             <div class="text-emerald-400/80 text-lg font-mono mt-1">
               +{{ formatCents(cashoutProfit) }}
+            </div>
+            <div class="text-neutral-300 text-sm">
+              {{ crashReveal }}
             </div>
           </div>
           <div

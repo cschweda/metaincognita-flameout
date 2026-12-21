@@ -36,7 +36,7 @@ The format was born in the cryptocurrency casino community in 2014 and has since
 - Real-time animated multiplier curve on HTML canvas with jet sprite and afterburner flame trail
 - Particle effects: trail particles during flight, explosion burst on crash
 - Large, prominent action buttons: green "Place Bet", pulsing amber "CASH OUT"
-- Round stops immediately on cashout with profit/loss display
+- Round stops immediately on cashout, showing the profit and where the round would have crashed
 - Auto-cashout: set a target multiplier for automatic cashout
 - Auto-bet: automatically places the same bet each round (starts immediately, no waiting)
 - Configurable house edge: 1% (99% RTP), 3% (97% RTP), 5% (95% RTP), or custom
