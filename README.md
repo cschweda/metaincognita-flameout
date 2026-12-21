@@ -132,7 +132,7 @@ Last run: **2026-12-21**, against a production build served with its real Conten
 
 ### Open and accepted
 
-- **Build tooling (mostly fixed).** `pnpm audit` listed 179 advisories, 7 critical. A dependency upgrade the same day brought that to 27 with none critical, and removed `@nuxt/devtools`, whose advisory allowed commands to be run on the machine running `pnpm dev`. The rest are in packages that build and test the app (`tar`, `happy-dom`, `minimatch`, `glob`) and are not in the site visitors load
+- **Build tooling (mostly fixed).** `pnpm audit` listed 179 advisories, 7 critical. A dependency upgrade the same day brought that to 25 with none critical, and removed `@nuxt/devtools`, whose advisory allowed commands to be run on the machine running `pnpm dev`. The rest are in packages that build and test the app (`tar`, `minimatch`, `glob`) and are not in the site visitors load
 - **You can cheat yourself (accepted).** The live crash point and the balance are in your browser's storage, and `Math.random()` is not a cryptographic generator. There is no money, account or leaderboard to protect
 - **Plausible's script is trusted (accepted).** It is allowed by origin rather than by content hash, because Plausible updates it in place
 

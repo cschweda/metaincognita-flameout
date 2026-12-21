@@ -4,6 +4,12 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Major upgrades: Pinia 4 (with `@pinia/nuxt` 1), Vitest 5 and happy-dom 21. No source changes were needed. `pnpm audit` is down to 25 advisories, none critical. TypeScript stays on 6.0 until `typescript-eslint` supports 7
+
+## [0.6.0] - 2026-12-21
+
 ### Added
 
 - **Plausible analytics** on every page, including the client-only game shell. Cookieless, no personal data. The Content-Security-Policy allows `https://plausible.io` in `script-src` and `connect-src` and nothing else off-site; the inline stub is allowed by hash like the other inline scripts
