@@ -4,6 +4,12 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+### Added
+
+- **Sound, with two switches in the top bar.** *Game sound* is the jet taking off, an engine that climbs with the multiplier, the crash, coins and results, the slot reels, crates and Ladder balls. *Casino crowd* is a recorded casino floor around you on the setup screen and in the games. Both start on, work separately and are remembered. Nothing plays before your first click or key press, and Auto-bet makes one sound per result
+
 ## [0.8.0] - 2026-12-23
 
 ### Added

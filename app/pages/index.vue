@@ -4,6 +4,7 @@ import type { GameChoice } from '~/types/flameout'
 import { clampNumber, countRounds, timeToMultiplier } from '~/utils/flameout-math'
 import { GAME_LOOKS, LOGO, pixels } from '~/utils/pixel-art'
 import { track } from '~/utils/analytics'
+import { play } from '~/utils/casinoAudio'
 
 // Aviator, JetX, Spaceman and Cash or Crash: the best-known four.
 const inspirationList = new Intl.ListFormat('en', { type: 'conjunction' }).format(CRASH_INSPIRATION_NAMES.slice(2, 6))
@@ -105,13 +106,21 @@ function beginNewSession() {
   router.push('/game')
 }
 
+// One listener for every button on the screen
+function clickSound(e: MouseEvent) {
+  if (e.target instanceof Element && e.target.closest('button')) play('button')
+}
+
 function resumeGame() {
   router.push('/game')
 }
 </script>
 
 <template>
-  <div class="arcade flex-1 overflow-y-auto px-4 pt-6 pb-8">
+  <div
+    class="arcade flex-1 overflow-y-auto px-4 pt-6 pb-8"
+    @click="clickSound"
+  >
     <div class="mx-auto w-full max-w-[1080px] space-y-5">
       <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <h1>

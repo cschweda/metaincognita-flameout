@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { computed, defineComponent, h, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineComponent, h, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppHubLink from './AppHubLink.vue'
+import SoundSwitches from './SoundSwitches.vue'
 import DefaultLayout from '~/layouts/default.vue'
 
 const HUB_HREF = 'https://metaincognita.com/#casino-table-games'
@@ -27,6 +28,7 @@ const UModalStub = defineComponent({
 function mountLayoutAt(path: string) {
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('watch', watch)
   vi.stubGlobal('onMounted', onMounted)
   vi.stubGlobal('onUnmounted', onUnmounted)
   vi.stubGlobal('useRoute', () => ({ path }))
@@ -41,7 +43,7 @@ function mountLayoutAt(path: string) {
   return mount(DefaultLayout, {
     global: {
       // AppHubLink is registered for real, not stubbed — it is the thing under test.
-      components: { AppHubLink },
+      components: { AppHubLink, SoundSwitches },
       stubs: { UIcon: true, UButton: true, NuxtLink: true, UModal: UModalStub }
     }
   })

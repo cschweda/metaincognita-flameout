@@ -11,6 +11,7 @@ useSeoMeta({
 
 const router = useRouter()
 const store = useLadderStore()
+useLadderSound()
 
 const climbing = computed(() => store.phase === 'climbing')
 const showHint = ref(false)
