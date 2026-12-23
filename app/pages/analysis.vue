@@ -24,6 +24,15 @@ const stats = computed(() => analytics.sessionStats.value)
 function formatPercent(n: number): string {
   return `${(n * 100).toFixed(2)}%`
 }
+
+const modeNote = computed(() => {
+  switch (store.settings.gameMode) {
+    case 'double': return 'Two Bets rounds count both stakes. A round is a win only if the two bets together made money, so a safe bet that cashes while the risky one crashes usually shows as a loss.'
+    case 'short': return 'A winning Short It bet pays slightly less than the true odds of a crash below your target. That is the same house edge you pay for betting on the climb.'
+    case 'predictor': return 'The predictor calls are random numbers made before the crash point exists. The VIP fee is kept apart from the crash game RTP above, but it left your balance all the same.'
+    default: return ''
+  }
+})
 </script>
 
 <template>
@@ -101,9 +110,9 @@ function formatPercent(n: number): string {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Financial -->
           <div class="rounded-xl bg-neutral-900/60 border border-neutral-800 p-5 space-y-3">
-            <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
+            <h2 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
               Financial
-            </h3>
+            </h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-neutral-400">Total Wagered</span>
@@ -135,7 +144,7 @@ function formatPercent(n: number): string {
                 </span>
               </div>
               <div
-                v-if="store.settings.gameMode !== 'classic' || store.bankroll.sideGameNet !== 0"
+                v-if="store.showProfitSplit"
                 class="flex justify-between border-t border-neutral-800 pt-2"
               >
                 <span class="text-neutral-400">Side-Game Net</span>
@@ -148,7 +157,7 @@ function formatPercent(n: number): string {
               </div>
             </div>
             <p
-              v-if="store.settings.gameMode !== 'classic'"
+              v-if="store.settings.gameMode === 'gauntlet' || store.settings.gameMode === 'jackpot'"
               class="text-[10px] text-neutral-400 leading-relaxed"
             >
               The variant side game is tracked separately, so it never contaminates the
@@ -159,13 +168,19 @@ function formatPercent(n: number): string {
               you open, the more you are expected to lose. That is how a real casino
               "skill" bonus works — the control is a feeling, not a fact.
             </p>
+            <p
+              v-else-if="modeNote"
+              class="text-xs text-neutral-400 leading-relaxed"
+            >
+              {{ modeNote }}
+            </p>
           </div>
 
           <!-- Streaks -->
           <div class="rounded-xl bg-neutral-900/60 border border-neutral-800 p-5 space-y-3">
-            <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
+            <h2 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
               Streaks
-            </h3>
+            </h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-neutral-400">Current Streak</span>
@@ -198,9 +213,9 @@ function formatPercent(n: number): string {
 
         <!-- Distribution -->
         <div class="rounded-xl bg-neutral-900/60 border border-neutral-800 p-5 space-y-3">
-          <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
+          <h2 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
             Crash Point Distribution
-          </h3>
+          </h2>
           <div class="space-y-1.5">
             <div
               v-for="bin in analytics.distributionData.value"

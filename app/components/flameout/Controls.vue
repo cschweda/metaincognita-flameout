@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
-import { MIN_CASHOUT, calculatePayoutCents, normalizeCashoutTarget } from '~/utils/flameout-math'
+import { MIN_CASHOUT, calculatePayoutCents, maxShortTarget, normalizeCashoutTarget, normalizeShortTarget, shortMultiple, shortPayoutCents } from '~/utils/flameout-math'
+import { roundHeadline } from '~/utils/flameout-round'
 import { track } from '~/utils/analytics'
 
 const store = useFlameoutStore()
@@ -21,17 +22,23 @@ watch(() => store.pendingBet, (cents) => {
   if (Math.round(Number(betInput.value) * 100) !== cents) betInput.value = cents / 100
 })
 
+const isDouble = computed(() => store.settings.gameMode === 'double')
+const isShort = computed(() => store.settings.gameMode === 'short')
+
+// The most the first bet can be, leaving the second one covered
+const betCeiling = computed(() =>
+  Math.max(0, Math.min(store.settings.maxBet, store.bankroll.balance - (store.pendingStake - store.pendingBet))))
+
 function halveBet() {
   betInput.value = Math.max(store.settings.minBet / 100, Math.floor(betInput.value / 2 * 100) / 100)
 }
 
 function doubleBet() {
-  const max = Math.min(store.settings.maxBet, store.bankroll.balance) / 100
-  betInput.value = Math.min(max, betInput.value * 2)
+  betInput.value = Math.min(betCeiling.value / 100, betInput.value * 2)
 }
 
 function maxBet() {
-  betInput.value = Math.min(store.settings.maxBet, store.bankroll.balance) / 100
+  betInput.value = betCeiling.value / 100
 }
 
 function handleAction() {
@@ -60,16 +67,26 @@ const livePayout = computed(() => {
   return calculatePayoutCents(round.betAmount, Math.max(1, round.currentMultiplier))
 })
 
-// The money result of this round once it is decided: paid and profit on a
-// cashout, the stake on a crash. Null when there was no bet to win or lose.
+// The money result of this round once it is decided. Null when there was no
+// bet to win or lose.
 const roundMoney = computed(() => {
+  const result = store.roundResult
+  return result && { ...result, lost: -result.profit }
+})
+
+const liveBets = computed(() => {
   const round = store.currentRound
-  if (!round || round.betAmount === 0) return null
-  if (round.cashedOut) {
-    const paid = calculatePayoutCents(round.betAmount, round.cashoutMultiplier || 0)
-    return { won: true, paid, profit: paid - round.betAmount, lost: 0 }
-  }
-  return { won: false, paid: 0, profit: -round.betAmount, lost: round.betAmount }
+  if (!round?.second) return []
+  return [
+    { slot: 'first' as const, name: 'Bet 1', bet: round, canCash: store.canCashOut },
+    { slot: 'second' as const, name: 'Bet 2', bet: round.second, canCash: store.canCashOutSecond }
+  ].map(({ slot, name, bet, canCash }) => ({
+    slot,
+    name,
+    canCash,
+    out: bet.cashedOut ? bet.cashoutMultiplier : null,
+    pays: calculatePayoutCents(bet.betAmount, bet.cashoutMultiplier ?? Math.max(1, round.currentMultiplier))
+  }))
 })
 
 // Nothing cashes out below MIN_CASHOUT, so the button waits for it
@@ -87,6 +104,30 @@ const betInFlight = computed(() =>
   store.phase === 'RUNNING'
   && (store.currentRound?.betAmount ?? 0) > 0
   && !store.currentRound?.cashedOut)
+
+const secondInFlight = computed(() =>
+  store.phase === 'RUNNING' && !!store.currentRound?.second && !store.currentRound.second.cashedOut)
+
+// The mode's own fields write to the settings when the field is committed, and
+// show whatever the store made of the value.
+const secondBetInput = computed({
+  get: () => store.settings.secondBet > 0 ? store.settings.secondBet / 100 : null,
+  set: (dollars: number | string | null) => {
+    store.updateSettings({ secondBet: Math.max(0, Math.round(Number(dollars || 0) * 100)) })
+  }
+})
+const secondTargetInput = computed({
+  get: () => store.settings.secondCashoutTarget,
+  set: (target: number | string | null) => {
+    store.updateSettings({ secondCashoutTarget: normalizeCashoutTarget(target) })
+  }
+})
+const shortInput = computed({
+  get: () => store.settings.shortTarget,
+  set: (target: number | string | null) => {
+    store.updateSettings({ shortTarget: normalizeShortTarget(target, store.settings.houseEdgePercent) })
+  }
+})
 
 function toggleAutoBet() {
   store.updateSettings({ autoBet: !store.settings.autoBet })
@@ -120,7 +161,7 @@ function reportAutoCashout(event: Event) {
             name="i-lucide-rocket"
             class="w-5 h-5"
           />
-          Place Bet ({{ formatCents(store.pendingBet) }})
+          {{ isDouble && store.settings.secondBet > 0 ? 'Place Both Bets' : 'Place Bet' }} ({{ formatCents(store.pendingStake) }})
         </button>
 
         <!-- RUNNING during a jackpot spin: round time is frozen, cashout locked -->
@@ -133,6 +174,37 @@ function reportAutoCashout(event: Event) {
             class="w-5 h-5 motion-safe:animate-spin"
           />
           Reels spinning — multiplier frozen
+        </div>
+
+        <!-- RUNNING, Short It: nothing to press, so say what has to happen -->
+        <div
+          v-else-if="store.phase === 'RUNNING' && store.currentRound?.shortTarget"
+          class="w-full max-w-md py-4 rounded-xl bg-rose-500/10 border-2 border-rose-500/40 text-rose-300 font-bold text-lg text-center"
+        >
+          Crash before <span class="font-mono">{{ formatMultiplier(store.currentRound.shortTarget) }}</span>!
+          <div class="text-sm font-medium mt-0.5">
+            Pays <span class="font-mono">{{ formatCents(shortPayoutCents(store.currentRound.betAmount, store.currentRound.shortTarget, store.settings.houseEdgePercent)) }}</span>
+          </div>
+        </div>
+
+        <!-- RUNNING, Two Bets: one button for each bet -->
+        <div
+          v-else-if="store.phase === 'RUNNING' && store.currentRound?.second"
+          class="w-full max-w-md grid grid-cols-2 gap-3"
+        >
+          <button
+            v-for="bet in liveBets"
+            :key="bet.slot"
+            :disabled="!bet.canCash || !cashoutReady"
+            class="py-3.5 rounded-xl font-black leading-tight transition-colors duration-100 border-2"
+            :class="bet.out
+              ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-400'
+              : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 border-amber-300 text-neutral-950 disabled:opacity-60'"
+            @click="engine.cashOut(bet.slot)"
+          >
+            <span class="block text-sm">{{ bet.out ? `${bet.name} out at ${formatMultiplier(bet.out)}` : `Cash out ${bet.name.toLowerCase()}` }}</span>
+            <span class="block text-xl font-mono tabular-nums">{{ formatCents(bet.pays) }}</span>
+          </button>
         </div>
 
         <!-- RUNNING: Cash Out — pulsing, urgent, unmissable -->
@@ -173,14 +245,11 @@ function reportAutoCashout(event: Event) {
         <div
           v-else-if="store.phase === 'CRASHED'"
           class="w-full max-w-md py-4 rounded-xl border-2 font-bold text-lg text-center"
-          :class="store.currentRound?.cashedOut
+          :class="roundMoney?.won
             ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-400'
             : 'bg-red-600/20 border-red-500/40 text-red-400'"
         >
-          {{ store.currentRound?.cashedOut
-            ? `Won! Cashed out at ${formatMultiplier(store.currentRound?.cashoutMultiplier || 0)}`
-            : `Crashed at ${formatMultiplier(store.currentRound?.crashPoint || 0)}`
-          }}
+          {{ roundMoney?.won ? 'Won! ' : '' }}{{ store.currentRound ? roundHeadline(store.currentRound, store.exploded) : '' }}
           <div
             v-if="roundMoney"
             class="text-sm font-medium mt-0.5"
@@ -188,6 +257,11 @@ function reportAutoCashout(event: Event) {
             <template v-if="roundMoney.won">
               Paid <span class="font-mono">{{ formatCents(roundMoney.paid) }}</span>
               (<span class="font-mono">+{{ formatCents(roundMoney.profit) }}</span> profit)
+            </template>
+            <template v-else-if="roundMoney.paid > 0">
+              Paid <span class="font-mono">{{ formatCents(roundMoney.paid) }}</span> of
+              <span class="font-mono">{{ formatCents(roundMoney.staked) }}</span> staked, so you lost
+              <span class="font-mono">{{ formatCents(roundMoney.lost) }}</span>
             </template>
             <template v-else>
               Lost <span class="font-mono">{{ formatCents(roundMoney.lost) }}</span>
@@ -216,7 +290,7 @@ function reportAutoCashout(event: Event) {
         {{ store.betProblem }}
       </p>
 
-      <!-- Controls row -->
+      <!-- Controls rows: one for each bet in Two Bets -->
       <div class="flex flex-wrap items-center justify-center gap-2">
         <!-- Bet input -->
         <div class="flex items-center gap-1">
@@ -226,7 +300,7 @@ function reportAutoCashout(event: Event) {
             aria-label="Bet amount, dollars"
             type="number"
             :min="store.settings.minBet / 100"
-            :max="Math.min(store.settings.maxBet, store.bankroll.balance) / 100"
+            :max="betCeiling / 100"
             step="any"
             :disabled="store.phase !== 'WAITING'"
             class="w-20 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none disabled:opacity-50"
@@ -261,8 +335,30 @@ function reportAutoCashout(event: Event) {
           aria-hidden="true"
         />
 
+        <!-- Short It: the level the round has to crash below -->
+        <div
+          v-if="isShort"
+          class="flex items-center gap-1"
+        >
+          <span class="text-xs text-neutral-400">Crash below:</span>
+          <input
+            v-model.lazy.number="shortInput"
+            aria-label="Win if the round crashes below this multiplier"
+            type="number"
+            :min="MIN_CASHOUT"
+            :max="maxShortTarget(store.settings.houseEdgePercent)"
+            step="0.01"
+            :disabled="betInFlight"
+            class="w-16 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none disabled:opacity-50"
+          >
+          <span class="text-xs text-neutral-300">× pays <span class="font-mono text-rose-300">{{ shortMultiple(store.settings.shortTarget, store.settings.houseEdgePercent).toFixed(2) }}×</span></span>
+        </div>
+
         <!-- Auto-cashout — commits on blur/Enter (lazy), locked mid-flight -->
-        <div class="flex items-center gap-1">
+        <div
+          v-else
+          class="flex items-center gap-1"
+        >
           <span class="text-xs text-neutral-400">Auto-cashout:</span>
           <input
             v-model.lazy.number="autoCashoutInput"
@@ -291,6 +387,7 @@ function reportAutoCashout(event: Event) {
           :class="store.settings.autoBet
             ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
             : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300'"
+          :aria-pressed="store.settings.autoBet"
           @click="toggleAutoBet"
         >
           <UIcon
@@ -304,6 +401,43 @@ function reportAutoCashout(event: Event) {
         <span class="text-[10px] text-neutral-400 ml-1">
           [Space]
         </span>
+      </div>
+
+      <!-- Second bet. Clear the amount to play a single bet. -->
+      <div
+        v-if="isDouble"
+        class="flex flex-wrap items-center justify-center gap-2"
+      >
+        <span class="text-xs text-sky-300 font-medium">Bet 2</span>
+        <div class="flex items-center gap-1">
+          <span class="text-xs text-neutral-400">$</span>
+          <input
+            v-model.lazy.number="secondBetInput"
+            aria-label="Second bet amount, dollars, blank for none"
+            type="number"
+            min="0"
+            :max="store.settings.maxBet / 100"
+            step="any"
+            placeholder="none"
+            :disabled="store.phase !== 'WAITING'"
+            class="w-20 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none disabled:opacity-50"
+          >
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="text-xs text-neutral-400">Auto-cashout:</span>
+          <input
+            v-model.lazy.number="secondTargetInput"
+            aria-label="Second bet auto-cashout multiplier, blank for off"
+            type="number"
+            :min="MIN_CASHOUT"
+            :max="10000"
+            step="0.01"
+            placeholder="off"
+            :disabled="secondInFlight"
+            class="w-16 bg-neutral-800 border border-neutral-700 rounded px-2 py-1 text-sm text-neutral-200 font-mono text-right focus:border-amber-500 focus:outline-none disabled:opacity-50"
+          >
+          <span class="text-xs text-neutral-400">×</span>
+        </div>
       </div>
     </div>
   </div>

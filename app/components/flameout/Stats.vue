@@ -46,6 +46,7 @@ const probResult = computed(() => {
       <button
         class="flex-1 py-2 text-xs font-medium text-center transition-colors"
         :class="activeTab === 'session' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
+        :aria-pressed="activeTab === 'session'"
         @click="activeTab = 'session'"
       >
         Session
@@ -53,6 +54,7 @@ const probResult = computed(() => {
       <button
         class="flex-1 py-2 text-xs font-medium text-center transition-colors"
         :class="activeTab === 'probability' ? 'text-amber-400 border-b-2 border-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
+        :aria-pressed="activeTab === 'probability'"
         @click="activeTab = 'probability'"
       >
         Probability
@@ -242,7 +244,7 @@ const probResult = computed(() => {
             <span class="font-mono text-red-400">{{ biggestLoss ? formatCents(-biggestLoss.profit) : '—' }}</span>
           </button>
           <button
-            v-if="store.settings.gameMode !== 'classic' || store.bankroll.sideGameNet !== 0"
+            v-if="store.showProfitSplit"
             type="button"
             aria-haspopup="dialog"
             :class="rowClass"

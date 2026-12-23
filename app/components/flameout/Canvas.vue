@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatCents, JACKPOT_SPIN_MS } from '~/types/flameout'
 import type { GauntletItem, JackpotTrigger, FloatingText, SlotSpinState } from '~/types/flameout'
-import { currentMultiplier as calcMultiplier } from '~/utils/flameout-math'
+import { smoothMultiplier } from '~/utils/flameout-math'
 import {
   makeStars,
   makeWisps,
@@ -131,6 +131,16 @@ function computeMaxM(multiplier: number): number {
   return Math.max(multiplier * 1.3, store.settings.autoCashoutTarget || 2, 2)
 }
 
+// In flight the picture follows the unrounded multiplier; once the round is
+// decided it shows the exact figure the round ended on.
+function drawnMultiplier(): number {
+  const round = store.currentRound
+  if (!round) return 1
+  return store.phase === 'RUNNING'
+    ? smoothMultiplier(round.elapsedMs, store.settings.speedFactor)
+    : round.currentMultiplier
+}
+
 function maxPlayerOffset(): number {
   return cssH * 0.35
 }
@@ -160,7 +170,7 @@ function updatePlayerPosition(dt: number) {
 
   // A held pointer steers toward itself at the same speed the keys give —
   // touch is a second way to fly, not a faster one.
-  const multiplier = store.currentRound?.currentMultiplier || 1
+  const multiplier = drawnMultiplier()
   const curveY = yForMultiplier(multiplier, cssH, computeMaxM(multiplier))
   if (pointerTargetY !== null && !keysDown.up && !keysDown.down) {
     const jetY = curveY + playerYOffset
@@ -342,12 +352,12 @@ function draw() {
   }
 
   const round = store.currentRound
-  const multiplier = round?.currentMultiplier || 1
+  const multiplier = drawnMultiplier()
 
   drawBackground(ctx, w, h, {
     multiplier,
     phase: store.phase,
-    cashedOut: round?.cashedOut ?? false,
+    cashedOut: store.phase === 'CRASHED' && !store.exploded,
     globalTime,
     drift: store.phase === 'RUNNING',
     reducedMotion
@@ -380,9 +390,10 @@ function draw() {
     }
   }
 
-  // ── Auto-cashout line ──────────────────────────────────────────────────
-  if (store.settings.autoCashoutTarget && store.settings.autoCashoutTarget <= maxM * 1.2) {
-    const acY = yForMultiplier(store.settings.autoCashoutTarget, h, maxM)
+  // ── Target lines ───────────────────────────────────────────────────────
+  for (const target of store.targetLines) {
+    if (target > maxM * 1.2) continue
+    const acY = yForMultiplier(target, h, maxM)
     ctx.strokeStyle = 'rgba(251,191,36,0.3)'
     ctx.lineWidth = 1
     ctx.setLineDash([4, 4])
@@ -403,7 +414,7 @@ function draw() {
 
     if (isVariantMode.value) {
       const jetX = w * JET_X_FRAC
-      const curveY = yForMultiplier(round.currentMultiplier, h, maxM)
+      const curveY = yForMultiplier(multiplier, h, maxM)
       const jetY = curveY + playerYOffset
 
       drawVariantTrail(ctx, points, currentMs, jetX, jetY, color, maxM)
@@ -416,7 +427,7 @@ function draw() {
           if (item.missed) continue
           const itemX = jetX + (item.timeMs - currentMs) * SCROLL_PX_PER_MS
           if (itemX < -20 || itemX > w + 20) continue
-          const itemCurveY = yForMultiplier(calcMultiplier(item.timeMs, store.settings.speedFactor), h, maxM)
+          const itemCurveY = yForMultiplier(smoothMultiplier(item.timeMs, store.settings.speedFactor), h, maxM)
           const itemY = keepOnCanvas(itemCurveY + item.yOffsetFrac * h, h)
 
           if (item.collected) {
@@ -501,7 +512,7 @@ function draw() {
           if (trigger.collected || trigger.missed) continue
           const tX = jetX + (trigger.timeMs - currentMs) * SCROLL_PX_PER_MS
           if (tX < -20 || tX > w + 20) continue
-          const tCurveY = yForMultiplier(calcMultiplier(trigger.timeMs, store.settings.speedFactor), h, maxM)
+          const tCurveY = yForMultiplier(smoothMultiplier(trigger.timeMs, store.settings.speedFactor), h, maxM)
           const tY = keepOnCanvas(tCurveY + trigger.yOffsetFrac * h, h)
           drawSlotTrigger(ctx, tX, tY, trigger.radius, pulse, trigger.stake)
 
@@ -611,7 +622,7 @@ function draw() {
   if (store.phase === 'CRASHED' && curvePoints.length > 1) {
     const points = curvePoints
     const maxTime = points[points.length - 1]!.x || 1
-    const cashedOut = round.cashedOut
+    const cashedOut = !store.exploded
     const fadedColor = cashedOut ? 'rgba(52,211,153,0.4)' : 'rgba(239,68,68,0.4)'
 
     if (isVariantMode.value) {
@@ -699,7 +710,7 @@ function renderLoop(time: number = 0) {
   if (store.phase === 'RUNNING' && store.currentRound) {
     curvePoints.push({
       x: store.currentRound.elapsedMs,
-      m: store.currentRound.currentMultiplier
+      m: drawnMultiplier()
     })
 
     // Long rounds: thin out old points — the curve is smooth, nobody can tell
@@ -746,7 +757,7 @@ function backfillCurve() {
   const samples = 240
   for (let i = 0; i <= samples; i++) {
     const t = (elapsed * i) / samples
-    curvePoints.push({ x: t, m: calcMultiplier(t, store.settings.speedFactor) })
+    curvePoints.push({ x: t, m: smoothMultiplier(t, store.settings.speedFactor) })
   }
 }
 
@@ -761,7 +772,7 @@ watch(() => store.phase, (phase) => {
     curvePoints = []
     particles = []
   } else if (phase === 'CRASHED') {
-    if (curvePoints.length > 1 && !store.currentRound?.cashedOut) {
+    if (curvePoints.length > 1 && store.exploded) {
       const points = curvePoints
       const last = points[points.length - 1]!
       const maxTime = last.x || 1

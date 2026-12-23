@@ -59,7 +59,8 @@ export default defineNuxtConfig({
     '/learn': { prerender: true },
     '/history': { prerender: true },
     '/analysis': { prerender: true },
-    '/game': { ssr: false, prerender: true }
+    '/game': { ssr: false, prerender: true },
+    '/ladder': { ssr: false, prerender: true }
   },
 
   experimental: {
@@ -98,6 +99,10 @@ export default defineNuxtConfig({
         'lucide:flame',
         'lucide:swords',
         'lucide:diamond',
+        'lucide:split',
+        'lucide:trending-down',
+        'lucide:arrow-up-narrow-wide',
+        'lucide:radar',
 
         // 2. Nuxt UI's own defaults (app.config `ui.icons`), rendered from
         // inside node_modules — never scanned, and they appear in none of

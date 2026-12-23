@@ -155,3 +155,56 @@ describe('FlameoutControls', () => {
     expect(wrapper.text()).not.toContain('Lost')
   })
 })
+
+describe('FlameoutControls in the other modes', () => {
+  let store: ReturnType<typeof useFlameoutStore>
+
+  function start(gameMode: 'double' | 'short', bankroll = 1000) {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    store = useFlameoutStore()
+    store.initializeGame({ houseEdgePercent: 3, startingBankroll: bankroll, speedFactor: 1, gameMode })
+    return mountControls()
+  }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('stakes both bets on one button, then gives each its own cash-out', async () => {
+    const { wrapper, engine } = start('double')
+    expect(wrapper.text()).toContain('Place Both Bets ($20.00)')
+
+    store.startRound(9)
+    store.placeBet(1000)
+    store.setPhase('RUNNING')
+    store.updateMultiplier(1.5, 2600)
+    store.cashOut(1.5)
+    await nextTick()
+    expect(wrapper.text()).toContain('Bet 1 out at 1.50×')
+    await wrapper.findAll('button').find(b => b.text().includes('Cash out bet 2'))!.trigger('click')
+    expect(engine.cashOut).toHaveBeenCalledWith('second')
+
+    store.setPhase('CRASHED')
+    await nextTick()
+    expect(wrapper.text()).toMatch(/Paid \$15\.00 of\s+\$20\.00 staked, so you lost\s+\$5\.00/)
+    expect(wrapper.text()).not.toContain('Won!')
+  })
+
+  it('leaves room for the second bet when betting the maximum', async () => {
+    const { wrapper } = start('double', 100)
+    await wrapper.findAll('button').find(b => b.text() === 'Max')!.trigger('click')
+    expect(store.pendingBet).toBe(9000)
+    expect(store.canPlaceBet).toBe(true)
+  })
+
+  it('offers a crash target on a short, and no cash-out', async () => {
+    const { wrapper } = start('short')
+    expect(wrapper.text()).toContain('pays 1.88×')
+    store.startRound(9)
+    store.placeBet(1000)
+    store.setPhase('RUNNING')
+    store.updateMultiplier(1.5, 2600)
+    await nextTick()
+    expect(wrapper.text()).toContain('Pays $18.83')
+    expect(wrapper.text().toLowerCase()).not.toContain('cash out')
+  })
+})

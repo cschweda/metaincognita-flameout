@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
+import { countRounds } from '~/utils/flameout-math'
+import { exitLabel, roundWon } from '~/utils/flameout-round'
 
 useSeoMeta({
   title: 'Round History | Flameout',
@@ -38,7 +40,7 @@ function crashColor(point: number): string {
           Round History
         </h1>
         <p class="text-neutral-400 text-sm mt-1">
-          {{ store.roundHistory.length }} rounds recorded
+          {{ countRounds(store.roundHistory.length) }} recorded
         </p>
       </div>
 
@@ -53,27 +55,30 @@ function crashColor(point: number): string {
 
       <div
         v-else
-        class="rounded-xl border border-neutral-800 overflow-hidden"
+        class="rounded-xl border border-neutral-800 overflow-x-auto focus-visible:outline-2 focus-visible:outline-amber-500"
+        role="region"
+        aria-label="Round history"
+        tabindex="0"
       >
-        <table class="w-full text-sm">
+        <table class="w-full text-xs sm:text-sm">
           <thead class="bg-neutral-900/80">
-            <tr class="text-neutral-400 text-xs uppercase tracking-wider">
-              <th class="px-4 py-2.5 text-left">
+            <tr class="text-neutral-400 text-xs uppercase sm:tracking-wider">
+              <th class="px-2 sm:px-4 py-2.5 text-left">
                 #
               </th>
-              <th class="px-4 py-2.5 text-right">
+              <th class="px-2 sm:px-4 py-2.5 text-right">
                 Crash
               </th>
-              <th class="px-4 py-2.5 text-right">
+              <th class="px-2 sm:px-4 py-2.5 text-right">
                 Bet
               </th>
-              <th class="px-4 py-2.5 text-right">
+              <th class="px-2 sm:px-4 py-2.5 text-right">
                 Cashout
               </th>
-              <th class="px-4 py-2.5 text-right">
+              <th class="px-2 sm:px-4 py-2.5 text-right">
                 Profit
               </th>
-              <th class="px-4 py-2.5 text-right">
+              <th class="px-2 sm:px-4 py-2.5 text-right">
                 Balance
               </th>
             </tr>
@@ -84,31 +89,31 @@ function crashColor(point: number): string {
               :key="round.id"
               class="hover:bg-neutral-900/40"
             >
-              <td class="px-4 py-2 text-neutral-400 font-mono text-xs">
+              <td class="px-2 sm:px-4 py-2 text-neutral-400 font-mono text-xs">
                 {{ round.id }}
               </td>
               <td
-                class="px-4 py-2 text-right font-mono font-bold"
+                class="px-2 sm:px-4 py-2 text-right font-mono font-bold"
                 :class="crashColor(round.crashPoint)"
               >
                 {{ formatMultiplier(round.crashPoint) }}
               </td>
-              <td class="px-4 py-2 text-right text-neutral-300 font-mono">
+              <td class="px-2 sm:px-4 py-2 text-right text-neutral-300 font-mono">
                 {{ round.bet > 0 ? formatCents(round.bet) : '—' }}
               </td>
               <td
-                class="px-4 py-2 text-right font-mono"
-                :class="round.cashoutMultiplier ? 'text-emerald-400' : 'text-neutral-400'"
+                class="px-2 sm:px-4 py-2 text-right font-mono"
+                :class="roundWon(round) ? 'text-emerald-400' : 'text-neutral-400'"
               >
-                {{ round.cashoutMultiplier ? formatMultiplier(round.cashoutMultiplier) : '—' }}
+                {{ exitLabel(round) }}
               </td>
               <td
-                class="px-4 py-2 text-right font-mono"
+                class="px-2 sm:px-4 py-2 text-right font-mono"
                 :class="round.profit > 0 ? 'text-emerald-400' : round.profit < 0 ? 'text-red-400' : 'text-neutral-400'"
               >
                 {{ round.bet > 0 ? (round.profit >= 0 ? '+' : '') + formatCents(round.profit) : '—' }}
               </td>
-              <td class="px-4 py-2 text-right text-neutral-400 font-mono">
+              <td class="px-2 sm:px-4 py-2 text-right text-neutral-400 font-mono">
                 {{ formatCents(round.balanceAfter) }}
               </td>
             </tr>

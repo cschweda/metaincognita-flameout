@@ -7,10 +7,15 @@ import type {
   RoundRecord,
   CurrentRound,
   PendingSpin,
-  SetupConfig
+  SetupConfig,
+  BetSlot,
+  SecondBet,
+  PredictorState
 } from '~/types/flameout'
-import { DEFAULT_SETTINGS, GAME_MODES, JACKPOT_SPIN_MS, dollarsToCents } from '~/types/flameout'
-import { clampNumber, calculatePayoutCents, normalizeCashoutTarget, MIN_CASHOUT } from '~/utils/flameout-math'
+import { DEFAULT_SETTINGS, JACKPOT_SPIN_MS, dollarsToCents } from '~/types/flameout'
+import { clampNumber, calculatePayoutCents, normalizeCashoutTarget, normalizeShortTarget, shortPayoutCents, toHundredths, MIN_CASHOUT } from '~/utils/flameout-math'
+import { paidCents, stakedCents, roundWon } from '~/utils/flameout-round'
+import { createPredictor, nextSignal, sanitizePredictor, scoreSignal, VIP_PRICE_CENTS } from '~/utils/flameout-predictor'
 
 export const STORAGE_KEY = 'flameout-session'
 
@@ -20,6 +25,8 @@ export const STORAGE_KEY = 'flameout-session'
 // v3: in-flight rounds persist (currentRound + real phase).
 // v4: pendingSpin (a jackpot spin in progress).
 const STORAGE_VERSION = 4
+
+const CRASH_MODES: GameMode[] = ['classic', 'double', 'short', 'predictor', 'gauntlet', 'jackpot']
 
 const GAME_PHASES: GamePhase[] = ['SETUP', 'WAITING', 'RUNNING', 'CRASHED', 'SETTLING', 'BUSTED']
 
@@ -85,6 +92,15 @@ function sanitizeRecord(raw: unknown): RoundRecord | null {
   }
   // Absent on legacy rows, and readers rely on that (`instant ?? …`)
   if (typeof source.instant === 'boolean') record.instant = source.instant
+  const shortTarget = normalizeCashoutTarget(source.shortTarget)
+  if (shortTarget) record.shortTarget = shortTarget
+  if (source.second && typeof source.second === 'object') {
+    const second = source.second as Record<string, unknown>
+    record.second = {
+      bet: Math.max(0, asFiniteNumber(second.bet, 0)),
+      cashoutMultiplier: normalizeCashoutTarget(second.cashoutMultiplier)
+    }
+  }
   return record
 }
 
@@ -96,7 +112,19 @@ function sanitizeRound(raw: unknown): CurrentRound | null {
   // Without a valid crash point and start timestamp the round has no outcome
   if (typeof crashPoint !== 'number' || !Number.isFinite(crashPoint) || crashPoint < 1) return null
   if (typeof startedAt !== 'number' || !Number.isFinite(startedAt) || startedAt <= 0) return null
+  const extras: Pick<CurrentRound, 'second' | 'shortTarget'> = {}
+  const shortTarget = normalizeCashoutTarget(source.shortTarget)
+  if (shortTarget) extras.shortTarget = shortTarget
+  if (source.second && typeof source.second === 'object') {
+    const second = source.second as Record<string, unknown>
+    extras.second = {
+      betAmount: Math.max(0, Math.round(asFiniteNumber(second.betAmount, 0))),
+      cashedOut: second.cashedOut === true,
+      cashoutMultiplier: normalizeCashoutTarget(second.cashoutMultiplier)
+    }
+  }
   return {
+    ...extras,
     crashPoint,
     instant: source.instant === true,
     currentMultiplier: Math.max(1, asFiniteNumber(source.currentMultiplier, 1)),
@@ -137,15 +165,19 @@ function sanitizeSettings(raw: unknown): GameSettings {
   // otherwise keep the cent-floor drag the higher minimum exists to remove.
   const minBet = Math.round(clampNumber(source.minBet, defaults.minBet, 1_000_000, defaults.minBet))
   const autoCashoutTarget = normalizeCashoutTarget(source.autoCashoutTarget)
+  const houseEdgePercent = clampNumber(source.houseEdgePercent, 0.5, 10, defaults.houseEdgePercent)
   return {
-    houseEdgePercent: clampNumber(source.houseEdgePercent, 0.5, 10, defaults.houseEdgePercent),
+    houseEdgePercent,
     startingBankroll: Math.round(clampNumber(source.startingBankroll, 100, 100_000_000, defaults.startingBankroll)),
     minBet,
     maxBet: Math.round(clampNumber(source.maxBet, minBet, 100_000_000, defaults.maxBet)),
     speedFactor: clampNumber(source.speedFactor, 0.25, 10, defaults.speedFactor),
     autoCashoutTarget,
     autoBet: source.autoBet === true,
-    gameMode: GAME_MODES.some(m => m.id === source.gameMode) ? source.gameMode as GameMode : 'classic'
+    gameMode: CRASH_MODES.includes(source.gameMode as GameMode) ? source.gameMode as GameMode : 'classic',
+    secondBet: Math.round(clampNumber(source.secondBet, 0, 100_000_000, 0)),
+    secondCashoutTarget: normalizeCashoutTarget(source.secondCashoutTarget),
+    shortTarget: normalizeShortTarget(source.shortTarget, houseEdgePercent)
   }
 }
 
@@ -161,6 +193,20 @@ function betRejection(amount: number, settings: GameSettings, balance: number): 
   if (amount > balance) return 'balance'
   if (amount > settings.maxBet) return 'max'
   return null
+}
+
+/** The second bet that will ride with the next one; 0 outside Two Bets. */
+function secondStake(settings: GameSettings): number {
+  return settings.gameMode === 'double' ? settings.secondBet : 0
+}
+
+/** Both bets checked, the second against what the first leaves. */
+function stakeRejection(amount: number, settings: GameSettings, balance: number): { slot: BetSlot, why: BetRejection } | null {
+  const first = betRejection(amount, settings, balance)
+  if (first) return { slot: 'first', why: first }
+  const second = secondStake(settings)
+  const why = second === 0 ? null : betRejection(second, settings, balance - amount)
+  return why ? { slot: 'second', why } : null
 }
 
 export const useFlameoutStore = defineStore('flameout', {
@@ -187,6 +233,9 @@ export const useFlameoutStore = defineStore('flameout', {
     // The spin in progress — stake taken, payout owed at the reveal
     pendingSpin: null as PendingSpin | null,
 
+    // Predictor mode: the current call and how the calls have done
+    predictor: createPredictor() as PredictorState,
+
     // Another tab wrote this session while the game page was open here. The
     // game page parks behind a "continue here" prompt until the player picks
     // this tab again. Never persisted.
@@ -201,7 +250,7 @@ export const useFlameoutStore = defineStore('flameout', {
     canPlaceBet: (state): boolean => {
       return state.phase === 'WAITING'
         && !state.heldByOtherTab
-        && betRejection(state.pendingBet, state.settings, state.bankroll.balance) === null
+        && stakeRejection(state.pendingBet, state.settings, state.bankroll.balance) === null
     },
 
     canCashOut: (state): boolean => {
@@ -209,15 +258,67 @@ export const useFlameoutStore = defineStore('flameout', {
         && state.currentRound !== null
         && state.currentRound.betAmount > 0
         && !state.currentRound.cashedOut
+        && !state.currentRound.shortTarget // nothing to decide once it flies
         && !state.jackpotSpinActive
         && !state.heldByOtherTab
+    },
+
+    canCashOutSecond: (state): boolean => {
+      return state.phase === 'RUNNING'
+        && !!state.currentRound?.second
+        && !state.currentRound.second.cashedOut
+        && !state.heldByOtherTab
+    },
+
+    // Some bet on this round is still riding
+    betsLive: (state): boolean => {
+      const round = state.currentRound
+      if (!round) return false
+      return (round.betAmount > 0 && !round.cashedOut) || (!!round.second && !round.second.cashedOut)
+    },
+
+    // Total the next Place Bet puts at risk
+    pendingStake: (state): number => state.pendingBet + secondStake(state.settings),
+
+    // The money on the round so far; null when nothing was bet
+    roundResult: (state): { staked: number, paid: number, profit: number, won: boolean } | null => {
+      const round = state.currentRound
+      if (!round || round.betAmount === 0) return null
+      const staked = stakedCents(round)
+      const paid = paidCents(round, state.settings.houseEdgePercent)
+      return { staked, paid, profit: paid - staked, won: paid > staked }
+    },
+
+    // The targets the canvas marks with a dashed line
+    targetLines: (state): number[] => {
+      const { gameMode, autoCashoutTarget, secondCashoutTarget, secondBet, shortTarget } = state.settings
+      if (gameMode === 'short') return [state.currentRound?.shortTarget ?? shortTarget]
+      const second = gameMode === 'double' && secondBet > 0 ? secondCashoutTarget : null
+      return [autoCashoutTarget, second].filter(target => target !== null)
+    },
+
+    // Did the round end in an explosion, rather than with every bet cashed
+    // out or a short's target reached?
+    exploded: (state): boolean => {
+      const round = state.currentRound
+      if (state.phase !== 'CRASHED' || !round) return false
+      if (round.shortTarget) return toHundredths(round.crashPoint) < toHundredths(round.shortTarget)
+      return !round.cashedOut || (!!round.second && !round.second.cashedOut)
     },
 
     // Why Place Bet is disabled, in the player's terms — null when it isn't.
     betProblem: (state): string | null => {
       if (state.phase !== 'WAITING') return null
       const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
-      switch (betRejection(state.pendingBet, state.settings, state.bankroll.balance)) {
+      const problem = stakeRejection(state.pendingBet, state.settings, state.bankroll.balance)
+      if (problem?.slot === 'second') {
+        switch (problem.why) {
+          case 'balance': return `The two bets come to more than your balance (${dollars(state.bankroll.balance)})`
+          case 'max': return `Maximum for the second bet is ${dollars(state.settings.maxBet)}`
+          default: return `Minimum for the second bet is ${dollars(state.settings.minBet)}, or clear it to play one bet`
+        }
+      }
+      switch (problem?.why) {
         case 'invalid': return 'Enter a bet amount'
         case 'min': return `Minimum bet is ${dollars(state.settings.minBet)}`
         case 'balance': return `Bet is more than your balance (${dollars(state.bankroll.balance)})`
@@ -249,12 +350,15 @@ export const useFlameoutStore = defineStore('flameout', {
 
     // Split the P&L whenever a side game exists or has ever moved money
     showProfitSplit: (state): boolean => {
-      return state.settings.gameMode !== 'classic' || state.bankroll.sideGameNet !== 0
+      return ['gauntlet', 'jackpot', 'predictor'].includes(state.settings.gameMode) || state.bankroll.sideGameNet !== 0
     },
 
     // Worst peak-to-trough drop of the session — not merely how far below the
     // peak the balance sits right now, which recovers to 0 on every new high.
+    // A stake in play is not a loss yet: counting it made this figure jump
+    // with the bet and shrink again on a win. settleRound() banks real drops.
     maxDrawdown: (state): number => {
+      if (state.currentRound && state.currentRound.betAmount > 0) return state.bankroll.maxDrawdown
       return Math.max(
         state.bankroll.maxDrawdown,
         state.bankroll.peakBalance - state.bankroll.balance
@@ -282,6 +386,13 @@ export const useFlameoutStore = defineStore('flameout', {
       this.roundHistory = []
       this.nextRoundId = 1
       this.pendingBet = Math.min(1000, bankrollCents)
+      this.predictor = createPredictor()
+      if (this.settings.gameMode === 'double') {
+        // Start on the pair the mode is about: a "safe" bet covering a risky one
+        this.settings.autoCashoutTarget = 1.5
+        this.settings.secondCashoutTarget = 5
+        this.settings.secondBet = bankrollCents >= 2000 ? 1000 : 0
+      }
       this.jackpotSpinActive = false
       this.pendingSpin = null
       this.phase = 'WAITING'
@@ -333,11 +444,15 @@ export const useFlameoutStore = defineStore('flameout', {
     // on a rejected bet, or the round flies with nothing at stake.
     placeBet(amount: number): boolean {
       if (!this.currentRound || this.heldByOtherTab) return false
-      if (betRejection(amount, this.settings, this.bankroll.balance) !== null) return false
+      if (stakeRejection(amount, this.settings, this.bankroll.balance) !== null) return false
 
       this.currentRound.betAmount = amount
-      this.bankroll.balance -= amount
-      this.bankroll.totalWagered += amount
+      const second = secondStake(this.settings)
+      if (second > 0) this.currentRound.second = { betAmount: second, cashedOut: false, cashoutMultiplier: null }
+      if (this.settings.gameMode === 'short') this.currentRound.shortTarget = this.settings.shortTarget
+
+      this.bankroll.balance -= amount + second
+      this.bankroll.totalWagered += amount + second
       return true
     },
 
@@ -347,27 +462,38 @@ export const useFlameoutStore = defineStore('flameout', {
       this.currentRound.elapsedMs = elapsedMs
     },
 
-    cashOut(multiplier: number): boolean {
-      if (!this.currentRound || this.currentRound.cashedOut) return false
-      if (this.currentRound.betAmount === 0) return false
+    cashOut(multiplier: number, slot: BetSlot = 'first'): boolean {
+      if (!this.currentRound || this.currentRound.shortTarget) return false
+      const bet: CurrentRound | SecondBet | undefined = slot === 'second' ? this.currentRound.second : this.currentRound
+      if (!bet || bet.cashedOut || bet.betAmount === 0) return false
       // The store is the last line of defence for the one rule that matters:
       // nobody is paid a multiplier the round never reached.
       // …and nobody is refunded at 1.00× (see MIN_CASHOUT).
       if (!Number.isFinite(multiplier) || multiplier < MIN_CASHOUT) return false
       if (multiplier > this.currentRound.crashPoint) return false
 
-      this.currentRound.cashedOut = true
-      this.currentRound.cashoutMultiplier = multiplier
+      bet.cashedOut = true
+      bet.cashoutMultiplier = multiplier
+      this.creditCrashGame(calculatePayoutCents(bet.betAmount, multiplier))
+      return true
+    },
 
-      const payout = calculatePayoutCents(this.currentRound.betAmount, multiplier)
+    // The round crashed below a Short It target: the bet comes in (once).
+    payShort(): boolean {
+      const round = this.currentRound
+      if (!round?.shortTarget || round.cashedOut || round.betAmount === 0) return false
+      if (toHundredths(round.crashPoint) >= toHundredths(round.shortTarget)) return false
+      round.cashedOut = true
+      this.creditCrashGame(shortPayoutCents(round.betAmount, round.shortTarget, this.settings.houseEdgePercent))
+      return true
+    },
+
+    creditCrashGame(payout: number) {
       this.bankroll.balance += payout
       this.bankroll.totalReturned += payout
-
       if (this.bankroll.balance > this.bankroll.peakBalance) {
         this.bankroll.peakBalance = this.bankroll.balance
       }
-
-      return true
     },
 
     settleRound() {
@@ -382,21 +508,24 @@ export const useFlameoutStore = defineStore('flameout', {
         return
       }
 
-      const won = round.cashedOut
-      const payout = won ? calculatePayoutCents(round.betAmount, round.cashoutMultiplier || 0) : 0
-      const profit = payout - round.betAmount
+      const staked = stakedCents(round)
+      const payout = paidCents(round, this.settings.houseEdgePercent)
+      const profit = payout - staked
 
       const record: RoundRecord = {
         id: this.nextRoundId++,
         crashPoint: round.crashPoint,
         instant: round.instant,
-        bet: round.betAmount,
+        bet: staked,
         cashoutMultiplier: round.cashoutMultiplier,
         payout,
         profit,
         balanceAfter: this.bankroll.balance,
         timestamp: Date.now()
       }
+      if (round.second) record.second = { bet: round.second.betAmount, cashoutMultiplier: round.second.cashoutMultiplier }
+      if (round.shortTarget) record.shortTarget = round.shortTarget
+      const won = roundWon(record)
 
       this.roundHistory.push(record)
 
@@ -419,6 +548,11 @@ export const useFlameoutStore = defineStore('flameout', {
       // Keep only last 1000 rounds
       if (this.roundHistory.length > 1000) {
         this.roundHistory = this.roundHistory.slice(-1000)
+      }
+
+      if (this.settings.gameMode === 'predictor') {
+        scoreSignal(this.predictor, round.crashPoint, this.settings.houseEdgePercent)
+        Object.assign(this.predictor, nextSignal(this.predictor.vip))
       }
 
       this.currentRound = null
@@ -467,6 +601,16 @@ export const useFlameoutStore = defineStore('flameout', {
       // mid-round must not roll collected items back.
       this.saveToLocalStorage()
       return true
+    },
+
+    // Predictor mode's upsell. The money goes, the calls stay random.
+    buyVip(): boolean {
+      if (this.settings.gameMode !== 'predictor' || this.phase !== 'WAITING' || this.predictor.vip) return false
+      // Keep enough back to place a bet, or the purchase would strand the session
+      if (this.bankroll.balance < VIP_PRICE_CENTS + this.settings.minBet) return false
+      this.predictor.vip = true
+      Object.assign(this.predictor, nextSignal(true))
+      return this.applySideGameDelta(-VIP_PRICE_CENTS)
     },
 
     creditSideGame(amountCents: number) {
@@ -549,7 +693,8 @@ export const useFlameoutStore = defineStore('flameout', {
           pendingBet: this.pendingBet,
           phase: this.phase,
           currentRound: this.currentRound,
-          pendingSpin: this.pendingSpin
+          pendingSpin: this.pendingSpin,
+          predictor: this.predictor
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
       } catch {
@@ -595,6 +740,7 @@ export const useFlameoutStore = defineStore('flameout', {
           this.phase = 'BUSTED'
         }
 
+        this.predictor = sanitizePredictor(data.predictor)
         this.pendingSpin = sanitizePendingSpin(data.pendingSpin)
         this.finishInterruptedSpin()
         return true

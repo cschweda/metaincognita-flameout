@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
+import { exitLabel, roundWon } from '~/utils/flameout-round'
 import { buildStatDetail } from '~/utils/flameout-stat-details'
 import type { StatKey } from '~/utils/flameout-stat-details'
 
@@ -120,9 +121,9 @@ const open = computed({
                   </td>
                   <td
                     class="px-2 py-1.5 text-right font-mono"
-                    :class="round.cashoutMultiplier ? 'text-emerald-400' : 'text-neutral-400'"
+                    :class="roundWon(round) ? 'text-emerald-400' : 'text-neutral-400'"
                   >
-                    {{ round.cashoutMultiplier ? formatMultiplier(round.cashoutMultiplier) : '—' }}
+                    {{ exitLabel(round) }}
                   </td>
                   <td
                     class="px-2 py-1.5 text-right font-mono"

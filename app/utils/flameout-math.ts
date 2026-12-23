@@ -57,13 +57,20 @@ export function normalizeCashoutTarget(value: unknown): number | null {
 }
 
 /**
- * Multiplier at a given elapsed time.
+ * The multiplier before it is rounded, for drawing only. The curve drawn from
+ * the two-decimal figure climbs in visible steps of 0.01.
+ */
+export function smoothMultiplier(elapsedMs: number, speedFactor: number = 1): number {
+  return Math.exp(GROWTH_RATE * (elapsedMs / 1000) * speedFactor)
+}
+
+/**
+ * Multiplier at a given elapsed time, as shown and paid: two decimals, floored.
  * Exponential growth: m = e^(growthRate × t × speedFactor)
  * Calibrated so 2.00× is reached in ~5s at 1× speed.
  */
 export function currentMultiplier(elapsedMs: number, speedFactor: number = 1): number {
-  const t = (elapsedMs / 1000) * speedFactor
-  return Math.floor(Math.exp(GROWTH_RATE * t) * 100) / 100
+  return Math.floor(smoothMultiplier(elapsedMs, speedFactor) * 100) / 100
 }
 
 /**
@@ -100,6 +107,32 @@ export function expectedValuePerDollar(houseEdgePercent: number): number {
 export function calculatePayoutCents(betCents: number, multiplier: number): number {
   const scaled = betCents * toHundredths(multiplier)
   return (scaled - (scaled % 100)) / 100
+}
+
+/** The highest Short It target that still pays more than MIN_CASHOUT. */
+export function maxShortTarget(houseEdgePercent: number): number {
+  const rtp = 1 - houseEdgePercent / 100
+  return Math.floor((100 * rtp) / (1 - rtp / MIN_CASHOUT)) / 100
+}
+
+export function normalizeShortTarget(value: unknown, houseEdgePercent: number): number {
+  const target = normalizeCashoutTarget(value) ?? 2
+  return Math.min(target, maxShortTarget(houseEdgePercent))
+}
+
+/**
+ * What a winning "crashes below m" bet pays, as a multiple of the stake.
+ * P(crash < m) = 1 − rtp/m, and paying rtp ÷ P leaves the same house edge as
+ * a bet on the climb. Even money at 2× would return 103% at a 3% edge.
+ */
+export function shortMultiple(target: number, houseEdgePercent: number): number {
+  const rtp = 1 - houseEdgePercent / 100
+  return rtp / (1 - rtp / target)
+}
+
+/** That payout in cents, floored. The nudge absorbs floating-point error. */
+export function shortPayoutCents(betCents: number, target: number, houseEdgePercent: number): number {
+  return Math.floor(betCents * shortMultiple(target, houseEdgePercent) + 1e-6)
 }
 
 /**
@@ -152,6 +185,11 @@ export function binProbability(min: number, max: number, houseEdgePercent: numbe
   }
   const pMin = max === Infinity ? 0 : rtp / max
   return (rtp / min) - pMin
+}
+
+/** "1 round", "2 rounds". */
+export function countRounds(count: number): string {
+  return `${count.toLocaleString('en-US')} ${count === 1 ? 'round' : 'rounds'}`
 }
 
 /**
