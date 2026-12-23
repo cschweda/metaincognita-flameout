@@ -2,10 +2,14 @@
 
 export type GamePhase = 'SETUP' | 'WAITING' | 'RUNNING' | 'CRASHED' | 'SETTLING' | 'BUSTED'
 
-export type GameMode = 'classic' | 'gauntlet' | 'jackpot'
+/** The modes played on the crash engine, all sharing one session. */
+export type GameMode = 'classic' | 'double' | 'short' | 'predictor' | 'gauntlet' | 'jackpot'
+
+/** Everything on the setup screen. The Ladder is its own game, with its own session. */
+export type GameChoice = GameMode | 'ladder'
 
 export interface GameModeInfo {
-  id: GameMode
+  id: GameChoice
   name: string
   tagline: string
   description: string
@@ -19,6 +23,34 @@ export const GAME_MODES: GameModeInfo[] = [
     tagline: 'The original crash game',
     description: 'Watch the multiplier rise and cash out before the crash. Pure math, pure tension.',
     icon: 'i-lucide-flame'
+  },
+  {
+    id: 'double',
+    name: 'Two Bets',
+    tagline: 'One safe, one greedy',
+    description: 'Put two bets on the same flight and cash each one out separately. Does the safe bet really cover the risky one?',
+    icon: 'i-lucide-split'
+  },
+  {
+    id: 'short',
+    name: 'Short It',
+    tagline: 'Bet on the crash',
+    description: 'Bet that the jet crashes before your target. You are rooting for the explosion, and the house still has its edge.',
+    icon: 'i-lucide-trending-down'
+  },
+  {
+    id: 'ladder',
+    name: 'Ladder',
+    tagline: 'Know when to stop',
+    description: 'Draw balls from a bag that never refills. Green climbs a rung, red ends the run. Here, when you stop changes your odds.',
+    icon: 'i-lucide-arrow-up-narrow-wide'
+  },
+  {
+    id: 'predictor',
+    name: 'Predictor',
+    tagline: 'Trust the signal?',
+    description: 'A signal service calls every flight before it leaves, and charges for VIP. The scoreboard shows what the calls are worth.',
+    icon: 'i-lucide-radar'
   },
   {
     id: 'gauntlet',
@@ -200,6 +232,10 @@ export interface RoundRecord {
   profit: number // cents
   balanceAfter: number // cents
   timestamp: number
+  // Two Bets: the second bet. `bet`, `payout` and `profit` cover both.
+  second?: { bet: number, cashoutMultiplier: number | null }
+  // Short It: the bet was that the round would crash below this.
+  shortTarget?: number
 }
 
 // ── Game Settings ────────────────────────────────────────────────────────────
@@ -213,6 +249,9 @@ export interface GameSettings {
   autoCashoutTarget: number | null // multiplier or null
   autoBet: boolean
   gameMode: GameMode
+  secondBet: number // cents, Two Bets only; 0 = no second bet
+  secondCashoutTarget: number | null
+  shortTarget: number // Short It: win if the round crashes below this
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -225,7 +264,10 @@ export const DEFAULT_SETTINGS: GameSettings = {
   speedFactor: 1,
   autoCashoutTarget: null,
   autoBet: false,
-  gameMode: 'classic'
+  gameMode: 'classic',
+  secondBet: 0,
+  secondCashoutTarget: null,
+  shortTarget: 2
 }
 
 // ── Current Round State ─────────────────────────────────────────────────────
@@ -237,8 +279,34 @@ export interface CurrentRound {
   betAmount: number // cents, 0 if no bet placed
   startedAt: number // timestamp
   elapsedMs: number
+  cashedOut: boolean // paid: cashed out, or a Short It bet that came in
+  cashoutMultiplier: number | null
+  second?: SecondBet
+  shortTarget?: number // fixed when the bet is placed
+}
+
+export interface SecondBet {
+  betAmount: number // cents
   cashedOut: boolean
   cashoutMultiplier: number | null
+}
+
+export type BetSlot = 'first' | 'second'
+
+/** How a run of predictor calls did. */
+export interface PredictorTally {
+  calls: number
+  hits: number
+  claimed: number // hits the service's stated confidence implied
+  chance: number // hits the odds alone give at those targets
+}
+
+export interface PredictorState {
+  signal: number // "safe to" multiplier for the next round
+  confidence: number // percent, as advertised
+  vip: boolean
+  free: PredictorTally
+  paid: PredictorTally
 }
 
 // ── Strategies ───────────────────���──────────────────────────────────────────

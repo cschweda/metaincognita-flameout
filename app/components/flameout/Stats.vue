@@ -244,7 +244,7 @@ const probResult = computed(() => {
             <span class="font-mono text-red-400">{{ biggestLoss ? formatCents(-biggestLoss.profit) : '—' }}</span>
           </button>
           <button
-            v-if="store.settings.gameMode !== 'classic' || store.bankroll.sideGameNet !== 0"
+            v-if="store.showProfitSplit"
             type="button"
             aria-haspopup="dialog"
             :class="rowClass"

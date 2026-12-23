@@ -6,7 +6,17 @@ All notable changes to Flameout will be documented in this file.
 
 ### Added
 
+- **Two Bets:** two stakes on one flight, each with its own auto-cashout and cash-out button. A round counts as won only if the two together made money
+- **Short It:** bet that the round crashes below a target. The payout keeps the same house edge as every other bet
+- **Ladder** (`/ladder`): draw balls without replacement to climb 12 rungs. The first game here where when you stop changes your odds, and it tells you what your choices cost
+- **Predictor:** the classic game with a fake signal service, a VIP upsell and a scoreboard that shows the calls are worth nothing
+
 - **After a cashout, the game shows where the round would have crashed**, under the profit. Screen readers hear it too. It appears only once the bet is settled
+
+### Changed
+
+- **The setup screen is an arcade game select**: pixel art, a color and a short demo for each game, and settings that say what they mean in play. Demos stop after a few seconds and stay still under reduced motion
+- How to Play explains each new game the first time it is opened
 
 ### Fixed
 

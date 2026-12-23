@@ -1,9 +1,9 @@
 import { useFlameoutStore } from '~/stores/flameout'
 import { generateCrashPoint, MIN_CASHOUT } from '~/utils/flameout-math'
-import { resolveRound, crashElapsedMs } from '~/utils/flameout-round'
+import { resolveRound, resolveShort } from '~/utils/flameout-round'
 import type { RoundOutcome } from '~/utils/flameout-round'
 import { track, roundsBand, SESSION_MILESTONES } from '~/utils/analytics'
-import type { GamePhase } from '~/types/flameout'
+import type { BetSlot, GamePhase } from '~/types/flameout'
 
 /**
  * Round driver for the crash game.
@@ -78,17 +78,47 @@ export function useFlameoutEngine() {
     tick()
   }
 
-  /** What the wall clock says has happened to the round in flight. */
-  function resolveNow(): RoundOutcome | null {
+  /**
+   * Bring the round up to the wall clock: pay every bet whose auto-cashout
+   * was reached, then say where the round stands. `cashout` and `crash` mean
+   * it is over; a Two Bets round flies on until both bets are out.
+   */
+  function advance(): RoundOutcome | null {
     const round = store.currentRound
     if (!round) return null
-    return resolveRound({
+    const clock = {
       crashPoint: round.crashPoint,
       elapsedMs: Date.now() - round.startedAt,
-      speedFactor: store.settings.speedFactor,
+      speedFactor: store.settings.speedFactor
+    }
+
+    if (round.shortTarget) {
+      const outcome = resolveShort({ ...clock, target: round.shortTarget })
+      if (outcome.kind === 'crash') store.payShort()
+      return outcome
+    }
+
+    const first = resolveRound({
+      ...clock,
       autoCashoutTarget: store.settings.autoCashoutTarget,
       betLive: round.betAmount > 0 && !round.cashedOut
     })
+    const second = resolveRound({
+      ...clock,
+      autoCashoutTarget: store.settings.secondCashoutTarget,
+      betLive: !!round.second && !round.second.cashedOut
+    })
+    const paid = [
+      first.kind === 'cashout' && store.cashOut(first.multiplier, 'first') ? first : null,
+      second.kind === 'cashout' && store.cashOut(second.multiplier, 'second') ? second : null
+    ].filter(outcome => outcome !== null)
+
+    if (paid.length > 0) {
+      // The round ends at the later of the two exits
+      if (!store.betsLive) return paid.reduce((last, o) => o.multiplier > last.multiplier ? o : last)
+      store.saveToLocalStorage()
+    }
+    return resolveRound({ ...clock, autoCashoutTarget: null, betLive: false })
   }
 
   function tick() {
@@ -110,13 +140,9 @@ export function useFlameoutEngine() {
       return
     }
 
-    const outcome = resolveNow()!
-    if (outcome.kind === 'cashout') {
-      payOut(outcome)
-      return
-    }
-    if (outcome.kind === 'crash') {
-      crash()
+    const outcome = advance()!
+    if (outcome.kind !== 'flying') {
+      endRound(outcome)
       return
     }
 
@@ -133,41 +159,38 @@ export function useFlameoutEngine() {
    * already crashed. resolveRound() applies the same game-time order as the
    * loop: auto-cashout first, then the crash, else pay what the clock says.
    */
-  function cashOut(): boolean {
-    if (!store.canCashOut) return false
+  function cashOut(slot?: BetSlot): boolean {
+    // Space cashes the first bet still riding; the Two Bets buttons say which
+    const which = slot ?? (store.canCashOut ? 'first' : 'second')
+    if (which === 'first' ? !store.canCashOut : !store.canCashOutSecond) return false
 
-    const outcome = resolveNow()
+    const outcome = advance()
     if (!outcome) return false
-    if (outcome.kind === 'crash') {
-      crash()
-      return false
+    if (outcome.kind !== 'flying') {
+      endRound(outcome)
+      return outcome.kind === 'cashout'
     }
+    // The bet's own auto-cashout got there first
+    if (which === 'first' ? !store.canCashOut : !store.canCashOutSecond) return true
     // Nothing to cash yet — below MIN_CASHOUT a cashout would be a refund
     if (outcome.multiplier < MIN_CASHOUT) return false
+    if (!store.cashOut(outcome.multiplier, which)) return false
 
-    return payOut(outcome)
-  }
-
-  function payOut(outcome: RoundOutcome): boolean {
-    store.updateMultiplier(outcome.multiplier, outcome.elapsedMs)
-    if (!store.cashOut(outcome.multiplier)) return false
-
-    // Stop the round immediately — don't keep running to the crash
-    stopAnimation()
-    store.setPhase('CRASHED') // reuse CRASHED phase to show result
-    store.saveToLocalStorage() // the credited win survives a closed tab
-    scheduleSettle()
-
+    if (store.betsLive) {
+      store.updateMultiplier(outcome.multiplier, outcome.elapsedMs)
+      store.saveToLocalStorage()
+    } else {
+      endRound(outcome)
+    }
     return true
   }
 
-  function crash() {
-    if (!store.currentRound) return
-
-    const { crashPoint } = store.currentRound
-    store.updateMultiplier(crashPoint, crashElapsedMs(crashPoint, store.settings.speedFactor))
-    store.setPhase('CRASHED')
+  /** Every bet is decided: show the result, then settle. */
+  function endRound(outcome: RoundOutcome) {
+    store.updateMultiplier(outcome.multiplier, outcome.elapsedMs)
     stopAnimation()
+    store.setPhase('CRASHED') // reuse CRASHED phase to show result
+    store.saveToLocalStorage() // the credited win survives a closed tab
     scheduleSettle()
   }
 
@@ -243,15 +266,11 @@ export function useFlameoutEngine() {
     }
 
     if (store.phase !== 'RUNNING') return
-    const outcome = resolveNow()
+    const outcome = advance()
     if (!outcome) return
 
-    if (outcome.kind === 'cashout') {
-      payOut(outcome)
-      return
-    }
-    if (outcome.kind === 'crash') {
-      crash()
+    if (outcome.kind !== 'flying') {
+      endRound(outcome)
       return
     }
 
@@ -277,11 +296,10 @@ export function useFlameoutEngine() {
     }
 
     if (store.phase !== 'RUNNING') return
-    const outcome = resolveNow()
+    const outcome = advance()
     if (!outcome || outcome.kind === 'flying') return // still in flight — the game page's job
 
     store.updateMultiplier(outcome.multiplier, outcome.elapsedMs)
-    if (outcome.kind === 'cashout') store.cashOut(outcome.multiplier)
     settle(false)
   }
 

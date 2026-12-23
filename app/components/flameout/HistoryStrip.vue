@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatMultiplier, formatCents } from '~/types/flameout'
 import type { RoundRecord } from '~/types/flameout'
+import { exitLabel, roundWon } from '~/utils/flameout-round'
 
 const store = useFlameoutStore()
 
@@ -19,8 +20,7 @@ function badgeClass(point: number): string {
 }
 
 function outcomeIcon(round: RoundRecord): string {
-  if (!round.cashoutMultiplier) return '✗'
-  return '✓'
+  return roundWon(round) ? '✓' : '✗'
 }
 
 function tooltipText(round: RoundRecord): string {
@@ -37,7 +37,10 @@ function tooltipText(round: RoundRecord): string {
   if (round.bet > 0) {
     lines.push('')
     lines.push(`Your bet: ${formatCents(round.bet)}`)
-    if (round.cashoutMultiplier) {
+    if (round.shortTarget || round.second) {
+      lines.push(round.shortTarget ? `You called a crash ${exitLabel(round)}` : `Exits: ${exitLabel(round)}`)
+      lines.push(`Result: ${round.profit >= 0 ? '+' : ''}${formatCents(round.profit)}`)
+    } else if (round.cashoutMultiplier) {
       lines.push(`Cashed out at ${formatMultiplier(round.cashoutMultiplier)}`)
       lines.push(`Payout: ${formatCents(round.bet)} × ${formatMultiplier(round.cashoutMultiplier)} = ${formatCents(round.payout)}`)
       lines.push(`Result: ${round.profit >= 0 ? '+' : ''}${formatCents(round.profit)}`)
@@ -65,7 +68,7 @@ function tooltipText(round: RoundRecord): string {
         >
           <span
             class="text-[9px]"
-            :class="round.cashoutMultiplier ? 'opacity-80' : 'opacity-40'"
+            :class="roundWon(round) ? 'opacity-80' : 'opacity-40'"
           >{{ outcomeIcon(round) }}</span>
           {{ formatMultiplier(round.crashPoint) }}
         </span>

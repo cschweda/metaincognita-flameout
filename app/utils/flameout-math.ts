@@ -109,6 +109,32 @@ export function calculatePayoutCents(betCents: number, multiplier: number): numb
   return (scaled - (scaled % 100)) / 100
 }
 
+/** The highest Short It target that still pays more than MIN_CASHOUT. */
+export function maxShortTarget(houseEdgePercent: number): number {
+  const rtp = 1 - houseEdgePercent / 100
+  return Math.floor((100 * rtp) / (1 - rtp / MIN_CASHOUT)) / 100
+}
+
+export function normalizeShortTarget(value: unknown, houseEdgePercent: number): number {
+  const target = normalizeCashoutTarget(value) ?? 2
+  return Math.min(target, maxShortTarget(houseEdgePercent))
+}
+
+/**
+ * What a winning "crashes below m" bet pays, as a multiple of the stake.
+ * P(crash < m) = 1 − rtp/m, and paying rtp ÷ P leaves the same house edge as
+ * a bet on the climb. Even money at 2× would return 103% at a 3% edge.
+ */
+export function shortMultiple(target: number, houseEdgePercent: number): number {
+  const rtp = 1 - houseEdgePercent / 100
+  return rtp / (1 - rtp / target)
+}
+
+/** That payout in cents, floored. The nudge absorbs floating-point error. */
+export function shortPayoutCents(betCents: number, target: number, houseEdgePercent: number): number {
+  return Math.floor(betCents * shortMultiple(target, houseEdgePercent) + 1e-6)
+}
+
 /**
  * Break-even win rate for a given cashout target.
  * breakEven = 1 / multiplier

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import { countRounds } from '~/utils/flameout-math'
+import { exitLabel, roundWon } from '~/utils/flameout-round'
 
 useSeoMeta({
   title: 'Round History | Flameout',
@@ -102,9 +103,9 @@ function crashColor(point: number): string {
               </td>
               <td
                 class="px-2 sm:px-4 py-2 text-right font-mono"
-                :class="round.cashoutMultiplier ? 'text-emerald-400' : 'text-neutral-400'"
+                :class="roundWon(round) ? 'text-emerald-400' : 'text-neutral-400'"
               >
-                {{ round.cashoutMultiplier ? formatMultiplier(round.cashoutMultiplier) : '—' }}
+                {{ exitLabel(round) }}
               </td>
               <td
                 class="px-2 sm:px-4 py-2 text-right font-mono"
