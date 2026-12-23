@@ -4,7 +4,7 @@ import { computed, defineComponent, h, onMounted, onUnmounted, ref } from 'vue'
 import AppHubLink from './AppHubLink.vue'
 import DefaultLayout from '~/layouts/default.vue'
 
-const HUB_HREF = 'https://metaincognita.com'
+const HUB_HREF = 'https://metaincognita.com/#casino-table-games'
 const WORDMARK = 'METAINCOGNITA'
 
 // Every route the app has. The hub exit is contractually on all of them —
