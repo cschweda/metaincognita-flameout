@@ -24,6 +24,15 @@ const stats = computed(() => analytics.sessionStats.value)
 function formatPercent(n: number): string {
   return `${(n * 100).toFixed(2)}%`
 }
+
+const modeNote = computed(() => {
+  switch (store.settings.gameMode) {
+    case 'double': return 'Two Bets rounds count both stakes. A round is a win only if the two bets together made money, so a safe bet that cashes while the risky one crashes usually shows as a loss.'
+    case 'short': return 'A winning Short It bet pays slightly less than the true odds of a crash below your target. That is the same house edge you pay for betting on the climb.'
+    case 'predictor': return 'The predictor calls are random numbers made before the crash point exists. The VIP fee is kept apart from the crash game RTP above, but it left your balance all the same.'
+    default: return ''
+  }
+})
 </script>
 
 <template>
@@ -135,7 +144,7 @@ function formatPercent(n: number): string {
                 </span>
               </div>
               <div
-                v-if="store.settings.gameMode !== 'classic' || store.bankroll.sideGameNet !== 0"
+                v-if="store.showProfitSplit"
                 class="flex justify-between border-t border-neutral-800 pt-2"
               >
                 <span class="text-neutral-400">Side-Game Net</span>
@@ -148,7 +157,7 @@ function formatPercent(n: number): string {
               </div>
             </div>
             <p
-              v-if="store.settings.gameMode !== 'classic'"
+              v-if="store.settings.gameMode === 'gauntlet' || store.settings.gameMode === 'jackpot'"
               class="text-[10px] text-neutral-400 leading-relaxed"
             >
               The variant side game is tracked separately, so it never contaminates the
@@ -158,6 +167,12 @@ function formatPercent(n: number): string {
               ones. Each crate costs 3% of what it puts at risk on average, so the more
               you open, the more you are expected to lose. That is how a real casino
               "skill" bonus works — the control is a feeling, not a fact.
+            </p>
+            <p
+              v-else-if="modeNote"
+              class="text-xs text-neutral-400 leading-relaxed"
+            >
+              {{ modeNote }}
             </p>
           </div>
 

@@ -1,4 +1,6 @@
-import { currentMultiplier, timeToMultiplier, toHundredths } from './flameout-math'
+import { currentMultiplier, timeToMultiplier, toHundredths, calculatePayoutCents, shortPayoutCents } from './flameout-math'
+import { formatMultiplier } from '~/types/flameout'
+import type { CurrentRound, RoundRecord } from '~/types/flameout'
 
 /**
  * The one place a round's state is decided.
@@ -56,4 +58,60 @@ export function resolveRound(snapshot: RoundSnapshot): RoundOutcome {
   }
 
   return { kind: 'flying', multiplier: live, elapsedMs }
+}
+
+/**
+ * A Short It round: the bet wins if the round crashes below the target, and
+ * is lost the moment the multiplier shows it. `cashout` here means the round
+ * ended without a crash, at the target.
+ */
+export function resolveShort(snapshot: { crashPoint: number, elapsedMs: number, speedFactor: number, target: number }): RoundOutcome {
+  const { crashPoint, elapsedMs, speedFactor, target } = snapshot
+  return resolveRound({ crashPoint, elapsedMs, speedFactor, autoCashoutTarget: target, betLive: true })
+}
+
+// ── Money and labels, for every kind of round ───────────────────────────────
+
+/** Everything staked on a round, both bets included. */
+export function stakedCents(round: CurrentRound): number {
+  return round.betAmount + (round.second?.betAmount ?? 0)
+}
+
+/** Everything a round has paid so far. */
+export function paidCents(round: CurrentRound, houseEdgePercent: number): number {
+  if (round.shortTarget) {
+    return round.cashedOut ? shortPayoutCents(round.betAmount, round.shortTarget, houseEdgePercent) : 0
+  }
+  const one = (bet: { betAmount: number, cashedOut: boolean, cashoutMultiplier: number | null }) =>
+    bet.cashedOut ? calculatePayoutCents(bet.betAmount, bet.cashoutMultiplier ?? 0) : 0
+  return one(round) + (round.second ? one(round.second) : 0)
+}
+
+/**
+ * Whether a settled round counts as a win. One bet: it was cashed out. Two
+ * bets or a short: the round made money.
+ */
+export function roundWon(round: RoundRecord): boolean {
+  return round.second || round.shortTarget ? round.profit > 0 : round.cashoutMultiplier !== null
+}
+
+/** How the player got out, for tables: `1.50×`, `1.50× / —`, `below 2.00×`. */
+export function exitLabel(round: RoundRecord): string {
+  const one = (m: number | null) => m ? formatMultiplier(m) : '—'
+  if (round.shortTarget) return `below ${formatMultiplier(round.shortTarget)}`
+  return round.second ? `${one(round.cashoutMultiplier)} / ${one(round.second.cashoutMultiplier)}` : one(round.cashoutMultiplier)
+}
+
+/** One line saying how a decided round ended. `exploded` as in the store. */
+export function roundHeadline(round: CurrentRound, exploded: boolean): string {
+  const crash = formatMultiplier(round.crashPoint)
+  if (round.shortTarget) {
+    const target = formatMultiplier(round.shortTarget)
+    return exploded ? `Crashed at ${crash}, below your ${target}` : `Reached ${target} without crashing`
+  }
+  if (exploded) return `Crashed at ${crash}`
+  if (round.second) {
+    return `Cashed out at ${formatMultiplier(round.cashoutMultiplier ?? 0)} and ${formatMultiplier(round.second.cashoutMultiplier ?? 0)}`
+  }
+  return `Cashed out at ${formatMultiplier(round.cashoutMultiplier ?? 0)}`
 }

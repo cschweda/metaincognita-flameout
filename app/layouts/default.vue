@@ -8,6 +8,7 @@ const engine = useFlameoutEngine()
 
 const isSetup = computed(() => route.path === '/')
 const isGame = computed(() => route.path === '/game')
+const isLadder = computed(() => route.path === '/ladder')
 const isSubPage = computed(() => ['/history', '/analysis', '/learn'].includes(route.path))
 
 const showLeaveConfirm = ref(false)
@@ -15,6 +16,8 @@ const showLeaveConfirm = ref(false)
 function handleBack() {
   if (isGame.value) {
     showLeaveConfirm.value = true
+  } else if (isLadder.value) {
+    router.push('/') // the Ladder saves after every ball
   } else if (isSubPage.value) {
     // Vue Router records the previous in-app page here. Someone who arrived on
     // this page directly has none, and going back would leave the site.
@@ -99,7 +102,7 @@ function saveSession() {
         </span>
       </div>
       <div
-        v-if="store.isPlaying && !isSetup"
+        v-if="store.isPlaying && !isSetup && !isLadder"
         class="flex items-center gap-1"
       >
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
@@ -123,9 +126,9 @@ function saveSession() {
     >
       <div class="flex items-center gap-3 sm:gap-4">
         <NuxtLink
-          :to="store.isPlaying ? '/game' : '/'"
+          :to="isLadder ? '/ladder' : store.isPlaying ? '/game' : '/'"
           class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="isGame || isSetup ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
+          :class="isGame || isSetup || isLadder ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
           @click="saveSession"
         >
           <UIcon

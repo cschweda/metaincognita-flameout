@@ -44,19 +44,27 @@ The format was born in the cryptocurrency casino community in 2014 and has since
 - Adjustable game speed (0.5× to 5×)
 - Simulated bankroll with session persistence (localStorage)
 - Color-coded crash point history strip with hover tooltips showing round details and payout math
-- "How to Play" modal on first visit
+- "How to Play" modal on first visit, with its own version for each game that changes the bet
 - New Game button to reset session
 
-### Game Variants
-Three selectable game modes on the setup screen:
+### Games
+Seven games on the setup screen. Pick one and the screen plays a short demo of it:
 
-![The setup screen: Classic, Gauntlet and Jackpot modes on the left, with house edge, starting bankroll and game speed settings on the right](docs/screenshots/setup.png)
+![The setup screen: seven pixel-art game tiles above a demo of the selected game, with house edge, starting bankroll, game speed and a large Start button beside it](docs/screenshots/setup.png)
 
 - **Classic** — The original crash game. Watch the multiplier rise and cash out before the crash. Pure math, pure tension.
+- **Two Bets** — Put two bets on the same flight, each with its own stake and auto-cashout, and cash them out separately. It starts at $10 on 1.5× and $10 on 5×, the "safe bet covers the risky one" plan. Both bets carry the same edge, so two cost twice as much as one. With those settings at a 3% edge, 45% of rounds end with the safe bet paid and $5 lost overall, and the round counts as a loss.
+- **Short It** — Bet that the round crashes *below* a target. There is nothing to cash out: the bet wins on the crash and is lost the moment the multiplier reaches the target. The payout is `RTP ÷ P(crash below m)`, or 1.88× at a 2× target and a 3% edge, so the house edge is the same as for a bet on the climb (verified by unit test). Paying even money there would hand the player a 3% advantage.
+- **Ladder** — Its own game at `/ladder`, with its own saved session. Draw balls from a bag of 20 green and 8 red without putting any back: each green climbs one of 12 rungs, a red ends the run. In a crash game every cash-out has the same expected return, so no choice matters. Here the paytable is uneven on purpose and the choice does matter. At a 3% edge, always stopping on rung 4 returns 96.8%, on rung 1 87.1% and on rung 12 80.5%. After each run the page says what your choices gave up against the best plan, separately from luck.
+- **Predictor** — The classic game with a "signal service" that calls every flight in advance and sells a VIP tier for $25 of play money. It is a fake and says so on screen: the calls are random numbers picked before the crash point exists, and VIP runs the same code with a bigger confidence figure. A scoreboard sets the claimed accuracy beside what came true and what chance alone predicts.
 - **Gauntlet** — Steer the jet vertically (arrow keys / W/S, or touch and drag) into **mystery crates**, or around them. Every crate looks the same; what it holds — a coin, star or diamond, a mine or asteroid, or nothing — is rolled by the random number generator at the moment of contact. That is how a real casino "skill" bonus works: steering decides *how many* side bets you take, never *which*, and flying past a crate is declining the bet. Outcomes scale with your bet, and each crate carries a **3% house edge** on what it puts at risk, so the more you open, the more you are expected to lose. "At risk" means the worst hazard a crate can hold ($13 at a $10 bet), so a crate costs about 39¢ at a $10 bet (verified by unit test). That is the gentlest way to state it: the same 39¢ is 3.9% of the crash bet, and because most crates lose far less than the worst case, the house keeps about 12¢ of every dollar that crates take from players. A crate can only be opened while your balance covers the worst thing in it. The result is tracked separately and never counted in the crash game's RTP.
 - **Jackpot** — Grab golden slot triggers to stake a 3-reel spin: the trigger's stake is deducted from your bankroll at once, the payout lands when the reels stop, and the reels pay 10× the stake for triple 7s, 5× for other triples, 2× for doubles (EV exactly equals the stake — variance only). Round time **freezes** while the reels roll, so a spin can never carry the round past its predetermined crash point. Stakes grow as the round progresses.
 
-All variants share the same underlying crash point math and house edge. Side-game results are tracked separately from crash wagering (shown as "Side-Game Net" in the stats), so the empirical RTP you observe always reflects the crash game alone. The variant mechanics add engagement and distraction — exactly the psychology real casino crash game variants exploit. The two side games are priced differently on purpose: Gauntlet crates carry their own edge, the way a real casino prices a bonus feature, while Jackpot spins are balanced to zero and add variance only.
+Every game except the Ladder shares the same underlying crash point math and house edge. Side-game results, and the Predictor's VIP fee, are tracked separately from crash wagering (shown as "Side-Game Net" in the stats), so the empirical RTP you observe always reflects the crash game alone. The Gauntlet and Jackpot mechanics add engagement and distraction — exactly the psychology real casino crash game variants exploit. The two side games are priced differently on purpose: Gauntlet crates carry their own edge, the way a real casino prices a bonus feature, while Jackpot spins are balanced to zero and add variance only.
+
+![The Ladder part-way through a run: twelve rungs with their payouts, Cash out and Climb buttons, the balls left in the bag and the running cost of the player's choices](docs/screenshots/ladder.png)
+
+*The Ladder. The bag shows everything needed to work out the odds.*
 
 ![Gauntlet mode: the jet flying toward two mystery crates marked with question marks](docs/screenshots/gauntlet.png)
 
@@ -79,11 +87,12 @@ All variants share the same underlying crash point math and house edge. Side-gam
 *The Strategy Lab after 1,000 sessions of each betting system. Fibonacci finishes ahead in 73% of them and still loses money on average.*
 
 ### UI
-- Dark mode interface (Bloomberg terminal aesthetic)
+- Arcade-style setup screen in pixel art drawn as SVG, so nothing extra is downloaded. Each game has its own color and a demo that plays once and stops
+- Dark game and analysis screens (Bloomberg terminal aesthetic)
 - Animated canvas background: parallax starfield, nebula wisps, dynamic gradient sky that shifts with multiplier, horizon glow, vignette, screen shake on crash
 - Branded SPA loading screen with animated progress bar (matches Metaincognita suite aesthetic)
-- Setup screen with game mode selector → Game screen with right-hand stats sidebar
-- Bottom navigation: History, Analysis, and Learn pages with GitHub link
+- Setup screen with game selector → Game screen with right-hand stats sidebar
+- Bottom navigation: Play, History, Analysis, and Learn pages with GitHub link
 - Keyboard controls (Space to bet/cashout, arrow keys to steer in variant modes — inputs are never hijacked while typing in a field)
 - Accessible modals with screen reader support, live round-result announcements, and `prefers-reduced-motion` support (static starfield, no shake/pulse)
 - Demo mode via URL parameter (`?demo=1&mode=classic`)
@@ -187,14 +196,18 @@ app/
     useFlameoutStrategy.ts     — Betting systems, batch simulation
   stores/
     flameout.ts                — Pinia store (single source of truth, versioned persistence)
+    ladder.ts                  — The Ladder's own store and saved session
   types/
     flameout.ts                — All shared interfaces and enums
   utils/
     flameout-math.ts           — Pure math: crash point gen, probability, EV
     flameout-rng.ts            — Seeded PRNG (mulberry32)
     flameout-round.ts          — The one place a round's outcome is decided (cashout, crash, still flying)
+    flameout-ladder.ts         — The Ladder's odds, paytable and best plan
+    flameout-predictor.ts      — The fake signal service and its scoreboard
     flameout-variants.ts       — Pure variant logic: item economy, slot reels (EV-tested)
     flameout-stat-details.ts   — What each figure in the stats panel means, and the rounds behind it
+    pixel-art.ts               — Sprites, wordmark and each game's color
     canvas-draw.ts             — Pure rendering: background, sprites, slot overlay
     crash-inspirations.ts      — The real games named on the Learn and setup pages
     analytics.ts               — Plausible event helper
@@ -203,7 +216,10 @@ app/
     AppHubLink.vue             — The link back to the Metaincognita hub
   components/flameout/
     Canvas.vue                 — Render loop, collision, variant orchestration
-    Controls.vue               — Bet input, cashout button, auto-cashout
+    Controls.vue               — Bets, cash-out buttons, auto-cashout, crash target
+    Predictor.vue              — The signal panel and its scoreboard
+    GameScene.vue              — The demo on the setup screen
+    PixelSprite.vue            — One pixel-art sprite
     HistoryStrip.vue           — Color-coded crash point badges
     HowToPlay.vue              — First-visit tutorial modal
     Stats.vue                  — Session/Probability sidebar
@@ -215,6 +231,7 @@ app/
   pages/
     index.vue                  — Setup screen
     game.vue                   — Main game
+    ladder.vue                 — The Ladder
     history.vue                — Round history table
     analysis.vue               — Session analysis dashboard + Strategy Lab
     learn.vue                  — The mathematics, provably fair, and history

@@ -1,6 +1,7 @@
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import type { BankrollState, GameSettings, RoundRecord } from '~/types/flameout'
 import { timeToMultiplier } from './flameout-math'
+import { roundWon as isWin, exitLabel } from './flameout-round'
 
 /**
  * What the Session panel shows when a stat row is clicked: what the figure
@@ -58,11 +59,6 @@ export interface StatContext {
   settings: GameSettings
   /** The store's maxDrawdown getter (banked worst drop, or the live one if deeper). */
   maxDrawdown: number
-}
-
-/** A recorded round counts as a win when the bet was cashed out. */
-function isWin(round: RoundRecord): boolean {
-  return round.cashoutMultiplier !== null
 }
 
 function isForcedInstant(round: RoundRecord): boolean {
@@ -170,8 +166,8 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
         body: ['Rounds you had a bet on. Rounds you sat out are not counted and are not recorded anywhere.'],
         facts: [
           { label: 'Played', value: String(bankroll.roundsPlayed) },
-          { label: 'Won (cashed out)', value: String(bankroll.roundsWon) },
-          { label: 'Lost (crashed first)', value: String(bankroll.roundsLost) }
+          { label: 'Won', value: String(bankroll.roundsWon) },
+          { label: 'Lost', value: String(bankroll.roundsLost) }
         ],
         roundsLabel: history.length > 1 ? 'Every round, newest first' : 'Every round',
         rounds: [...history].reverse(),
@@ -186,7 +182,7 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
       return {
         title: 'Win Rate',
         body: [
-          'The share of your rounds that ended in a cashout.',
+          'The share of your rounds you won. With two bets on a round, it counts as won when the two together made money.',
           'A high win rate is not the same as being ahead. Cashing out early wins often but pays little; holding for big multipliers wins rarely but pays a lot. The expected result is the same either way.'
         ],
         facts: [
@@ -287,14 +283,14 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
         body: [
           win
             ? 'The most profit you have made on a single round: the payout minus the bet.'
-            : 'The most you have lost on a single round. A lost round always costs the whole bet, so this is your largest losing bet.'
+            : 'The most you have lost on a single round. With one bet, a lost round always costs all of it.'
         ],
         facts: round
           ? [
               { label: win ? 'Profit' : 'Loss', value: formatCents(Math.abs(round.profit)) },
               { label: 'Bet', value: formatCents(round.bet) },
               win
-                ? { label: 'Cashed out at', value: formatMultiplier(round.cashoutMultiplier ?? 0) }
+                ? { label: round.shortTarget ? 'Called a crash' : 'Cashed out at', value: exitLabel(round) }
                 : { label: 'Crashed at', value: formatMultiplier(round.crashPoint) }
             ]
           : [{ label: win ? 'Biggest win' : 'Biggest loss', value: 'None yet' }],
@@ -367,7 +363,7 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
       return {
         title: 'Side Game',
         body: [
-          'What the Gauntlet crates or Jackpot spins have won or lost you, separate from the crash game itself.',
+          'What the Gauntlet crates, Jackpot spins or Predictor VIP fee have won or cost you, separate from the crash game itself.',
           'It is kept out of RTP and the other crash statistics so that a lucky side game cannot hide what the house edge is doing to your bets.'
         ],
         facts: [

@@ -2,7 +2,8 @@
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import type { GameMode } from '~/types/flameout'
 import { isDialogOpen, isEditableTarget, isKeyboardFocusedControl } from '~/utils/keyboard'
-import { calculatePayoutCents, countRounds } from '~/utils/flameout-math'
+import { countRounds } from '~/utils/flameout-math'
+import { roundHeadline } from '~/utils/flameout-round'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,7 +23,7 @@ function handleKeydown(e: KeyboardEvent) {
     // engine (placeBetAndStart also refuses, this just keeps them in sync)
     if (store.phase === 'WAITING' && store.canPlaceBet) {
       engine.placeBetAndStart(store.pendingBet)
-    } else if (store.canCashOut) {
+    } else if (store.canCashOut || store.canCashOutSecond) {
       engine.cashOut()
     }
   }
@@ -122,17 +123,13 @@ function confirmNewGame() {
 
 const signedCents = (cents: number) => `${cents >= 0 ? '+' : ''}${formatCents(cents)}`
 
-const didCashOut = computed(() => store.currentRound?.cashedOut === true)
+const won = computed(() => store.roundResult?.won === true)
 
-const cashoutProfit = computed(() => {
-  const round = store.currentRound
-  if (!round?.cashoutMultiplier) return 0
-  return calculatePayoutCents(round.betAmount, round.cashoutMultiplier) - round.betAmount
-})
+const resultText = computed(() => store.roundResult ? signedCents(store.roundResult.profit) : '')
 
-// Only once the bet is settled: during the round this would give it away
+// Only once every bet is settled: during the round this would give it away
 const crashReveal = computed(() =>
-  store.phase === 'CRASHED' && didCashOut.value
+  store.phase === 'CRASHED' && !store.exploded
     ? `Would have crashed at ${formatMultiplier(store.currentRound?.crashPoint || 1)}`
     : '')
 
@@ -141,8 +138,7 @@ const phaseLabel = computed(() => {
     case 'WAITING': return 'Place Your Bet'
     case 'RUNNING': return 'LIVE'
     case 'CRASHED':
-      if (didCashOut.value) return `Cashed out at ${formatMultiplier(store.currentRound?.cashoutMultiplier || 0)}`
-      return `Crashed at ${formatMultiplier(store.currentRound?.crashPoint || 0)}`
+      return store.currentRound ? roundHeadline(store.currentRound, store.exploded) : ''
     case 'SETTLING': return 'Settling...'
     case 'BUSTED': return 'Busted!'
     default: return ''
@@ -154,7 +150,7 @@ const phaseBadgeClass = computed(() => {
     case 'WAITING': return 'bg-blue-600/80 text-blue-100'
     case 'RUNNING': return 'bg-emerald-700 text-white'
     case 'CRASHED':
-      if (didCashOut.value) return 'bg-emerald-600/80 text-emerald-100'
+      if (won.value) return 'bg-emerald-600/80 text-emerald-100'
       return 'bg-red-600/80 text-red-100'
     case 'BUSTED': return 'bg-red-700/80 text-red-100'
     default: return 'bg-neutral-700 text-neutral-300'
@@ -163,7 +159,7 @@ const phaseBadgeClass = computed(() => {
 
 const multiplierColor = computed(() => {
   const m = store.currentRound?.currentMultiplier || 1
-  if (store.phase === 'CRASHED' && didCashOut.value) return 'text-emerald-400'
+  if (store.phase === 'CRASHED' && won.value) return 'text-emerald-400'
   if (store.phase === 'CRASHED') return 'text-red-500'
   if (m >= 10) return 'text-red-400'
   if (m >= 5) return 'text-orange-400'
@@ -174,7 +170,8 @@ const multiplierColor = computed(() => {
 
 // Round results announced to screen readers (the canvas itself is silent)
 const liveAnnouncement = computed(() => {
-  if (crashReveal.value) return `${phaseLabel.value}. ${crashReveal.value}`
+  if (crashReveal.value) return `${phaseLabel.value}. ${resultText.value}. ${crashReveal.value}`
+  if (store.phase === 'CRASHED' && resultText.value) return `${phaseLabel.value}. ${resultText.value}`
   if (store.phase === 'CRASHED' || store.phase === 'BUSTED') return phaseLabel.value
   if (store.phase === 'WAITING') return 'Place your bet'
   return ''
@@ -194,7 +191,9 @@ const liveAnnouncement = computed(() => {
     <!-- Game header -->
     <header class="flex items-center justify-between px-4 py-2 bg-neutral-900/80 border-b border-neutral-800 shrink-0">
       <div class="flex items-center gap-3">
-        <span class="text-amber-400 font-bold text-sm">Flameout</span>
+        <h1 class="text-amber-400 font-bold text-sm">
+          Flameout
+        </h1>
         <span class="text-neutral-300 font-mono text-sm">{{ formatCents(store.bankroll.balance) }}</span>
         <span
           class="text-xs font-mono"
@@ -253,6 +252,8 @@ const liveAnnouncement = computed(() => {
           </span>
         </div>
 
+        <FlameoutPredictor v-if="store.settings.gameMode === 'predictor'" />
+
         <!-- Canvas area -->
         <div class="flex-1 flex items-center justify-center px-4 relative min-h-0">
           <FlameoutCanvas />
@@ -274,28 +275,27 @@ const liveAnnouncement = computed(() => {
             </div>
           </div>
           <div
-            v-else-if="store.phase === 'CRASHED' && didCashOut"
-            class="text-center"
-          >
-            <div class="text-5xl font-bold font-mono tabular-nums text-emerald-400">
-              {{ formatMultiplier(store.currentRound?.cashoutMultiplier || 1) }}
-            </div>
-            <div class="text-emerald-400/80 text-lg font-mono mt-1">
-              +{{ formatCents(cashoutProfit) }}
-            </div>
-            <div class="text-neutral-300 text-sm">
-              {{ crashReveal }}
-            </div>
-          </div>
-          <div
             v-else-if="store.phase === 'CRASHED'"
             class="text-center"
           >
-            <div class="text-5xl font-bold font-mono tabular-nums text-red-500">
-              {{ formatMultiplier(store.currentRound?.crashPoint || 1) }}
+            <div
+              class="text-5xl font-bold font-mono tabular-nums"
+              :class="won ? 'text-emerald-400' : 'text-red-500'"
+            >
+              {{ formatMultiplier((store.exploded ? store.currentRound?.crashPoint : store.currentRound?.currentMultiplier) || 1) }}
             </div>
-            <div class="text-red-400/80 text-lg font-mono mt-1">
-              -{{ formatCents(store.currentRound?.betAmount || 0) }}
+            <div
+              v-if="resultText"
+              class="text-lg font-mono mt-1"
+              :class="won ? 'text-emerald-400' : 'text-red-400'"
+            >
+              {{ resultText }}
+            </div>
+            <div
+              v-if="crashReveal"
+              class="text-neutral-300 text-sm"
+            >
+              {{ crashReveal }}
             </div>
           </div>
           <div

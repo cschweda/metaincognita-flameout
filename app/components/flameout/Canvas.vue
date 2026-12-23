@@ -357,7 +357,7 @@ function draw() {
   drawBackground(ctx, w, h, {
     multiplier,
     phase: store.phase,
-    cashedOut: round?.cashedOut ?? false,
+    cashedOut: store.phase === 'CRASHED' && !store.exploded,
     globalTime,
     drift: store.phase === 'RUNNING',
     reducedMotion
@@ -390,9 +390,10 @@ function draw() {
     }
   }
 
-  // ── Auto-cashout line ──────────────────────────────────────────────────
-  if (store.settings.autoCashoutTarget && store.settings.autoCashoutTarget <= maxM * 1.2) {
-    const acY = yForMultiplier(store.settings.autoCashoutTarget, h, maxM)
+  // ── Target lines ───────────────────────────────────────────────────────
+  for (const target of store.targetLines) {
+    if (target > maxM * 1.2) continue
+    const acY = yForMultiplier(target, h, maxM)
     ctx.strokeStyle = 'rgba(251,191,36,0.3)'
     ctx.lineWidth = 1
     ctx.setLineDash([4, 4])
@@ -621,7 +622,7 @@ function draw() {
   if (store.phase === 'CRASHED' && curvePoints.length > 1) {
     const points = curvePoints
     const maxTime = points[points.length - 1]!.x || 1
-    const cashedOut = round.cashedOut
+    const cashedOut = !store.exploded
     const fadedColor = cashedOut ? 'rgba(52,211,153,0.4)' : 'rgba(239,68,68,0.4)'
 
     if (isVariantMode.value) {
@@ -771,7 +772,7 @@ watch(() => store.phase, (phase) => {
     curvePoints = []
     particles = []
   } else if (phase === 'CRASHED') {
-    if (curvePoints.length > 1 && !store.currentRound?.cashedOut) {
+    if (curvePoints.length > 1 && store.exploded) {
       const points = curvePoints
       const last = points[points.length - 1]!
       const maxTime = last.x || 1
