@@ -4,6 +4,8 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
 ### Added
 
 - **Two Bets:** two stakes on one flight, each with its own auto-cashout and cash-out button. A round counts as won only if the two together made money
