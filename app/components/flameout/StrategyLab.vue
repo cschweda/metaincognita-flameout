@@ -194,13 +194,13 @@ function formatRound(n: number | null): string {
     class="rounded-xl bg-neutral-900/60 border border-neutral-800 p-5 space-y-5 scroll-mt-16"
   >
     <div>
-      <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider flex items-center gap-2">
+      <h2 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider flex items-center gap-2">
         <UIcon
           name="i-lucide-flask-conical"
           class="w-4 h-4 text-amber-400"
         />
         Strategy Lab
-      </h3>
+      </h2>
       <p class="text-neutral-400 text-xs mt-1">
         Play 1,000 sessions of each betting system and see how often it goes bust or finishes
         ahead. In each session every system faces the identical crash sequence — the only
@@ -217,6 +217,7 @@ function formatRound(n: number | null): string {
           :class="compareAll
             ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
             : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300'"
+          :aria-pressed="compareAll"
           @click="compareAll = !compareAll"
         >
           Compare all five systems
@@ -235,6 +236,7 @@ function formatRound(n: number | null): string {
               ? 'border-amber-500 bg-amber-500/10 text-amber-400'
               : 'border-neutral-700 bg-neutral-800/50 text-neutral-400 hover:border-neutral-600'"
             :title="option.description"
+            :aria-pressed="strategyType === option.value"
             @click="strategyType = option.value"
           >
             {{ option.label }}
@@ -296,6 +298,7 @@ function formatRound(n: number | null): string {
               :class="rounds === preset
                 ? 'border-amber-500 bg-amber-500/10 text-amber-400'
                 : 'border-neutral-700 bg-neutral-800/50 text-neutral-400 hover:border-neutral-600'"
+              :aria-pressed="rounds === preset"
               @click="rounds = preset"
             >
               {{ preset >= 1000 ? `${preset / 1000}K` : preset }}
@@ -313,6 +316,7 @@ function formatRound(n: number | null): string {
               :class="houseEdge === preset
                 ? 'border-amber-500 bg-amber-500/10 text-amber-400'
                 : 'border-neutral-700 bg-neutral-800/50 text-neutral-400 hover:border-neutral-600'"
+              :aria-pressed="houseEdge === preset"
               @click="houseEdge = preset"
             >
               {{ preset }}%
@@ -362,9 +366,9 @@ function formatRound(n: number | null): string {
       <!-- Odds over many sessions -->
       <div class="space-y-2">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-          <h4 class="text-sm font-semibold text-neutral-200">
+          <h3 class="text-sm font-semibold text-neutral-200">
             The odds over {{ sample.sessions.toLocaleString() }} {{ sample.sessions === 1 ? 'session' : 'sessions' }}
-          </h4>
+          </h3>
           <span
             class="text-xs text-neutral-400 font-mono"
             role="status"
@@ -389,9 +393,9 @@ function formatRound(n: number | null): string {
 
       <!-- Balance curves -->
       <div class="space-y-2">
-        <h4 class="text-sm font-semibold text-neutral-200">
+        <h3 class="text-sm font-semibold text-neutral-200">
           One of those sessions, round by round
-        </h4>
+        </h3>
         <svg
           :viewBox="`0 0 ${CHART_W} ${CHART_H}`"
           class="w-full rounded-lg bg-neutral-950/80 border border-neutral-800"

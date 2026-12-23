@@ -2,7 +2,7 @@
 import { formatCents, formatMultiplier } from '~/types/flameout'
 import type { GameMode } from '~/types/flameout'
 import { isDialogOpen, isEditableTarget, isKeyboardFocusedControl } from '~/utils/keyboard'
-import { calculatePayoutCents } from '~/utils/flameout-math'
+import { calculatePayoutCents, countRounds } from '~/utils/flameout-math'
 
 const route = useRoute()
 const router = useRouter()
@@ -357,7 +357,7 @@ const liveAnnouncement = computed(() => {
     <UModal
       v-model:open="showNewGameConfirm"
       title="Start New Game?"
-      :description="`This will clear your current session (${store.bankroll.roundsPlayed} rounds, ${formatCents(store.profitLoss)} P&L) and return to the setup screen.`"
+      :description="`This will clear your current session (${countRounds(store.bankroll.roundsPlayed)}, ${formatCents(store.profitLoss)} P&L) and return to the setup screen.`"
     >
       <template #body>
         <div class="flex justify-end gap-2">

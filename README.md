@@ -23,7 +23,7 @@ A crash game is a multiplier-based gambling format where:
 3. The player must press a cash-out button before the crash to win
 4. If the crash occurs first, the entire bet is lost
 
-Rounds last between 5 and 60 seconds. Most implementations run 80–120 rounds per hour.
+Rounds are short: at Flameout's normal speed and a 3% edge, half of them are over within 4.4 seconds.
 
 The format was born in the cryptocurrency casino community in 2014 and has since become one of the largest single-game verticals in online gambling, with the dominant title (Aviator by Spribe) processing an estimated €160 billion in wagers in 2025 alone.
 
@@ -64,10 +64,10 @@ All variants share the same underlying crash point math and house edge. Side-gam
 
 ### Analytics & Education
 - **Probability Explorer**: Enter any multiplier target and see the exact probability, implied odds, break-even rate, and EV
-- **Session Statistics**: Running totals of rounds played, win/loss, total wagered, empirical RTP, streaks, peak balance, max drawdown
+- **Session Statistics**: Running totals of rounds played, win/loss, total wagered, empirical RTP, streaks, peak balance, max drawdown. Click any figure for what it means and the rounds behind it
 - **Crash Point Distribution**: Observed vs. theoretical distribution histogram — converges over many rounds (law of large numbers)
 - **Streak Analysis**: Current and historical streak tracking
-- **Strategy Lab** (on the Analysis page): Configure Flat, Martingale, D'Alembert, Fibonacci, or Paroli systems and play 1,000 sessions of up to 100K rounds each. It shows how often each system goes bust, how often it finishes ahead and what it loses on average, then charts one of those sessions round by round. Every system faces the identical seeded crash sequences
+- **Strategy Lab** (on the Analysis page): Configure Flat, Martingale, D'Alembert, Fibonacci, or Paroli systems and play 1,000 sessions of up to 100K rounds each. It shows how often each system goes bust, how often it finishes ahead and what it loses on average, then charts one of those sessions round by round. Every system faces the identical seeded crash sequences. Bets in the Lab are limited only by the bankroll: the live game's $1,000 maximum bet does not apply, which flatters systems that double after a loss when the bankroll is large
 - **Learn page** (`/learn`): The full mathematics — distribution, EV-invariance proof, variance profiles, gambler's fallacy, provably fair cryptography, and the history of the genre
 
 ![The Session Analysis page: rounds, win rate, empirical RTP and net profit, with financial totals, streaks and the crash point distribution](docs/screenshots/analysis.png)
@@ -192,14 +192,23 @@ app/
   utils/
     flameout-math.ts           — Pure math: crash point gen, probability, EV
     flameout-rng.ts            — Seeded PRNG (mulberry32)
+    flameout-round.ts          — The one place a round's outcome is decided (cashout, crash, still flying)
     flameout-variants.ts       — Pure variant logic: item economy, slot reels (EV-tested)
+    flameout-stat-details.ts   — What each figure in the stats panel means, and the rounds behind it
     canvas-draw.ts             — Pure rendering: background, sprites, slot overlay
+    crash-inspirations.ts      — The real games named on the Learn and setup pages
+    analytics.ts               — Plausible event helper
+    keyboard.ts                — When game shortcuts must stay out of the way
+  components/
+    AppHubLink.vue             — The link back to the Metaincognita hub
   components/flameout/
     Canvas.vue                 — Render loop, collision, variant orchestration
     Controls.vue               — Bet input, cashout button, auto-cashout
     HistoryStrip.vue           — Color-coded crash point badges
     HowToPlay.vue              — First-visit tutorial modal
     Stats.vue                  — Session/Probability sidebar
+    StatDetail.vue             — The dialog behind each figure in the sidebar
+    WinRateSparkline.vue       — Running win rate, shown in the Rounds dialog
     StrategyLab.vue            — Batch simulation UI with compare-all chart
     StrategyOdds.vue           — Bust / ahead odds over many sessions
   spa-loading-template.html    — Branded dark loading screen
@@ -213,7 +222,7 @@ app/
     default.vue                — App shell (top bar, bottom bar)
 ```
 
-The headless engine pattern separates game logic from rendering. All math lives in pure functions (`flameout-math.ts`, `flameout-variants.ts`), all state in the Pinia store, and all UI in Vue components. Round timing derives from wall-clock timestamps rather than the animation loop, so rounds resolve correctly even if the page unmounts mid-flight — navigating away can never freeze a round into a risk-free cashout. The engine can run in real-time (animated) or instant mode (batch simulation) with no code changes.
+The headless engine pattern separates game logic from rendering. All math lives in pure functions (`flameout-math.ts`, `flameout-variants.ts`), all state in the Pinia store, and all UI in Vue components. Round timing derives from wall-clock timestamps rather than the animation loop, so rounds resolve correctly even if the page unmounts mid-flight — navigating away can never freeze a round into a risk-free cashout. The Strategy Lab does not run the engine: it calls the same crash point and payout functions directly, with a seeded generator.
 
 ---
 
@@ -322,7 +331,7 @@ Flameout's Strategy Lab allows you to simulate Martingale, D'Alembert, Fibonacci
 | Crash (95% RTP) | 5.0% |
 | Slots (average) | 2–10% |
 
-Crash games with 99% RTP are among the lowest house edges in casino gaming. However, the high round velocity (100+ rounds per hour) means the hourly cost can still be significant. At 97% RTP and $10 per bet, 100 rounds per hour costs **$30/hour** in expected losses.
+Crash games with 99% RTP are among the lowest house edges in casino gaming. However, rounds come so fast that the hourly cost can still be significant. At 97% RTP and $10 per bet, every 100 rounds cost **$30** in expected losses, and Flameout on auto-bet with a 2× target plays about 690 rounds an hour: about **$206/hour**.
 
 ---
 
@@ -362,9 +371,9 @@ Game          1:  seed₉,₉₉₉,₉₉₉ = SHA-256(seed₉,₉₉₉,₉₉
 
 The chain is generated in reverse: the casino picks a random starting seed, hashes it to get the next game's seed, hashes that to get the one after, and so on for millions of rounds. The games are then **played in reverse order** — Game 1 uses the last seed in the chain, Game 2 uses the second-to-last, and so on.
 
-This reverse ordering is critical. Before Game 1 is played, the casino publishes `seed₉,₉₉₉,₉₉₉` (the hash of Game 1's seed). After Game 1 is played, the casino reveals Game 1's actual seed. The player can verify that `SHA-256(revealed_seed) == published_hash`. This proves the seed was determined before the game started.
+This reverse ordering is critical. Before Game 1 is played, the casino publishes `SHA-256(seed₉,₉₉₉,₉₉₉)`: the hash of Game 1's seed, not the seed itself, which would give the outcome away. After Game 1 is played, the casino reveals Game 1's actual seed. The player can verify that `SHA-256(revealed_seed) == published_hash`. This proves the seed was determined before the game started.
 
-But here's the key insight: because each seed is the hash of the *previous* game's seed in the chain, revealing Game 1's seed also **commits** to Game 2's outcome. The player knows that Game 2's seed must hash to Game 1's seed. The casino cannot change it.
+But here's the key insight: because Game 1's seed is itself the hash of Game 2's seed, revealing it also **commits** the casino to Game 2's outcome. The player knows that Game 2's seed must hash to Game 1's seed. The casino cannot change it.
 
 This cascading commitment means the entire sequence of 10 million games was locked in before the first game was played. The casino cannot manipulate any individual outcome without breaking the chain.
 
@@ -390,19 +399,31 @@ hash = HMAC-SHA256(server_seed, client_seed)
 // Take the first 52 bits (13 hex characters) as an integer
 H = parseInt(hash.substring(0, 13), 16)
 
-// Enforce instant crash (house edge)
-// If H is divisible by the house edge modulus, crash at 1.00×
-// For 1% house edge: modulus = 101 → ~0.99% of outcomes
-// For 3% house edge: modulus = 34 → ~2.94% of outcomes
+// Force an instant crash on 1 hash in 101 (about 0.99% of rounds)
 if (H % 101 === 0) return 1.00
 
-// Otherwise, map to crash point using the inverse distribution
+// Otherwise, map the hash to a crash point
 crashPoint = floor((100 × 2^52 - H) / (2^52 - H)) / 100
 ```
 
-This formula produces the correct inverse distribution `P(crash ≥ m) = r/m` while being fully deterministic from the hash. The 52-bit space (4.5 quadrillion possible values) provides sufficient resolution for crash points ranging from 1.00× to astronomical multipliers.
+This is the formula from Bustabit's original version. The result is fully deterministic from the hash, and 52 bits (4.5 quadrillion possible values) is enough resolution for crash points from 1.00× to astronomical multipliers.
 
-The modulus check for instant crashes is particularly elegant: it uses the *divisibility* of a portion of the hash, which is uniformly distributed, to enforce the exact house edge percentage. A modulus of 101 means exactly 1 in 101 hashes will be divisible, yielding a 0.99% instant crash rate (and thus a ~1% house edge). Bustabit uses this exact approach.
+It is easy to read this as a flat 1% house edge, but it is not one. Working the probability through gives:
+
+```
+P(crash ≥ m) = (100 / 101) × 99 / (100m − 1)
+```
+
+The divisibility check takes about 1%, and the mapping takes up to another 1%, more of it the higher the target:
+
+| Cashout target | House edge |
+|---|---|
+| 1.01× | 1.00% |
+| 2.00× | 1.49% |
+| 10.00× | 1.88% |
+| 100.00× | 1.97% |
+
+So the invariance proved above does not hold for this formula: a low target really is cheaper than a high one. Flameout's own formula has no such tilt. With `X = H / 2^52`, `floor(100 × r / (1 − X)) / 100` gives `P(crash ≥ m) = r/m` at every target, and the instant crashes come out of it without a separate check.
 
 ### Step 4: Player Verification
 
@@ -515,7 +536,7 @@ Several psychological factors converge to make crash games uniquely compelling:
 
 **Real-time shared experience.** Watching the multiplier climb alongside hundreds of other players, seeing who bails at 1.5× and who's still riding at 8×, creates a collective tension that slots and table games rarely match. The live chat amplifies this: players celebrate big wins, mourn crashes, and egg each other on in real time.
 
-**Speed.** Rounds last 5–60 seconds. The dopamine cycle — bet, anticipation, resolution — completes in under a minute. This is faster than almost any other casino game. More rounds per hour means more emotional peaks per hour.
+**Speed.** Most rounds last seconds. The dopamine cycle — bet, anticipation, resolution — completes in under a minute. This is faster than almost any other casino game. More rounds per hour means more emotional peaks per hour.
 
 **The crypto-native aesthetic.** The rising multiplier line looks exactly like a cryptocurrency price chart. For a generation raised on watching Bitcoin's value spike and crash, the crash game format feels familiar, almost nostalgic. It's a game that mirrors the emotional experience of speculative trading.
 

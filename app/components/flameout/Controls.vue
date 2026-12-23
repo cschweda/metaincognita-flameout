@@ -291,6 +291,7 @@ function reportAutoCashout(event: Event) {
           :class="store.settings.autoBet
             ? 'bg-amber-500/10 border-amber-500/40 text-amber-400'
             : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300'"
+          :aria-pressed="store.settings.autoBet"
           @click="toggleAutoBet"
         >
           <UIcon
