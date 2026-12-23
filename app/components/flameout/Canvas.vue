@@ -30,6 +30,13 @@ import {
 } from '~/utils/flameout-variants'
 import { isDialogOpen, isEditableTarget } from '~/utils/keyboard'
 
+// What just showed on the canvas, for the page to put a sound to
+const emit = defineEmits<{
+  crate: [cents: number]
+  reelStop: [reel: number]
+  spinResult: [paid: number, staked: number]
+}>()
+
 const store = useFlameoutStore()
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 
@@ -236,15 +243,19 @@ function updateJackpot(currentMs: number, dt: number) {
     const elapsed = globalTime - activeSpin.startTime
     if (activeSpin.phase === 'spinning' && elapsed > 400) {
       activeSpin.phase = 'stop1'
+      emit('reelStop', 1)
     } else if (activeSpin.phase === 'stop1' && elapsed > 800) {
       activeSpin.phase = 'stop2'
+      emit('reelStop', 2)
     } else if (activeSpin.phase === 'stop2' && elapsed > 1200) {
       activeSpin.phase = 'stop3'
+      emit('reelStop', 3)
     } else if (activeSpin.phase === 'stop3' && elapsed > 1600) {
       activeSpin.phase = 'result'
       // The stake left at collection; the payout lands now, with the reels,
       // so the balance can't give the result away early.
       store.revealJackpotSpin()
+      emit('spinResult', activeSpin.payout, activeSpin.stake)
       if (activeSpin.payout > 0) {
         sideNetThisRound += activeSpin.payout
         const isTriple = activeSpin.reels[0] === activeSpin.reels[1] && activeSpin.reels[1] === activeSpin.reels[2]
@@ -470,6 +481,7 @@ function draw() {
             }
             item.collected = true
             item.opened = outcome
+            emit('crate', outcome.value)
             sideNetThisRound += outcome.value
             floatingTexts.push({
               x: itemX,

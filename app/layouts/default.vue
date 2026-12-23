@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { STORAGE_KEY } from '~/stores/flameout'
+import { initCasinoAudio, setOnFloor } from '~/utils/casinoAudio'
 
 const route = useRoute()
 const router = useRouter()
@@ -54,8 +55,21 @@ function onStorage(e: StorageEvent) {
   if (isGame.value) store.heldByOtherTab = true
 }
 
-onMounted(() => window.addEventListener('storage', onStorage))
-onUnmounted(() => window.removeEventListener('storage', onStorage))
+// The crowd is around you where you choose and play a game, not on the pages
+// you read. Netlify serves each page with a trailing slash.
+const onFloor = computed(() => ['', '/game', '/ladder'].includes(route.path.replace(/\/+$/, '')))
+let silence = () => {}
+
+onMounted(() => {
+  window.addEventListener('storage', onStorage)
+  silence = initCasinoAudio()
+  watch(onFloor, setOnFloor, { immediate: true })
+})
+onUnmounted(() => {
+  window.removeEventListener('storage', onStorage)
+  silence()
+  setOnFloor(false)
+})
 
 // Runs on nav-link click before NuxtLink routes — parks the live session
 function saveSession() {
@@ -101,16 +115,19 @@ function saveSession() {
           <span class="text-amber-400">Flameout</span> Simulator
         </span>
       </div>
-      <div
-        v-if="store.isPlaying && !isSetup && !isLadder"
-        class="flex items-center gap-1"
-      >
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
-        <!-- Below 640px the bar has to give something up to fit the hub exit,
-             and the wordmark is worth more than this label. sr-only, not
-             hidden — the status stays in the accessibility tree, and the
-             pulsing dot still carries it visually. -->
-        <span class="text-[10px] text-neutral-400 max-sm:sr-only">Session active</span>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div
+          v-if="store.isPlaying && !isSetup && !isLadder"
+          class="flex items-center gap-1"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
+          <!-- Below 640px the bar has to give something up to fit the hub exit,
+               and the wordmark is worth more than this label. sr-only, not
+               hidden — the status stays in the accessibility tree, and the
+               pulsing dot still carries it visually. -->
+          <span class="text-[10px] text-neutral-400 max-sm:sr-only">Session active</span>
+        </div>
+        <SoundSwitches />
       </div>
     </nav>
 

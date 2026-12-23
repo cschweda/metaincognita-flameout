@@ -44,6 +44,7 @@ The format was born in the cryptocurrency casino community in 2014 and has since
 - Adjustable game speed (0.5× to 5×)
 - Simulated bankroll with session persistence (localStorage)
 - Color-coded crash point history strip with hover tooltips showing round details and payout math
+- Sound: the game you are playing and a casino crowd around you, each with its own switch in the top bar. Both start on, and nothing plays until you click or press a key
 - "How to Play" modal on first visit, with its own version for each game that changes the bet
 - New Game button to reset session
 
@@ -192,6 +193,7 @@ Open [http://localhost:3000](http://localhost:3000).
 app/
   composables/
     useFlameoutEngine.ts       — Round state machine, cashout, timestamp-based timing, resume
+    useFlameoutSound.ts        — Which sound each thing on screen makes
     useFlameoutAnalytics.ts    — Session stats, distributions, probabilities
     useFlameoutStrategy.ts     — Betting systems, batch simulation
   stores/
@@ -211,9 +213,11 @@ app/
     canvas-draw.ts             — Pure rendering: background, sprites, slot overlay
     crash-inspirations.ts      — The real games named on the Learn and setup pages
     analytics.ts               — Plausible event helper
+    casinoAudio.ts             — The sounds themselves, shared by every Metaincognita casino app
     keyboard.ts                — When game shortcuts must stay out of the way
   components/
     AppHubLink.vue             — The link back to the Metaincognita hub
+    SoundSwitches.vue          — The Game sound and Casino crowd switches
   components/flameout/
     Canvas.vue                 — Render loop, collision, variant orchestration
     Controls.vue               — Bets, cash-out buttons, auto-cashout, crash target

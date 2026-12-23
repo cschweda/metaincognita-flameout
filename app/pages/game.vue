@@ -107,6 +107,9 @@ onUnmounted(() => {
   window.removeEventListener('keyup', handleKeyup)
 })
 
+// After the onMounted above: a session being loaded makes no sound
+const sound = useFlameoutSound()
+
 // Closed until we know there is room for it. Below the lg breakpoint the
 // sidebar is an overlay on top of the game, not a 320px column beside it —
 // on a phone the column left about 70px for the game itself.
@@ -256,7 +259,11 @@ const liveAnnouncement = computed(() => {
 
         <!-- Canvas area -->
         <div class="flex-1 flex items-center justify-center px-4 relative min-h-0">
-          <FlameoutCanvas />
+          <FlameoutCanvas
+            @crate="sound.crate"
+            @reel-stop="sound.reelStop"
+            @spin-result="sound.spinResult"
+          />
         </div>
 
         <!-- Multiplier display -->
