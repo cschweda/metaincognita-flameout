@@ -4,6 +4,11 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Game sounds are a little louder than the casino crowd, as they are when you stand at the table. The quieter ones (chips, clicks, buttons) no longer get lost in it.
+
+
 ## [0.9.0] - 2026-12-23
 
 ### Added
