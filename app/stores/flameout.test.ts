@@ -286,6 +286,17 @@ describe('flameout store', () => {
       store.rebuy()
       expect(store.maxDrawdown).toBe(100_000)
     })
+
+    it('does not count a bet in flight as a drop', () => {
+      const store = freshStore()
+      store.startRound(5)
+      store.setPhase('RUNNING')
+      store.placeBet(50_000)
+      expect(store.maxDrawdown).toBe(0)
+      store.cashOut(2)
+      store.settleRound()
+      expect(store.maxDrawdown).toBe(0)
+    })
   })
 
   describe('bet problem message', () => {

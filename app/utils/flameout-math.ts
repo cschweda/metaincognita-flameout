@@ -57,13 +57,20 @@ export function normalizeCashoutTarget(value: unknown): number | null {
 }
 
 /**
- * Multiplier at a given elapsed time.
+ * The multiplier before it is rounded, for drawing only. The curve drawn from
+ * the two-decimal figure climbs in visible steps of 0.01.
+ */
+export function smoothMultiplier(elapsedMs: number, speedFactor: number = 1): number {
+  return Math.exp(GROWTH_RATE * (elapsedMs / 1000) * speedFactor)
+}
+
+/**
+ * Multiplier at a given elapsed time, as shown and paid: two decimals, floored.
  * Exponential growth: m = e^(growthRate × t × speedFactor)
  * Calibrated so 2.00× is reached in ~5s at 1× speed.
  */
 export function currentMultiplier(elapsedMs: number, speedFactor: number = 1): number {
-  const t = (elapsedMs / 1000) * speedFactor
-  return Math.floor(Math.exp(GROWTH_RATE * t) * 100) / 100
+  return Math.floor(smoothMultiplier(elapsedMs, speedFactor) * 100) / 100
 }
 
 /**
@@ -152,6 +159,11 @@ export function binProbability(min: number, max: number, houseEdgePercent: numbe
   }
   const pMin = max === Infinity ? 0 : rtp / max
   return (rtp / min) - pMin
+}
+
+/** "1 round", "2 rounds". */
+export function countRounds(count: number): string {
+  return `${count.toLocaleString('en-US')} ${count === 1 ? 'round' : 'rounds'}`
 }
 
 /**

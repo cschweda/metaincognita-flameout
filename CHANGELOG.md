@@ -8,6 +8,19 @@ All notable changes to Flameout will be documented in this file.
 
 - **After a cashout, the game shows where the round would have crashed**, under the profit. Screen readers hear it too. It appears only once the bet is settled
 
+### Fixed
+
+- **Round History was cut off on phones**: Profit was clipped and Balance could not be reached. The table now fits, and scrolls if it has to
+- **Max Drawdown counted the bet in flight** as a loss, then shrank after a win. It now moves only when a round settles
+- **The flight curve is smooth.** It was drawn from the two-decimal multiplier, so it climbed in steps
+- **Every page links to the game**, and Back no longer leaves the site for a visitor who arrived on History, Analysis or Learn directly
+- Screen readers hear which mode, preset, tab or toggle is selected
+- "1 rounds played"
+- The Learn page and README no longer quote 80–120 rounds an hour, which had no source, and give Flameout's own measured pace instead
+- **The Learn page and README said Bustabit's original formula gives a flat 1% house edge. It does not**: the edge runs from 1.00% at 1.01× to 1.97% at 100×. Both now show the real figures
+- The README said the casino publishes Game 1's seed before Game 1 is played. It publishes that seed's hash
+- The README says that the Strategy Lab has no maximum bet, and its architecture section lists the files it was missing and no longer claims that the Lab runs the game engine
+
 ## [0.7.0] - 2026-12-21
 
 ### Added

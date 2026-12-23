@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { GAME_MODES } from '~/types/flameout'
 import type { GameMode } from '~/types/flameout'
+import { countRounds } from '~/utils/flameout-math'
 import { track } from '~/utils/analytics'
 
 // Aviator, JetX, Spaceman and Cash or Crash: the best-known four.
@@ -100,7 +101,7 @@ function resumeGame() {
             Session in progress
           </p>
           <p class="text-neutral-400 text-xs mt-0.5">
-            {{ store.bankroll.roundsPlayed }} rounds played
+            {{ countRounds(store.bankroll.roundsPlayed) }} played
           </p>
         </div>
         <UButton
@@ -128,6 +129,7 @@ function resumeGame() {
               :class="gameMode === mode.id
                 ? 'border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/30'
                 : 'border-neutral-700 bg-neutral-800/50 hover:border-neutral-600'"
+              :aria-pressed="gameMode === mode.id"
               @click="gameMode = mode.id"
             >
               <div class="flex items-center gap-2 mb-1">
@@ -176,6 +178,7 @@ function resumeGame() {
                 :class="houseEdge === preset.value
                   ? 'border-amber-500 bg-amber-500/10 text-amber-400'
                   : 'border-neutral-700 bg-neutral-800/50 text-neutral-400 hover:border-neutral-600'"
+                :aria-pressed="houseEdge === preset.value"
                 @click="houseEdge = preset.value"
               >
                 <div class="text-lg font-bold">
@@ -215,6 +218,7 @@ function resumeGame() {
                 :class="startingBankroll === amount
                   ? 'border-amber-500 bg-amber-500/10 text-amber-400'
                   : 'border-neutral-700 bg-neutral-800/50 text-neutral-400 hover:border-neutral-600'"
+                :aria-pressed="startingBankroll === amount"
                 @click="startingBankroll = amount"
               >
                 ${{ amount.toLocaleString() }}
@@ -248,6 +252,7 @@ function resumeGame() {
                 :class="speedFactor === preset.value
                   ? 'border-amber-500 bg-amber-500/10 text-amber-400'
                   : 'border-neutral-700 bg-neutral-800/50 text-neutral-400 hover:border-neutral-600'"
+                :aria-pressed="speedFactor === preset.value"
                 @click="speedFactor = preset.value"
               >
                 {{ preset.label }}
@@ -278,7 +283,7 @@ function resumeGame() {
       <UModal
         v-model:open="showStartConfirm"
         title="Start a new game?"
-        :description="`This replaces your saved session (${store.bankroll.roundsPlayed} rounds played). Use Resume to continue it instead.`"
+        :description="`This replaces your saved session (${countRounds(store.bankroll.roundsPlayed)} played). Use Resume to continue it instead.`"
       >
         <template #body>
           <div class="flex justify-end gap-2">

@@ -346,7 +346,7 @@ export function buildStatDetail(key: StatKey, ctx: StatContext): StatDetail {
         roundsLabel: 'Rounds from the high point to the low point',
         rounds,
         note: ctx.maxDrawdown > 0 && !matches
-          ? 'The exact rounds can\'t be shown for this one: the drop involved a side game, a re-buy, a bet still in play, or rounds that have dropped out of the 1,000-round history.'
+          ? 'The exact rounds can\'t be shown for this one: the drop involved a side game, a re-buy, or rounds that have dropped out of the 1,000-round history.'
           : undefined
       }
     }

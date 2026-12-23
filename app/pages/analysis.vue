@@ -101,9 +101,9 @@ function formatPercent(n: number): string {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Financial -->
           <div class="rounded-xl bg-neutral-900/60 border border-neutral-800 p-5 space-y-3">
-            <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
+            <h2 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
               Financial
-            </h3>
+            </h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-neutral-400">Total Wagered</span>
@@ -163,9 +163,9 @@ function formatPercent(n: number): string {
 
           <!-- Streaks -->
           <div class="rounded-xl bg-neutral-900/60 border border-neutral-800 p-5 space-y-3">
-            <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
+            <h2 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
               Streaks
-            </h3>
+            </h2>
             <div class="space-y-2 text-sm">
               <div class="flex justify-between">
                 <span class="text-neutral-400">Current Streak</span>
@@ -198,9 +198,9 @@ function formatPercent(n: number): string {
 
         <!-- Distribution -->
         <div class="rounded-xl bg-neutral-900/60 border border-neutral-800 p-5 space-y-3">
-          <h3 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
+          <h2 class="text-sm font-semibold text-neutral-300 uppercase tracking-wider">
             Crash Point Distribution
-          </h3>
+          </h2>
           <div class="space-y-1.5">
             <div
               v-for="bin in analytics.distributionData.value"

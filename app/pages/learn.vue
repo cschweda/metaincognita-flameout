@@ -108,8 +108,8 @@ const historyEvents = [
           <li>If the crash comes first, the entire bet is lost</li>
         </ol>
         <p class="text-neutral-400 text-sm leading-relaxed">
-          Rounds last 5–60 seconds; real implementations run 80–120 rounds per hour. The
-          format feels like a skill game — you chose when to bail! — but as the math below
+          Rounds are short: at Flameout's normal speed and a 3% edge, half of them are over within
+          4.4 seconds. The format feels like a skill game — you chose when to bail! — but as the math below
           shows, the choice of cash-out point has <strong class="text-neutral-300">zero effect on expected value</strong>.
           That tension between feeling and fact is the entire psychology of the genre.
         </p>
@@ -453,8 +453,10 @@ const historyEvents = [
         <p class="text-neutral-400 text-sm leading-relaxed">
           A 99% RTP crash game has one of the lowest edges in any casino — but edge is only
           half the cost equation. The other half is <strong class="text-neutral-300">velocity</strong>:
-          at 100+ rounds per hour and $10 bets, a 3% edge costs about
-          <span class="font-mono text-red-400">$30/hour</span> in expected losses. Slow games
+          every 100 rounds of $10 bets at a 3% edge cost about
+          <span class="font-mono text-red-400">$30</span> in expected losses, and Flameout on
+          auto-bet with a 2× target plays about 690 rounds an hour. That is about
+          <span class="font-mono text-red-400">$206/hour</span>. Slow games
           with bigger edges can cost less per hour than fast games with small ones.
         </p>
       </section>
@@ -504,13 +506,14 @@ const historyEvents = [
               3 — The hash becomes a crash point deterministically
             </p>
             <pre class="rounded bg-neutral-950 border border-neutral-800 p-3 text-[11px] font-mono text-amber-300 overflow-x-auto mt-1">H = first 52 bits of the hash
-if H % 101 === 0 → crash at 1.00×   // ~0.99% instant crashes = ~1% edge
+if H % 101 === 0 → crash at 1.00×   // ~0.99% of rounds
 else → crashPoint = floor((100 × 2⁵² − H) / (2⁵² − H)) / 100</pre>
             <p class="text-neutral-400 text-xs leading-relaxed">
-              The divisibility check elegantly enforces the exact house edge: precisely 1 in
-              101 uniformly distributed values triggers an instant crash. This is the formula
-              from Bustabit's original version; its later version keeps the same idea with
-              a different formula and adds the client seed from step 2.
+              This is the formula from Bustabit's original version. It is easy to read as a flat
+              1% edge, but it is not one: the check takes about 1%, and the mapping takes up to
+              another 1%, more of it the higher you aim. The edge is 1.00% at 1.01×, 1.49% at 2×,
+              1.88% at 10× and 1.97% at 100×, so the proof above does not hold for it.
+              Flameout's own formula has the same edge at every target.
             </p>
           </div>
           <div class="rounded-lg bg-neutral-900/60 border border-neutral-800 p-4 space-y-1.5">

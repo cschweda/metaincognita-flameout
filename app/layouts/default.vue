@@ -16,7 +16,10 @@ function handleBack() {
   if (isGame.value) {
     showLeaveConfirm.value = true
   } else if (isSubPage.value) {
-    router.back()
+    // Vue Router records the previous in-app page here. Someone who arrived on
+    // this page directly has none, and going back would leave the site.
+    if (window.history.state?.back) router.back()
+    else router.push('/')
   }
 }
 
@@ -63,7 +66,10 @@ function saveSession() {
 <template>
   <div class="h-screen bg-neutral-950 flex flex-col overflow-hidden">
     <!-- Top status bar -->
-    <nav class="h-9 flex items-center justify-between px-3 bg-neutral-900 border-b border-neutral-800 shrink-0 z-50">
+    <nav
+      aria-label="Leave or go back"
+      class="h-9 flex items-center justify-between px-3 bg-neutral-900 border-b border-neutral-800 shrink-0 z-50"
+    >
       <div class="flex items-center gap-2">
         <!-- Out of the simulator entirely, on every route including the index.
              Not to be confused with "Back" beside it: that is this app's own
@@ -111,8 +117,23 @@ function saveSession() {
     </main>
 
     <!-- Bottom status bar -->
-    <nav class="h-9 flex items-center justify-between px-3 bg-neutral-900 border-t border-neutral-800 shrink-0 z-50">
-      <div class="flex items-center gap-4">
+    <nav
+      aria-label="Pages"
+      class="h-9 flex items-center justify-between px-3 bg-neutral-900 border-t border-neutral-800 shrink-0 z-50"
+    >
+      <div class="flex items-center gap-3 sm:gap-4">
+        <NuxtLink
+          :to="store.isPlaying ? '/game' : '/'"
+          class="flex items-center gap-1.5 text-xs transition-colors"
+          :class="isGame || isSetup ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
+          @click="saveSession"
+        >
+          <UIcon
+            name="i-lucide-gamepad-2"
+            class="w-3.5 h-3.5"
+          />
+          <span>Play</span>
+        </NuxtLink>
         <NuxtLink
           to="/history"
           class="flex items-center gap-1.5 text-xs transition-colors"
@@ -160,7 +181,7 @@ function saveSession() {
           name="i-simple-icons-github"
           class="w-3.5 h-3.5"
         />
-        <span>GitHub</span>
+        <span class="max-sm:sr-only">GitHub</span>
       </a>
     </nav>
 

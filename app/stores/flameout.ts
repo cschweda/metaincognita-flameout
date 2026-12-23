@@ -254,7 +254,10 @@ export const useFlameoutStore = defineStore('flameout', {
 
     // Worst peak-to-trough drop of the session — not merely how far below the
     // peak the balance sits right now, which recovers to 0 on every new high.
+    // A stake in play is not a loss yet: counting it made this figure jump
+    // with the bet and shrink again on a win. settleRound() banks real drops.
     maxDrawdown: (state): number => {
+      if (state.currentRound && state.currentRound.betAmount > 0) return state.bankroll.maxDrawdown
       return Math.max(
         state.bankroll.maxDrawdown,
         state.bankroll.peakBalance - state.bankroll.balance

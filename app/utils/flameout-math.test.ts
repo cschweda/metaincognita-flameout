@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  countRounds,
+  smoothMultiplier,
   generateCrashPoint,
   currentMultiplier,
   probabilityOfReaching,
@@ -278,5 +280,21 @@ describe('formatShare', () => {
 
   it('has no answer for nothing', () => {
     expect(formatShare(0, 0)).toBe('—')
+  })
+})
+
+describe('countRounds', () => {
+  it('uses the singular for one round only', () => {
+    expect([0, 1, 1000].map(countRounds)).toEqual(['0 rounds', '1 round', '1,000 rounds'])
+  })
+})
+
+describe('smoothMultiplier', () => {
+  it('is what the shown multiplier rounds down', () => {
+    for (const ms of [0, 40, 1234, 9000]) {
+      const gap = smoothMultiplier(ms, 2) - currentMultiplier(ms, 2)
+      expect(gap).toBeGreaterThanOrEqual(0)
+      expect(gap).toBeLessThan(0.01)
+    }
   })
 })
