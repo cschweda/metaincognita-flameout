@@ -19,7 +19,7 @@ function paint(canvas: HTMLCanvasElement, theme: VisualTheme) {
   const backdrop = theme.createBackdrop()
   backdrop.resize(W, H, 1)
   backdrop.draw(ctx, W, H, {
-    multiplier: 1.5, phase: 'RUNNING', cashedOut: false, won: false, globalTime: 0, drift: false, reducedMotion: true
+    multiplier: 1.5, phase: 'RUNNING', cashedOut: false, won: false, approach: 0, globalTime: 0, drift: false, reducedMotion: true
   })
   const color = theme.curveColor(1.5)
   ctx.lineCap = 'round'

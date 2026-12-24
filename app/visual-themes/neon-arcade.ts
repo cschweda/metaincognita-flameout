@@ -12,6 +12,7 @@ const LIME = '#7cff4f'
 const YELLOW = '#ffe74a'
 const ORANGE = '#ff9a2e'
 const RED = '#ff3b6b'
+const RAINBOW = [RED, ORANGE, YELLOW, LIME, CYAN, '#9a7bff', PINK] as const
 
 /** Where the floor meets the sky, as a share of the height */
 const HORIZON = 0.7
@@ -40,16 +41,8 @@ function scatter(seed: number): () => number {
   }
 }
 
-function paintSky(c: Ctx, w: number, h: number) {
+function paintStars(c: Ctx, w: number, h: number) {
   const floor = h * HORIZON
-  const sky = c.createLinearGradient(0, 0, 0, floor)
-  sky.addColorStop(0, '#0d0130')
-  sky.addColorStop(0.45, '#4a0a86')
-  sky.addColorStop(0.8, '#c01a93')
-  sky.addColorStop(1, '#ff5a7a')
-  c.fillStyle = sky
-  c.fillRect(0, 0, w, floor + 1)
-
   const random = scatter(7)
   for (let i = 0; i < 90; i++) {
     const size = random() < 0.2 ? 3 : 2
@@ -58,24 +51,54 @@ function paintSky(c: Ctx, w: number, h: number) {
     c.fillRect(Math.round(random() * w), Math.round(random() * floor * 0.7), size, size)
   }
   c.globalAlpha = 1
+  paintPlanet(c, w * 0.17, h * 0.24, Math.min(h * 0.11, w * 0.08))
+}
 
-  // The sun: bands cut out of it, wider toward the horizon
+/** Banded, ringed, and in no hurry. */
+function paintPlanet(c: Ctx, x: number, y: number, r: number) {
+  const ring = (from: number, to: number) => {
+    for (const [i, color] of [PINK, YELLOW, CYAN].entries()) {
+      c.strokeStyle = color
+      c.lineWidth = r * 0.1
+      c.beginPath()
+      c.ellipse(x, y, r * (1.95 - i * 0.17), r * (0.5 - i * 0.05), -0.3, from, to)
+      c.stroke()
+    }
+  }
+  ring(Math.PI, Math.PI * 2)
+  c.save()
+  c.beginPath()
+  c.arc(x, y, r, 0, Math.PI * 2)
+  c.clip()
+  for (const [i, color] of ['#7dffea', '#22d3c5', '#ff8ad8', '#8a4dff', '#5b1fc0'].entries()) {
+    c.fillStyle = color
+    c.fillRect(x - r, y - r + i * r * 0.4, r * 2, r * 0.4 + 1)
+  }
+  c.restore()
+  ring(0, Math.PI)
+}
+
+const sunAt = (w: number, h: number) => {
   const r = Math.min(h * 0.4, w * 0.24)
-  const x = w / 2
-  const y = floor - r * 0.45
+  return { r, x: w / 2, y: h * HORIZON - r * 0.45 }
+}
+
+/** The sun: bands cut out of it, wider toward the horizon. */
+function paintSun(c: Ctx, w: number, h: number) {
+  const { r, x, y } = sunAt(w, h)
   const halo = c.createRadialGradient(x, y, r * 0.8, x, y, r * 2)
   halo.addColorStop(0, 'rgba(255,90,170,0.55)')
   halo.addColorStop(1, 'rgba(255,90,170,0)')
   c.fillStyle = halo
-  c.fillRect(0, 0, w, floor)
-  const fire = c.createLinearGradient(0, y - r, 0, floor)
+  c.fillRect(0, 0, w, h)
+  const fire = c.createLinearGradient(0, y - r, 0, y + r)
   fire.addColorStop(0, '#fff27a')
   fire.addColorStop(0.45, '#ff9a3c')
-  fire.addColorStop(1, '#ff2f8e')
+  fire.addColorStop(0.75, '#ff2f8e')
   c.save()
   c.beginPath()
   let top = y - r
-  for (let i = 0; top < floor; i++) {
+  for (let i = 0; top < y + r; i++) {
     const band = r * (i === 0 ? 0.62 : 0.15)
     c.rect(x - r, top, r * 2, band)
     top += band + r * (0.025 + i * 0.014)
@@ -88,8 +111,9 @@ function paintSky(c: Ctx, w: number, h: number) {
   c.restore()
 }
 
-/** A strip of city exactly `w` wide, so it can scroll round and round. */
-function paintCity(c: Ctx, w: number, h: number) {
+/** A strip of city exactly `w` wide, so it can scroll round and round: the
+ *  buildings, or only their lights, which can then fail. */
+function paintCity(c: Ctx, w: number, h: number, lights: boolean) {
   const random = scatter(41)
   const unit = Math.max(3, Math.round(h / 28))
   for (let x = 0; x < w;) {
@@ -97,8 +121,16 @@ function paintCity(c: Ctx, w: number, h: number) {
     const height = Math.min(h, unit * (6 + Math.floor(random() * 20)))
     const top = h - height
     const trim = random() < 0.5 ? CYAN : PINK
-    c.fillStyle = '#1b0450'
-    c.fillRect(x, top, width, height)
+    if (!lights) {
+      c.fillStyle = '#1b0450'
+      c.fillRect(x, top, width, height)
+      x += width
+      // Spend the same numbers the lights do, so both strips match
+      for (let wy = top + unit; wy < h - unit; wy += unit * 2) {
+        for (let wx = x - width + unit; wx < x - unit; wx += unit * 2) if (random() >= 0.5) random()
+      }
+      continue
+    }
     c.fillStyle = trim
     c.fillRect(x, top, width, 2)
     for (let wy = top + unit; wy < h - unit; wy += unit * 2) {
@@ -111,6 +143,34 @@ function paintCity(c: Ctx, w: number, h: number) {
     }
     c.globalAlpha = 1
     x += width
+  }
+}
+
+/** Palm trees in silhouette with a neon edge; also `w` wide, to scroll. */
+function paintPalms(c: Ctx, w: number, h: number) {
+  const count = Math.max(2, Math.round(w / 300))
+  for (let i = 0; i < count; i++) {
+    const x = (i + 0.5) * w / count
+    const top = h * (i % 2 ? 0.34 : 0.24)
+    const reach = Math.min(h * 0.36, w / count * 0.45)
+    const edge = i % 2 ? CYAN : PINK
+    c.lineCap = 'round'
+    // The neon edge first, then the dark tree over it
+    for (const [color, extra] of [[edge, 4], [INK, 0]] as const) {
+      c.strokeStyle = color
+      c.lineWidth = h * 0.035 + extra
+      c.beginPath()
+      c.moveTo(x - h * 0.05, h)
+      c.quadraticCurveTo(x - h * 0.06, h * 0.6, x, top)
+      c.stroke()
+      c.lineWidth = h * 0.028 + extra
+      for (const [dx, dy] of [[-1, 0.42], [-0.85, -0.05], [-0.4, -0.42], [0.4, -0.42], [0.85, -0.05], [1, 0.42]] as const) {
+        c.beginPath()
+        c.moveTo(x, top)
+        c.quadraticCurveTo(x + dx * reach * 0.55, top + (dy - 0.45) * reach * 0.75, x + dx * reach, top + dy * reach)
+        c.stroke()
+      }
+    }
   }
 }
 
@@ -128,7 +188,110 @@ function paintGlass(c: Ctx, w: number, h: number) {
 
 // ── The moving scene ────────────────────────────────────────────────────────
 
-function drawFloor(c: Ctx, w: number, h: number, travel: number, heat: number) {
+// ── Mood: the scene follows the game ────────────────────────────────────────
+
+type Rgb = readonly [number, number, number]
+/** Four sky colors, top to horizon */
+type Sky = readonly Rgb[]
+const sky = (...colors: string[]): Sky =>
+  colors.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb)
+
+const SKIES = {
+  /** Between rounds: blue hour */
+  idle: sky('#050a3a', '#1f2ea8', '#7a2ad8', '#ff6ac8'),
+  flight: sky('#0d0130', '#4a0a86', '#c01a93', '#ff5a7a'),
+  /** Where a long flight ends up */
+  inferno: sky('#3a0014', '#a80a2a', '#ff4a1a', '#ffd23f'),
+  /** Money made: sunrise */
+  win: sky('#04385a', '#0a8f9e', '#3ae0a0', '#ffe74a'),
+  /** Money lost: the power goes out */
+  loss: sky('#040008', '#16031a', '#360622', '#6a0c24')
+}
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const mixSky = (a: Sky, b: Sky, t: number): Sky =>
+  a.map((color, i) => color.map((v, k) => mix(v, b[i]![k]!, t)) as unknown as Rgb)
+
+export interface Mood {
+  sky: Sky
+  /** How hard everything runs: 0 stopped, 1 a normal flight */
+  speed: number
+  /** City lights, lasers and sunbeams, 0 to 1 */
+  power: number
+  /** Height of the sun: 0 on the horizon, 1 risen, -1 set */
+  sun: number
+}
+
+/** 0 at 1×, 1 from 10× up; a log scale, so 2× already shows. */
+const heatOf = (multiplier: number) => Math.max(0, Math.min(Math.log10(Math.max(multiplier, 1)), 1))
+
+/** What the scene is heading for, given what the player can see right now. */
+export function moodFor(scene: Pick<SceneState, 'phase' | 'won' | 'multiplier'>): Mood {
+  if (scene.phase === 'RUNNING') {
+    const heat = heatOf(scene.multiplier)
+    return { sky: mixSky(SKIES.flight, SKIES.inferno, heat), speed: 1 + heat * 3.5, power: 0.55 + heat * 0.45, sun: heat * 0.6 }
+  }
+  if (scene.phase === 'BUSTED' || (scene.phase === 'CRASHED' && !scene.won)) {
+    return { sky: SKIES.loss, speed: 0, power: 0, sun: -1 }
+  }
+  if (scene.phase === 'CRASHED') return { sky: SKIES.win, speed: 0.5, power: 1, sun: 1 }
+  return { sky: SKIES.idle, speed: 0.25, power: 0.45, sun: 0 }
+}
+
+function easeMood(from: Mood, to: Mood, t: number): Mood {
+  return {
+    sky: mixSky(from.sky, to.sky, t),
+    speed: mix(from.speed, to.speed, t),
+    power: mix(from.power, to.power, t),
+    sun: mix(from.sun, to.sun, t)
+  }
+}
+
+function drawSky(c: Ctx, w: number, floor: number, colors: Sky) {
+  const gradient = c.createLinearGradient(0, 0, 0, floor)
+  const stops = [0, 0.45, 0.8, 1]
+  colors.forEach((rgb, i) => gradient.addColorStop(stops[i]!, `rgb(${rgb.map(Math.round).join()})`))
+  c.fillStyle = gradient
+  c.fillRect(0, 0, w, floor + 1)
+}
+
+/** Sunbeams turning behind the sun, and four lasers sweeping from the city. */
+function drawBeams(c: Ctx, w: number, h: number, turn: number, time: number, sunY: number, power: number, approach: number) {
+  const { x } = sunAt(w, h)
+  const y = sunY
+  const far = Math.hypot(w, h)
+  c.save()
+  c.beginPath()
+  c.rect(0, 0, w, h * HORIZON)
+  c.clip()
+  const beams = 14
+  for (let i = 0; i < beams; i++) {
+    const a = turn * 0.08 + i * Math.PI * 2 / beams
+    c.globalAlpha = power * 0.3
+    c.fillStyle = RAINBOW[i % RAINBOW.length]!
+    c.beginPath()
+    c.moveTo(x, y)
+    c.arc(x, y, far, a, a + Math.PI / beams)
+    c.fill()
+  }
+  // The lasers close in as a target line gets near
+  for (let i = 0; i < 4; i++) {
+    const foot = w * [0.08, 0.3, 0.7, 0.92][i]!
+    const lean = mix(Math.sin(time * 0.0005 + i * 1.7) * 0.5, Math.atan2(w * 0.5 - foot, h * HORIZON), approach)
+    c.strokeStyle = [LIME, CYAN, YELLOW, LIME][i]!
+    for (const [width, alpha] of [[9, 0.18], [2, 0.8]] as const) {
+      c.globalAlpha = alpha * Math.min(1, power * 1.3)
+      c.lineWidth = width * (1 + approach * 0.6)
+      c.beginPath()
+      c.moveTo(foot, h * HORIZON)
+      c.lineTo(foot + Math.sin(lean) * far, h * HORIZON - Math.cos(lean) * far)
+      c.stroke()
+    }
+  }
+  c.restore()
+}
+
+function drawFloor(c: Ctx, w: number, h: number, travel: number, hue: number, power: number) {
   const floor = h * HORIZON
   const depth = h - floor
   const ground = c.createLinearGradient(0, floor, 0, h)
@@ -138,14 +301,13 @@ function drawFloor(c: Ctx, w: number, h: number, travel: number, heat: number) {
   c.fillStyle = ground
   c.fillRect(0, floor, w, depth)
 
-  // Cool cyan at the start of a flight, hot orange by about 9×
-  c.strokeStyle = `hsl(${Math.round(185 + heat * 205)}, 100%, 62%)`
+  c.strokeStyle = `hsl(${Math.round(hue)}, 100%, 62%)`
   c.lineWidth = 1.5
   c.save()
   c.beginPath()
   c.rect(0, floor, w, depth)
   c.clip()
-  c.globalAlpha = 0.7
+  c.globalAlpha = 0.25 + power * 0.6
   c.beginPath()
   const gap = Math.max(60, w / 10)
   for (let i = -22; i <= 22; i++) {
@@ -165,45 +327,80 @@ function drawFloor(c: Ctx, w: number, h: number, travel: number, heat: number) {
   c.fillRect(0, floor - 1, w, 2)
 }
 
+/** Cyan at takeoff, through violet, to orange in a long flight. */
+function gridHue(scene: SceneState): number {
+  if (scene.phase === 'CRASHED' || scene.phase === 'BUSTED') return scene.won ? 150 : 345
+  return 185 + (scene.phase === 'RUNNING' ? heatOf(scene.multiplier) * 205 : 0)
+}
+
+/** Time for a change of mood to be about two thirds done, in ms */
+const MOOD_MS = 320
+
 function createBackdrop(): Backdrop {
-  let sky: HTMLCanvasElement | null = null
-  let city: HTMLCanvasElement | null = null
+  let art: Record<'stars' | 'sun' | 'city' | 'lights' | 'palms', HTMLCanvasElement> | null = null
   let cityHeight = 0
-  let travel = 0
-  let scroll = 0
+  let palmHeight = 0
+  let mood: Mood | null = null
+  let time = 0
   let last = 0
+  // One distance flown; every layer moves by its own share of it
+  let flown = 0
 
   return {
     resize: (w, h, dpr) => {
       cityHeight = h * 0.24
-      sky = picture(w, h * HORIZON, dpr, c => paintSky(c, w, h))
-      city = picture(w, cityHeight, dpr, c => paintCity(c, w, cityHeight))
+      palmHeight = h * 0.46
+      art = {
+        stars: picture(w, h * HORIZON, dpr, c => paintStars(c, w, h)),
+        sun: picture(w, h, dpr, c => paintSun(c, w, h)),
+        city: picture(w, cityHeight, dpr, c => paintCity(c, w, cityHeight, false)),
+        lights: picture(w, cityHeight, dpr, c => paintCity(c, w, cityHeight, true)),
+        palms: picture(w, palmHeight, dpr, c => paintPalms(c, w, palmHeight))
+      }
     },
     draw: (ctx, w, h, scene) => {
-      const heat = Math.max(0, Math.min((scene.multiplier - 1) / 8, 1))
       // Per millisecond, not per frame; a tab coming back must not jump
       const dt = Math.min(Math.max(scene.globalTime - last, 0), 50)
       last = scene.globalTime
-      if (scene.drift && !scene.reducedMotion) {
-        travel += dt * (0.0012 + heat * 0.004)
-        scroll = (scroll + dt * (0.03 + heat * 0.12)) % w
+      const goal = moodFor(scene)
+      // Reduced motion paints a finished round once, so it goes straight there
+      mood = !mood || scene.reducedMotion ? goal : easeMood(mood, goal, 1 - Math.exp(-dt / MOOD_MS))
+      if (!scene.reducedMotion) {
+        time += dt
+        flown += dt * 0.001 * mood.speed
       }
+      if (!art) return
 
       const floor = h * HORIZON
-      if (sky) ctx.drawImage(sky, 0, 0, w, floor)
-      if (city) {
-        ctx.drawImage(city, -scroll, floor - cityHeight, w, cityHeight)
-        ctx.drawImage(city, w - scroll, floor - cityHeight, w, cityHeight)
+      const strip = (image: HTMLCanvasElement, speed: number, y: number, height: number) => {
+        const x = (flown * speed) % w
+        ctx.drawImage(image, -x, y, w, height)
+        ctx.drawImage(image, w - x, y, w, height)
       }
-      drawFloor(ctx, w, h, travel, heat)
 
-      if (scene.phase === 'CRASHED') {
-        ctx.fillStyle = scene.won ? 'rgba(0,50,50,0.45)' : 'rgba(40,0,24,0.6)'
-        ctx.fillRect(0, 0, w, h)
-      } else if (heat > 0) {
-        ctx.fillStyle = `rgba(255,60,20,${(heat * 0.18).toFixed(3)})`
-        ctx.fillRect(0, 0, w, floor)
-      }
+      drawSky(ctx, w, floor, mood.sky)
+      ctx.drawImage(art.stars, 0, 0, w, floor)
+
+      const sun = sunAt(w, h)
+      const sunY = sun.y - mood.sun * sun.r * (mood.sun > 0 ? 0.4 : 1.6)
+      drawBeams(ctx, w, h, flown, time, sunY, mood.power, scene.approach)
+      const size = 1 + Math.max(0, mood.sun) * (0.2 + Math.sin(time * 0.004) * 0.03)
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, 0, w, floor)
+      ctx.clip()
+      ctx.translate(sun.x, sunY)
+      ctx.scale(size, size)
+      ctx.drawImage(art.sun, -sun.x, -sun.y, w, h)
+      ctx.restore()
+
+      strip(art.city, 35, floor - cityHeight, cityHeight)
+      ctx.globalAlpha = mood.power
+      strip(art.lights, 35, floor - cityHeight, cityHeight)
+      ctx.globalAlpha = 1
+      drawFloor(ctx, w, h, flown * 1.3, gridHue(scene), mood.power)
+      // Rooted just in front of the horizon, and quicker than the city
+      strip(art.palms, 95, floor + h * 0.05 - palmHeight, palmHeight)
     }
   }
 }
@@ -216,7 +413,8 @@ const JET_H = SPRITES.jet.length
 /** The exhaust, behind the tail: [cells back, row, color] */
 const EXHAUST: readonly (readonly [number, number, string])[] = [
   [1, 4, '#ffffff'], [1, 3, YELLOW], [1, 5, YELLOW], [2, 4, YELLOW],
-  [2, 3, ORANGE], [2, 5, ORANGE], [3, 4, ORANGE], [3, 3, RED], [3, 5, RED], [4, 4, RED]
+  [2, 3, ORANGE], [2, 5, ORANGE], [3, 4, ORANGE], [3, 3, RED], [3, 5, RED], [4, 4, ORANGE],
+  [4, 3, PINK], [4, 5, PINK], [5, 4, RED], [6, 4, PINK], [7, 4, CYAN]
 ]
 
 function drawFlyer(
@@ -263,7 +461,7 @@ export function verdict(scene: Pick<SceneState, 'phase' | 'won' | 'cashedOut'>):
   return scene.cashedOut ? 'CASHED OUT' : 'CALLED IT!'
 }
 
-function drawLettering(ctx: Ctx, w: number, h: number, text: string, face: readonly string[]) {
+function drawLettering(ctx: Ctx, w: number, h: number, text: string, face: (row: number) => string) {
   const px = Math.max(2, Math.floor(Math.min(w * 0.62 / textColumns(text), h * 0.2 / TEXT_ROWS)))
   const left = Math.round((w - textColumns(text) * px) / 2)
   const top = Math.round(h * 0.38)
@@ -274,16 +472,76 @@ function drawLettering(ctx: Ctx, w: number, h: number, text: string, face: reado
       ctx.fillRect(left + cell.x * px + dx - grow, top + cell.y * px + dy - grow, px + grow * 2, px + grow * 2)
     }
   }
-  layer(px, px, 3, () => INK)
-  layer(0, 0, 3, () => INK)
-  layer(0, 0, 0, row => face[Math.min(face.length - 1, Math.floor(row / TEXT_ROWS * face.length))]!)
+  // Outlines scale with the letters, or they fill the gaps on a phone
+  const edge = Math.round(px * 0.6)
+  layer(px, px, edge, () => INK)
+  layer(0, 0, edge, () => PINK)
+  layer(0, 0, Math.max(1, Math.round(px * 0.25)), () => INK)
+  layer(0, 0, 0, face)
 }
+
+/** Marquee bulbs along the top and bottom. Each one changes about 1.3 times a
+ *  second, well under the three flashes a second that can trigger seizures. */
+function drawBulbs(ctx: Ctx, w: number, h: number, time: number) {
+  const step = Math.floor(time / 260)
+  const count = Math.floor(w / 22)
+  const gap = w / count
+  for (const [y, direction] of [[6, 1], [h - 6, -1]] as const) {
+    ctx.fillStyle = INK
+    ctx.fillRect(0, y - 6, w, 12)
+    for (let i = 0; i < count; i++) {
+      const lit = (((i * direction - step) % 3) + 3) % 3 === 0
+      const x = (i + 0.5) * gap
+      const color = RAINBOW[i % RAINBOW.length]!
+      ctx.globalAlpha = lit ? 0.35 : 0
+      ctx.fillStyle = color
+      ctx.fillRect(x - 7, y - 6, 14, 12)
+      ctx.globalAlpha = lit ? 1 : 0.55
+      ctx.beginPath()
+      ctx.arc(x, y, 3.5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = lit ? 0.9 : 0.3
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(x - 1.5, y - 2, 2, 2)
+    }
+  }
+  ctx.globalAlpha = 1
+}
+
+const COIN = pixels(SPRITES.coin)
+/** Coins from the ceiling, for a round that made money. */
+function drawCoinRain(ctx: Ctx, w: number, h: number, elapsed: number) {
+  const random = scatter(97)
+  for (let i = 0; i < 34; i++) {
+    const x = random() * w
+    const px = random() < 0.4 ? 4 : 3
+    const y = elapsed * (0.22 + random() * 0.2) - random() * h * 1.4 - px * 8
+    if (y < -px * 8 || y > h) continue
+    for (const run of COIN) {
+      ctx.fillStyle = run.fill
+      ctx.fillRect(Math.round(x) + run.x * px, Math.round(y) + run.y * px, run.width * px, px)
+    }
+  }
+}
+
+const LOSS_FACE = [YELLOW, YELLOW, YELLOW, ORANGE, ORANGE, RED, RED] as const
 
 function createOverlay() {
   let glass: { key: string, image: HTMLCanvasElement } | null = null
+  let endedAt: number | null = null
   return (ctx: Ctx, w: number, h: number, scene: SceneState) => {
+    const time = scene.reducedMotion ? 0 : scene.globalTime
+    if (scene.phase !== 'CRASHED') endedAt = null
+    else endedAt ??= time
+
     const text = verdict(scene)
-    if (text) drawLettering(ctx, w, h, text, scene.won ? ['#ffffff', CYAN, LIME] : [YELLOW, ORANGE, RED])
+    if (scene.won && endedAt !== null && !scene.reducedMotion) drawCoinRain(ctx, w, h, time - endedAt)
+    if (text) {
+      // A win rolls through the rainbow; a loss just sits there
+      const roll = Math.floor(time / 250)
+      drawLettering(ctx, w, h, text, scene.won ? row => RAINBOW[(row + roll) % RAINBOW.length]! : row => LOSS_FACE[row]!)
+    }
+    drawBulbs(ctx, w, h, time)
     const dpr = ctx.getTransform().a || 1
     const key = `${w}x${h}@${dpr}`
     if (glass?.key !== key) glass = { key, image: picture(w, h, dpr, c => paintGlass(c, w, h)) }
@@ -303,15 +561,20 @@ export const NEON_ARCADE: VisualTheme = {
     return CYAN
   },
   curve: [
-    { width: 15, alpha: 0.75, blur: 0, color: INK },
-    { width: 9, alpha: 1, blur: 14 },
+    // A rainbow ribbon around a core that still shows the multiplier's color
+    { width: 31, alpha: 0.8, blur: 0, color: INK },
+    { width: 27, alpha: 1, blur: 0, color: PINK },
+    { width: 22, alpha: 1, blur: 0, color: ORANGE },
+    { width: 17, alpha: 1, blur: 0, color: YELLOW },
+    { width: 12, alpha: 1, blur: 0, color: INK },
+    { width: 8, alpha: 1, blur: 12 },
     { width: 3, alpha: 1, blur: 0, color: '#ffffff' }
   ],
   curveAfter: { won: '45,246,255', lost: '255,59,107' },
   drawFlyer,
   drawParticles: drawPixelParticles,
-  burst: { colors: [RED, ORANGE, YELLOW, '#ffffff', PINK], count: 60, size: 9 },
-  celebration: { colors: [CYAN, LIME, YELLOW, PINK, '#ffffff'], count: 45, size: 6 },
+  burst: { colors: [RED, ORANGE, YELLOW, '#ffffff', PINK], count: 120, size: 13 },
+  celebration: { colors: [CYAN, LIME, YELLOW, PINK, '#ffffff'], count: 110, size: 9 },
   drawOverlay: createOverlay(),
   guides: {
     line: [0.16, 0.06],
@@ -322,8 +585,16 @@ export const NEON_ARCADE: VisualTheme = {
     hint: '#ffffff'
   },
   vars: {
-    '--look-page': 'radial-gradient(circle, #4a1a8a 1.5px, transparent 2px) 0 0 / 22px 22px, linear-gradient(#1a0448, #0d0130)',
-    '--look-frame': `0 0 0 3px ${PINK}, 0 0 0 5px ${INK}, 0 0 0 7px ${CYAN}, 0 0 34px 6px ${PINK}88`,
-    '--look-number': `3px 3px 0 ${INK}, 0 0 22px ${PINK}`
+    '--look-page': [
+      `radial-gradient(circle, ${PINK}99 3px, transparent 3.5px) 0 0 / 48px 48px`,
+      `radial-gradient(circle, ${CYAN}88 2px, transparent 2.5px) 24px 24px / 48px 48px`,
+      'repeating-linear-gradient(45deg, #ffffff0d 0 18px, transparent 18px 36px)',
+      'linear-gradient(#4a0a86, #1a0448 60%, #5c0a78)'
+    ].join(', '),
+    '--look-frame': `0 0 0 2px ${PINK}, 0 0 0 4px ${YELLOW}, 0 0 0 5px ${INK}, 0 0 0 7px ${CYAN}, 0 0 50px 12px ${PINK}bb`,
+    // Room for the frame, and a plain ground for text, under the Predictor's notice
+    '--look-gap': '12px',
+    '--look-panel': `${INK}f2`,
+    '--look-number': `-1px -1px 0 ${INK}, 1px 1px 0 ${INK}, 3px 3px 0 ${INK}, 5px 5px 0 ${PINK}, 0 0 26px ${INK}`
   }
 }

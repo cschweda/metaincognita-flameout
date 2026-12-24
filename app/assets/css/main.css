@@ -25,4 +25,5 @@
    a shadow because a border would change the size the canvas is drawn at. */
 .look { background: var(--look-page, none); }
 .look canvas { box-shadow: var(--look-frame, none); }
+.look .look-panel { margin-bottom: var(--look-gap, 0); background-color: var(--look-panel, revert-layer); }
 .look .look-number { text-shadow: var(--look-number, none); }

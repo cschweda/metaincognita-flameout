@@ -6,7 +6,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Added
 
-- **Looks:** the crash games can change their scenery, from the setup screen or the *Look* button in the game, even mid-round. **Neon Arcade** joins the original, now called Deep Space: a synthwave sunset over a scrolling grid, a pixel jet, a chunky explosion, and confetti only when a round made money. Pictures only: odds, payouts and timing are the same in every look
+- **Looks:** the crash games can change their scenery, from the setup screen or the *Look* button in the game, even mid-round. **Neon Arcade** joins the original, now called Deep Space: a synthwave city with lasers, palm trees, a rainbow trail, a pixel jet and marquee bulbs. Its scenery follows the game live: it speeds up and catches fire as the multiplier climbs, the lasers close in as a target nears, a loss cuts the city's power, and a round that made money gets a sunrise and falling coins. It reacts only to what is already on screen, so it can never hint at a crash. Pictures only: odds, payouts and timing are the same in every look
 
 ### Changed
 

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import LookPicker from '~/components/flameout/LookPicker.vue'
 import { LOOK_STORAGE_KEY } from '~/composables/useVisualTheme'
-import { VISUAL_THEMES, themeById } from '.'
-import { verdict } from './neon-arcade'
+import { VISUAL_THEMES, targetApproach, themeById } from '.'
+import { moodFor, verdict } from './neon-arcade'
 import { textColumns, textPixels } from './pixel-text'
 
 describe('looks', () => {
@@ -39,6 +39,31 @@ describe('Neon Arcade lettering', () => {
       expect(cells.length).toBeGreaterThan(0)
       expect(Math.max(...cells.map(cell => cell.x))).toBeLessThan(textColumns(text))
     }
+  })
+})
+
+describe('Neon Arcade follows the game', () => {
+  const mood = (phase: string, multiplier = 1, won = false) => moodFor({ phase, multiplier, won })
+
+  it('works harder as the multiplier climbs, up to a limit', () => {
+    const [low, mid, high] = [1.1, 3, 10].map(m => mood('RUNNING', m))
+    expect(low!.speed).toBeLessThan(mid!.speed)
+    expect(mid!.speed).toBeLessThan(high!.speed)
+    expect(low!.power).toBeLessThan(high!.power)
+    expect(mood('RUNNING', 500)).toEqual(high)
+  })
+
+  it('loses power after a loss and has a sunrise only after a win', () => {
+    expect(mood('CRASHED', 3)).toMatchObject({ speed: 0, power: 0, sun: -1 })
+    expect(mood('BUSTED')).toMatchObject({ power: 0, sun: -1 })
+    expect(mood('CRASHED', 3, true)).toMatchObject({ power: 1, sun: 1 })
+  })
+
+  it('measures progress to the next target line only', () => {
+    expect(targetApproach(1.25, [1.5, 5])).toBeCloseTo(0.5)
+    expect(targetApproach(3, [1.5, 5])).toBeCloseTo(0.5)
+    expect(targetApproach(6, [1.5, 5])).toBe(0)
+    expect(targetApproach(2, [])).toBe(0)
   })
 })
 

@@ -292,7 +292,10 @@ const liveAnnouncement = computed(() => {
           </span>
         </div>
 
-        <FlameoutPredictor v-if="store.settings.gameMode === 'predictor'" />
+        <FlameoutPredictor
+          v-if="store.settings.gameMode === 'predictor'"
+          class="look-panel"
+        />
 
         <!-- Canvas area -->
         <div class="flex-1 flex items-center justify-center px-4 relative min-h-0">

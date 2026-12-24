@@ -11,6 +11,7 @@ import {
   drawFloatingTexts
 } from '~/utils/canvas-draw'
 import type { Particle } from '~/utils/canvas-draw'
+import { targetApproach } from '~/visual-themes'
 import type { SceneState, VisualTheme } from '~/visual-themes'
 import {
   makeGauntletItem,
@@ -367,6 +368,7 @@ function draw() {
     phase: store.phase,
     cashedOut: store.phase === 'CRASHED' && !store.exploded,
     won: store.phase === 'CRASHED' && store.roundResult?.won === true,
+    approach: store.phase === 'RUNNING' ? targetApproach(multiplier, store.targetLines) : 0,
     globalTime,
     drift: store.phase === 'RUNNING',
     reducedMotion

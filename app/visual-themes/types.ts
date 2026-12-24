@@ -2,10 +2,15 @@ import type { BackgroundOptions, Particle } from '~/utils/canvas-draw'
 
 export type VisualThemeId = 'deep-space' | 'neon-arcade'
 
-/** What a look may react to. It is only ever told what is already on screen. */
+/**
+ * What a look may react to. It is only ever told what is already on screen:
+ * the crash point must never be added here, or the scenery could give it away.
+ */
 export interface SceneState extends BackgroundOptions {
   /** The settled result; false until there is one */
   won: boolean
+  /** How far the flight has come toward the next dashed line, 0 to 1 */
+  approach: number
 }
 
 /** One stroke along the flight curve; no `color` means the multiplier's own. */

@@ -90,7 +90,7 @@ Every game except the Ladder shares the same underlying crash point math and hou
 ### UI
 - Arcade-style setup screen in pixel art drawn as SVG, so nothing extra is downloaded. Each game has its own color and a demo that plays once and stops
 - Dark game and analysis screens (Bloomberg terminal aesthetic)
-- **Looks:** swap the scenery on the setup screen or with the *Look* button in the game, even mid-round. **Deep Space** is the original; **Neon Arcade** is a synthwave city with a pixel jet, scanlines and block lettering. A look is pictures only and never touches odds, payouts or timing. The choice is remembered, and New Game keeps it
+- **Looks:** swap the scenery on the setup screen or with the *Look* button in the game, even mid-round. **Deep Space** is the original; **Neon Arcade** is a synthwave city whose sky, sun, lights and speed follow the round live, and only ever react to what is already on screen. A look is pictures only and never touches odds, payouts or timing. The choice is remembered, and New Game keeps it
 - Deep Space background: parallax starfield, nebula wisps, dynamic gradient sky that shifts with multiplier, horizon glow, vignette, screen shake on crash
 - Branded SPA loading screen with animated progress bar (matches Metaincognita suite aesthetic)
 - Setup screen with game selector → Game screen with right-hand stats sidebar
