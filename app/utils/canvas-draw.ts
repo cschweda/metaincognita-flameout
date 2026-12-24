@@ -444,7 +444,8 @@ export function drawSlotTrigger(
   y: number,
   radius: number,
   pulse: number,
-  stake: number
+  stake: number,
+  edge: string | null = null
 ) {
   const r = radius * (0.92 + 0.08 * pulse)
 
@@ -492,6 +493,7 @@ export function drawSlotTrigger(
   ctx.font = 'bold 10px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
+  drawTextEdge(ctx, formatCents(stake), x, y + r + 6, edge)
   ctx.fillText(formatCents(stake), x, y + r + 6)
 }
 
@@ -561,7 +563,8 @@ export function drawSlotOverlay(
   spin: SlotSpinState,
   w: number,
   h: number,
-  globalTime: number
+  globalTime: number,
+  edge: string | null = null
 ) {
   const cx = w / 2
   const cy = h / 2
@@ -588,7 +591,9 @@ export function drawSlotOverlay(
   ctx.font = 'bold 10px system-ui'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText(`JACKPOT SPIN — STAKE ${formatCents(spin.stake)}`, cx, ry - 8)
+  const label = `JACKPOT SPIN — STAKE ${formatCents(spin.stake)}`
+  drawTextEdge(ctx, label, cx, ry - 8, edge)
+  ctx.fillText(label, cx, ry - 8)
 
   // Three reel slots
   const slotW = 46
@@ -648,17 +653,17 @@ export function drawSlotOverlay(
       ctx.fillStyle = isTriple ? '#facc15' : '#34d399'
       ctx.font = `bold ${isTriple ? 16 : 13}px monospace`
       ctx.textAlign = 'center'
+      const result = `${isTriple ? 'JACKPOT!' : 'WIN'} +${formatCents(spin.payout)}`
+      drawTextEdge(ctx, result, cx, cy + boxH / 2 + 20, edge)
       ctx.shadowColor = ctx.fillStyle
-      ctx.shadowBlur = 10
-      ctx.fillText(
-        isTriple ? `JACKPOT! +${formatCents(spin.payout)}` : `WIN +${formatCents(spin.payout)}`,
-        cx, cy + boxH / 2 + 20
-      )
+      ctx.shadowBlur = edge ? 0 : 10
+      ctx.fillText(result, cx, cy + boxH / 2 + 20)
       ctx.shadowBlur = 0
     } else {
       ctx.fillStyle = '#737373'
       ctx.font = '12px system-ui'
       ctx.textAlign = 'center'
+      drawTextEdge(ctx, 'No match — stake lost', cx, cy + boxH / 2 + 18, edge)
       ctx.fillText('No match — stake lost', cx, cy + boxH / 2 + 18)
     }
   }
@@ -666,7 +671,16 @@ export function drawSlotOverlay(
 
 // ── Effects ─────────────────────────────────────────────────────────────────
 
-export function drawFloatingTexts(ctx: CanvasRenderingContext2D, texts: FloatingText[]) {
+/** An outline behind text, for scenes too busy to read it on. */
+export function drawTextEdge(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, edge: string | null) {
+  if (!edge) return
+  ctx.strokeStyle = edge
+  ctx.lineWidth = 4
+  ctx.lineJoin = 'round'
+  ctx.strokeText(text, x, y)
+}
+
+export function drawFloatingTexts(ctx: CanvasRenderingContext2D, texts: FloatingText[], edge: string | null = null) {
   for (const ft of texts) {
     const alpha = 1 - ft.life / ft.maxLife
     ctx.globalAlpha = alpha
@@ -674,8 +688,9 @@ export function drawFloatingTexts(ctx: CanvasRenderingContext2D, texts: Floating
     ctx.font = 'bold 14px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
+    drawTextEdge(ctx, ft.text, ft.x, ft.y, edge)
     ctx.shadowColor = ft.color
-    ctx.shadowBlur = 6
+    ctx.shadowBlur = edge ? 0 : 6
     ctx.fillText(ft.text, ft.x, ft.y)
     ctx.shadowBlur = 0
   }

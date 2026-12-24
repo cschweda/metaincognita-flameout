@@ -22,16 +22,18 @@ function paint(canvas: HTMLCanvasElement, theme: VisualTheme) {
     multiplier: 1.5, phase: 'RUNNING', cashedOut: false, won: false, approach: 0, globalTime: 0, drift: false, reducedMotion: true
   })
   const color = theme.curveColor(1.5)
-  ctx.lineCap = 'round'
   for (const pass of theme.curve) {
     ctx.beginPath()
     ctx.moveTo(24, H - 22)
     ctx.quadraticCurveTo(150, H - 30, 236, 50)
     ctx.lineWidth = pass.width
+    ctx.lineCap = pass.dash ? 'butt' : 'round'
+    ctx.setLineDash(pass.dash ? [...pass.dash] : [])
     ctx.globalAlpha = pass.alpha
     ctx.strokeStyle = pass.color ?? color
     ctx.stroke()
   }
+  ctx.setLineDash([])
   ctx.globalAlpha = 1
   theme.drawFlyer(ctx, 240, 46, -0.75, color, 2, true, 0)
 }
@@ -85,6 +87,6 @@ canvas { display: block; width: 100%; height: auto; }
 span { display: block; padding: 0.35rem 0.25rem; }
 .compact { display: flex; flex-wrap: wrap; }
 .compact button { display: flex; align-items: center; }
-.compact canvas { width: 84px; }
-.compact span { padding: 0 0.7rem; }
+.compact canvas { width: 60px; }
+.compact span { padding: 0.35rem 0.5rem; }
 </style>

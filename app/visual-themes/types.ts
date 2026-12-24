@@ -1,6 +1,6 @@
 import type { BackgroundOptions, Particle } from '~/utils/canvas-draw'
 
-export type VisualThemeId = 'deep-space' | 'neon-arcade'
+export type VisualThemeId = 'deep-space' | 'neon-arcade' | 'sugar-rush'
 
 /**
  * What a look may react to. It is only ever told what is already on screen:
@@ -19,6 +19,8 @@ export interface CurvePass {
   alpha: number
   blur: number
   color?: string
+  /** Stripes across the line, as in setLineDash */
+  dash?: readonly number[]
 }
 
 /** The moving picture behind the game. One per canvas: it holds positions. */
@@ -66,6 +68,10 @@ export interface VisualTheme {
     target: string
     targetWidth: number
     hint: string
+    /** Outline for text drawn on the scene, where it needs one */
+    textEdge: string | null
+    /** Top of the side-game total, clear of any trim along the edge */
+    hudTop: number
   }
   /** CSS variables for the page around the canvas (see .look in main.css) */
   vars: Record<`--look-${string}`, string>

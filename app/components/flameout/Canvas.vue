@@ -8,7 +8,8 @@ import {
   drawCrate,
   drawSlotTrigger,
   drawSlotOverlay,
-  drawFloatingTexts
+  drawFloatingTexts,
+  drawTextEdge
 } from '~/utils/canvas-draw'
 import type { Particle } from '~/utils/canvas-draw'
 import { targetApproach } from '~/visual-themes'
@@ -291,7 +292,8 @@ function drawVariantTrail(
   for (const pass of theme.curve) {
     ctx.beginPath()
     ctx.lineWidth = pass.width
-    ctx.lineCap = 'round'
+    ctx.lineCap = pass.dash ? 'butt' : 'round'
+    ctx.setLineDash(pass.dash ? [...pass.dash] : [])
     ctx.lineJoin = 'round'
     let started = false
     for (const pt of points) {
@@ -312,6 +314,7 @@ function drawVariantTrail(
     ctx.shadowColor = pass.color ?? color
     ctx.shadowBlur = pass.blur
     ctx.stroke()
+    ctx.setLineDash([])
     ctx.shadowBlur = 0
     ctx.globalAlpha = 1
   }
@@ -325,7 +328,9 @@ function drawSideNetHud(ctx: CanvasRenderingContext2D, w: number, label: string)
   ctx.textBaseline = 'top'
   ctx.globalAlpha = 0.8
   const sign = sideNetThisRound > 0 ? '+' : ''
-  ctx.fillText(`${label}: ${sign}${formatCents(sideNetThisRound)}`, w - 12, 12)
+  const text = `${label}: ${sign}${formatCents(sideNetThisRound)}`
+  drawTextEdge(ctx, text, w - 12, theme.guides.hudTop, theme.guides.textEdge)
+  ctx.fillText(text, w - 12, theme.guides.hudTop)
   ctx.globalAlpha = 1
 }
 
@@ -335,6 +340,7 @@ function drawKeyHint(ctx: CanvasRenderingContext2D, currentMs: number, x: number
   ctx.fillStyle = theme.guides.hint
   ctx.font = '11px system-ui'
   ctx.textAlign = 'center'
+  drawTextEdge(ctx, text, x, cssH - 15, theme.guides.textEdge)
   ctx.fillText(text, x, cssH - 15)
   ctx.globalAlpha = 1
 }
@@ -510,7 +516,7 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
           }
         }
 
-        drawFloatingTexts(ctx, floatingTexts)
+        drawFloatingTexts(ctx, floatingTexts, theme.guides.textEdge)
 
         frameCount++
         if (frameCount % 2 === 0) spawnTrailParticle(jetX - 15, jetY, color)
@@ -539,7 +545,7 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
           if (tX < -20 || tX > w + 20) continue
           const tCurveY = yForMultiplier(smoothMultiplier(trigger.timeMs, store.settings.speedFactor), h, maxM)
           const tY = keepOnCanvas(tCurveY + trigger.yOffsetFrac * h, h)
-          drawSlotTrigger(ctx, tX, tY, trigger.radius, pulse, trigger.stake)
+          drawSlotTrigger(ctx, tX, tY, trigger.radius, pulse, trigger.stake, theme.guides.textEdge)
 
           if (activeSpin) continue
           const dx = jetX - tX
@@ -591,9 +597,9 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
         theme.drawParticles(ctx, particles)
 
         theme.drawFlyer(ctx, jetX, jetY, -0.05, color, 1.6, reducedMotion, globalTime)
-        drawFloatingTexts(ctx, floatingTexts)
+        drawFloatingTexts(ctx, floatingTexts, theme.guides.textEdge)
 
-        if (activeSpin) drawSlotOverlay(ctx, activeSpin, w, h, globalTime)
+        if (activeSpin) drawSlotOverlay(ctx, activeSpin, w, h, globalTime, theme.guides.textEdge)
 
         drawSideNetHud(ctx, w, 'Slots net')
         drawKeyHint(ctx, currentMs, jetX + 40, coarsePointer ? 'Drag to hit the golden slots' : '↑↓ Steer to hit the golden slots')
@@ -605,7 +611,8 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
       for (const pass of theme.curve) {
         ctx.beginPath()
         ctx.lineWidth = pass.width
-        ctx.lineCap = 'round'
+        ctx.lineCap = pass.dash ? 'butt' : 'round'
+        ctx.setLineDash(pass.dash ? [...pass.dash] : [])
         ctx.lineJoin = 'round'
         for (const pt of points) {
           const px = margin + (pt.x / maxTime) * (w - margin * 2)
@@ -621,6 +628,7 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
         ctx.shadowColor = pass.color ?? color
         ctx.shadowBlur = pass.blur
         ctx.stroke()
+        ctx.setLineDash([])
         ctx.shadowBlur = 0
         ctx.globalAlpha = 1
       }
@@ -673,10 +681,10 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
       ctx.stroke()
 
       theme.drawParticles(ctx, particles)
-      drawFloatingTexts(ctx, floatingTexts)
+      drawFloatingTexts(ctx, floatingTexts, theme.guides.textEdge)
 
       if (isJackpot.value && activeSpin) {
-        drawSlotOverlay(ctx, activeSpin, w, h, globalTime)
+        drawSlotOverlay(ctx, activeSpin, w, h, globalTime, theme.guides.textEdge)
       }
 
       drawSideNetHud(ctx, w, isGauntlet.value ? 'Crates' : 'Slots net')

@@ -40,7 +40,9 @@ export const DEEP_SPACE: VisualTheme = {
     plate: null,
     target: 'rgba(251,191,36,0.3)',
     targetWidth: 1,
-    hint: '#737373'
+    hint: '#737373',
+    textEdge: null,
+    hudTop: 12
   },
   vars: {}
 }

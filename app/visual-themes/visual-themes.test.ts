@@ -3,8 +3,9 @@ import { mount } from '@vue/test-utils'
 import LookPicker from '~/components/flameout/LookPicker.vue'
 import { LOOK_STORAGE_KEY } from '~/composables/useVisualTheme'
 import { VISUAL_THEMES, targetApproach, themeById } from '.'
-import { moodFor, verdict } from './neon-arcade'
+import { NEON_SKIES } from './neon-arcade'
 import { textColumns, textPixels } from './pixel-text'
+import { moodFor, verdict } from './scene-kit'
 
 describe('looks', () => {
   it('have an id each, and start on the original', () => {
@@ -19,7 +20,7 @@ describe('looks', () => {
   })
 })
 
-describe('Neon Arcade lettering', () => {
+describe('round lettering', () => {
   const end = (won: boolean, cashedOut: boolean) => verdict({ phase: 'CRASHED', won, cashedOut })
 
   it('says how the round ended', () => {
@@ -42,8 +43,8 @@ describe('Neon Arcade lettering', () => {
   })
 })
 
-describe('Neon Arcade follows the game', () => {
-  const mood = (phase: string, multiplier = 1, won = false) => moodFor({ phase, multiplier, won })
+describe('a scene that follows the game', () => {
+  const mood = (phase: string, multiplier = 1, won = false) => moodFor({ phase, multiplier, won }, NEON_SKIES)
 
   it('works harder as the multiplier climbs, up to a limit', () => {
     const [low, mid, high] = [1.1, 3, 10].map(m => mood('RUNNING', m))
