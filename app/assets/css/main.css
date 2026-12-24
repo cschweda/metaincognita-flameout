@@ -19,3 +19,10 @@
   --color-green-900: #0A5331;
   --color-green-950: #052E16;
 }
+
+/* The game screen's chosen look. A look sets only the variables it changes
+   (app/visual-themes); without them everything stays as it was. The frame is
+   a shadow because a border would change the size the canvas is drawn at. */
+.look { background: var(--look-page, none); }
+.look canvas { box-shadow: var(--look-frame, none); }
+.look .look-number { text-shadow: var(--look-number, none); }

@@ -90,7 +90,8 @@ Every game except the Ladder shares the same underlying crash point math and hou
 ### UI
 - Arcade-style setup screen in pixel art drawn as SVG, so nothing extra is downloaded. Each game has its own color and a demo that plays once and stops
 - Dark game and analysis screens (Bloomberg terminal aesthetic)
-- Animated canvas background: parallax starfield, nebula wisps, dynamic gradient sky that shifts with multiplier, horizon glow, vignette, screen shake on crash
+- **Looks:** swap the scenery on the setup screen or with the *Look* button in the game, even mid-round. **Deep Space** is the original; **Neon Arcade** is a synthwave city with a pixel jet, scanlines and block lettering. A look is pictures only and never touches odds, payouts or timing. The choice is remembered, and New Game keeps it
+- Deep Space background: parallax starfield, nebula wisps, dynamic gradient sky that shifts with multiplier, horizon glow, vignette, screen shake on crash
 - Branded SPA loading screen with animated progress bar (matches Metaincognita suite aesthetic)
 - Setup screen with game selector → Game screen with right-hand stats sidebar
 - Bottom navigation: Play, History, Analysis, and Learn pages with GitHub link
@@ -194,6 +195,7 @@ app/
   composables/
     useFlameoutEngine.ts       — Round state machine, cashout, timestamp-based timing, resume
     useFlameoutSound.ts        — Which sound each thing on screen makes
+    useVisualTheme.ts          — The chosen look, remembered apart from the session
     useFlameoutAnalytics.ts    — Session stats, distributions, probabilities
     useFlameoutStrategy.ts     — Betting systems, batch simulation
   stores/
@@ -215,6 +217,11 @@ app/
     analytics.ts               — Plausible event helper
     casinoAudio.ts             — The sounds themselves, shared by every Metaincognita casino app
     keyboard.ts                — When game shortcuts must stay out of the way
+  visual-themes/
+    index.ts, types.ts         — The list of looks, and what a look supplies
+    deep-space.ts              — The original starfield and jet
+    neon-arcade.ts             — Synthwave city, pixel jet, scanlines
+    pixel-text.ts              — Block capitals for arcade lettering
   components/
     AppHubLink.vue             — The link back to the Metaincognita hub
     SoundSwitches.vue          — The Game sound and Casino crowd switches
@@ -224,6 +231,7 @@ app/
     Predictor.vue              — The signal panel and its scoreboard
     GameScene.vue              — The demo on the setup screen
     PixelSprite.vue            — One pixel-art sprite
+    LookPicker.vue             — One tile per look, each drawn by the look itself
     HistoryStrip.vue           — Color-coded crash point badges
     HowToPlay.vue              — First-visit tutorial modal
     Stats.vue                  — Session/Probability sidebar

@@ -3,20 +3,15 @@ import { formatCents, JACKPOT_SPIN_MS } from '~/types/flameout'
 import type { GauntletItem, JackpotTrigger, FloatingText, SlotSpinState } from '~/types/flameout'
 import { smoothMultiplier } from '~/utils/flameout-math'
 import {
-  makeStars,
-  makeWisps,
-  drawBackground,
-  getColor,
   yForMultiplier,
-  drawJet,
   drawGauntletItem,
   drawCrate,
   drawSlotTrigger,
   drawSlotOverlay,
-  drawFloatingTexts,
-  drawParticles
+  drawFloatingTexts
 } from '~/utils/canvas-draw'
-import type { Star, Wisp, Particle } from '~/utils/canvas-draw'
+import type { Particle } from '~/utils/canvas-draw'
+import type { SceneState, VisualTheme } from '~/visual-themes'
 import {
   makeGauntletItem,
   openCrate,
@@ -38,6 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useFlameoutStore()
+const { theme: chosenTheme } = useVisualTheme()
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 
 const isGauntlet = computed(() => store.settings.gameMode === 'gauntlet')
@@ -53,8 +49,9 @@ let cssH = 0
 // Read fresh on every resize — dragging the window to a monitor with a
 // different pixel density must re-rasterize, not keep the old ratio.
 let dpr = 1
-let stars: Star[] = []
-let wisps: Wisp[] = []
+// The look being drawn. It decides pictures and colors, never the round.
+let theme: VisualTheme = chosenTheme.value
+let backdrop = theme.createBackdrop()
 let particles: Particle[] = []
 let curvePoints: { x: number, m: number }[] = []
 let frameCount = 0
@@ -97,10 +94,10 @@ function spawnTrailParticle(x: number, y: number, color: string) {
   })
 }
 
-function spawnCrashBurst(x: number, y: number) {
+function spawnBurst(x: number, y: number, { colors, count, size }: VisualTheme['burst']) {
   if (reducedMotion) return
-  for (let i = 0; i < 24; i++) {
-    const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.3
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3
     const speed = 1.5 + Math.random() * 3
     particles.push({
       x, y,
@@ -108,8 +105,8 @@ function spawnCrashBurst(x: number, y: number) {
       vy: Math.sin(angle) * speed,
       life: 0,
       maxLife: 500 + Math.random() * 500,
-      size: 3 + Math.random() * 4,
-      color: (['#ef4444', '#f97316', '#fbbf24', '#ffffff'] as const)[Math.floor(Math.random() * 4)] as string
+      size: size + Math.random() * 4,
+      color: colors[Math.floor(Math.random() * colors.length)]!
     })
   }
 }
@@ -290,7 +287,7 @@ function drawVariantTrail(
   color: string,
   maxM: number
 ) {
-  for (const pass of [{ width: 8, alpha: 0.12, blur: 20 }, { width: 3, alpha: 1, blur: 10 }]) {
+  for (const pass of theme.curve) {
     ctx.beginPath()
     ctx.lineWidth = pass.width
     ctx.lineCap = 'round'
@@ -308,9 +305,10 @@ function drawVariantTrail(
       }
     }
     ctx.lineTo(jetX, jetY)
-    ctx.strokeStyle = color
-    ctx.globalAlpha = pass.alpha
-    ctx.shadowColor = color
+    ctx.strokeStyle = pass.color ?? color
+    // The glow is a little fainter here, where there are items to see past it
+    ctx.globalAlpha = pass.alpha < 1 ? pass.alpha * 0.8 : 1
+    ctx.shadowColor = pass.color ?? color
     ctx.shadowBlur = pass.blur
     ctx.stroke()
     ctx.shadowBlur = 0
@@ -333,7 +331,7 @@ function drawSideNetHud(ctx: CanvasRenderingContext2D, w: number, label: string)
 function drawKeyHint(ctx: CanvasRenderingContext2D, currentMs: number, x: number, text: string) {
   if (currentMs >= 3000) return
   ctx.globalAlpha = Math.max(0, 1 - currentMs / 3000)
-  ctx.fillStyle = '#737373'
+  ctx.fillStyle = theme.guides.hint
   ctx.font = '11px system-ui'
   ctx.textAlign = 'center'
   ctx.fillText(text, x, cssH - 15)
@@ -362,17 +360,25 @@ function draw() {
     shakeIntensity = 0
   }
 
-  const round = store.currentRound
   const multiplier = drawnMultiplier()
 
-  drawBackground(ctx, w, h, {
+  const scene: SceneState = {
     multiplier,
     phase: store.phase,
     cashedOut: store.phase === 'CRASHED' && !store.exploded,
+    won: store.phase === 'CRASHED' && store.roundResult?.won === true,
     globalTime,
     drift: store.phase === 'RUNNING',
     reducedMotion
-  }, stars, wisps)
+  }
+  backdrop.draw(ctx, w, h, scene)
+  drawRound(ctx, w, h, multiplier)
+  theme.drawOverlay?.(ctx, w, h, scene)
+}
+
+function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multiplier: number) {
+  const round = store.currentRound
+  const { guides } = theme
 
   // The betting screen has no round yet (the crash point is drawn with the
   // bet) but still shows the grid and the auto-cashout line.
@@ -383,7 +389,7 @@ function draw() {
   const margin = 40
 
   // ── Grid lines ─────────────────────────────────────────────────────────
-  const gridAlpha = 0.04 + intensity * 0.04
+  const gridAlpha = guides.line[0] + intensity * guides.line[1]
   ctx.lineWidth = 1
   const gridMultipliers = [1, 1.5, 2, 3, 5, 10, 20, 50, 100].filter(m => m <= maxM * 1.2)
   for (const gm of gridMultipliers) {
@@ -394,9 +400,14 @@ function draw() {
       ctx.moveTo(0, y)
       ctx.lineTo(w, y)
       ctx.stroke()
-      ctx.fillStyle = `rgba(255,255,255,${0.15 + intensity * 0.1})`
       ctx.font = '10px monospace'
       ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      if (guides.plate) {
+        ctx.fillStyle = guides.plate
+        ctx.fillRect(1, y - 13, ctx.measureText(`${gm}×`).width + 6, 13)
+      }
+      ctx.fillStyle = `rgba(255,255,255,${guides.label[0] + intensity * guides.label[1]})`
       ctx.fillText(`${gm}×`, 4, y - 3)
     }
   }
@@ -405,8 +416,8 @@ function draw() {
   for (const target of store.targetLines) {
     if (target > maxM * 1.2) continue
     const acY = yForMultiplier(target, h, maxM)
-    ctx.strokeStyle = 'rgba(251,191,36,0.3)'
-    ctx.lineWidth = 1
+    ctx.strokeStyle = guides.target
+    ctx.lineWidth = guides.targetWidth
     ctx.setLineDash([4, 4])
     ctx.beginPath()
     ctx.moveTo(0, acY)
@@ -420,7 +431,7 @@ function draw() {
   // ── RUNNING phase ──────────────────────────────────────────────────────
   if (store.phase === 'RUNNING' && curvePoints.length > 1) {
     const points = curvePoints
-    const color = getColor(round.currentMultiplier)
+    const color = theme.curveColor(round.currentMultiplier)
     const currentMs = round.elapsedMs
 
     if (isVariantMode.value) {
@@ -501,10 +512,10 @@ function draw() {
 
         frameCount++
         if (frameCount % 2 === 0) spawnTrailParticle(jetX - 15, jetY, color)
-        drawParticles(ctx, particles)
+        theme.drawParticles(ctx, particles)
 
         // Fixed horizontal angle like Scramble/Zaxxon
-        drawJet(ctx, jetX, jetY, -0.05, color, 1.6, reducedMotion)
+        theme.drawFlyer(ctx, jetX, jetY, -0.05, color, 1.6, reducedMotion, globalTime)
 
         // Movement range indicator (subtle)
         ctx.strokeStyle = 'rgba(255,255,255,0.06)'
@@ -575,9 +586,9 @@ function draw() {
 
         frameCount++
         if (frameCount % 2 === 0) spawnTrailParticle(jetX - 15, jetY, color)
-        drawParticles(ctx, particles)
+        theme.drawParticles(ctx, particles)
 
-        drawJet(ctx, jetX, jetY, -0.05, color, 1.6, reducedMotion)
+        theme.drawFlyer(ctx, jetX, jetY, -0.05, color, 1.6, reducedMotion, globalTime)
         drawFloatingTexts(ctx, floatingTexts)
 
         if (activeSpin) drawSlotOverlay(ctx, activeSpin, w, h, globalTime)
@@ -589,7 +600,7 @@ function draw() {
       // ── Classic mode: curve tip at right edge ───────────────────────────
       const maxTime = points[points.length - 1]!.x || 1
 
-      for (const pass of [{ width: 8, alpha: 0.15, blur: 20 }, { width: 3, alpha: 1, blur: 10 }]) {
+      for (const pass of theme.curve) {
         ctx.beginPath()
         ctx.lineWidth = pass.width
         ctx.lineCap = 'round'
@@ -603,9 +614,9 @@ function draw() {
             ctx.lineTo(px, py)
           }
         }
-        ctx.strokeStyle = color
+        ctx.strokeStyle = pass.color ?? color
         ctx.globalAlpha = pass.alpha
-        ctx.shadowColor = color
+        ctx.shadowColor = pass.color ?? color
         ctx.shadowBlur = pass.blur
         ctx.stroke()
         ctx.shadowBlur = 0
@@ -625,8 +636,8 @@ function draw() {
         spawnTrailParticle(tipX - Math.cos(angle) * 10, tipY - Math.sin(angle) * 10, color)
       }
 
-      drawParticles(ctx, particles)
-      drawJet(ctx, tipX, tipY, angle, color, 1.4, reducedMotion)
+      theme.drawParticles(ctx, particles)
+      theme.drawFlyer(ctx, tipX, tipY, angle, color, 1.4, reducedMotion, globalTime)
     }
   }
 
@@ -635,7 +646,8 @@ function draw() {
     const points = curvePoints
     const maxTime = points[points.length - 1]!.x || 1
     const cashedOut = !store.exploded
-    const fadedColor = cashedOut ? 'rgba(52,211,153,0.4)' : 'rgba(239,68,68,0.4)'
+    const fadedRgb = cashedOut ? theme.curveAfter.won : theme.curveAfter.lost
+    const fadedColor = `rgba(${fadedRgb},0.4)`
 
     if (isVariantMode.value) {
       const finalMs = round.elapsedMs
@@ -658,7 +670,7 @@ function draw() {
       ctx.strokeStyle = fadedColor
       ctx.stroke()
 
-      drawParticles(ctx, particles)
+      theme.drawParticles(ctx, particles)
       drawFloatingTexts(ctx, floatingTexts)
 
       if (isJackpot.value && activeSpin) {
@@ -670,11 +682,11 @@ function draw() {
       if (cashedOut) {
         const curveY = yForMultiplier(round.currentMultiplier, h, maxM)
         ctx.globalAlpha = 0.6
-        drawJet(ctx, jetX, curveY + playerYOffset, -0.15, '#34d399', 1.6, reducedMotion)
+        theme.drawFlyer(ctx, jetX, curveY + playerYOffset, -0.15, `rgb(${fadedRgb})`, 1.6, reducedMotion, globalTime)
         ctx.globalAlpha = 1
       }
     } else {
-      for (const pass of [{ width: 6, alpha: cashedOut ? 'rgba(52,211,153,0.15)' : 'rgba(239,68,68,0.15)' }, { width: 2, alpha: fadedColor }]) {
+      for (const pass of [{ width: 6, alpha: `rgba(${fadedRgb},0.15)` }, { width: 2, alpha: fadedColor }]) {
         ctx.beginPath()
         ctx.lineWidth = pass.width
         for (const pt of points) {
@@ -690,7 +702,7 @@ function draw() {
         ctx.stroke()
       }
 
-      drawParticles(ctx, particles)
+      theme.drawParticles(ctx, particles)
 
       if (cashedOut) {
         const last = points[points.length - 1]!
@@ -701,7 +713,7 @@ function draw() {
         const prevY = yForMultiplier(prev.m, h, maxM)
         const angle = Math.atan2(tipY - prevY, tipX - prevX)
         ctx.globalAlpha = 0.6
-        drawJet(ctx, tipX, tipY, angle, '#34d399', 1.4, reducedMotion)
+        theme.drawFlyer(ctx, tipX, tipY, angle, `rgb(${fadedRgb})`, 1.4, reducedMotion, globalTime)
         ctx.globalAlpha = 1
       }
     }
@@ -784,7 +796,9 @@ watch(() => store.phase, (phase) => {
     curvePoints = []
     particles = []
   } else if (phase === 'CRASHED') {
-    if (curvePoints.length > 1 && store.exploded) {
+    // A loss gets the explosion alone; confetti is for money actually made
+    const party = store.roundResult?.won ? theme.celebration : null
+    if (curvePoints.length > 1 && (store.exploded || party)) {
       const points = curvePoints
       const last = points[points.length - 1]!
       const maxTime = last.x || 1
@@ -800,11 +814,22 @@ watch(() => store.phase, (phase) => {
           tipX = crashMargin + (last.x / maxTime) * (cssW - crashMargin * 2)
           tipY = yForMultiplier(last.m, cssH, maxM)
         }
-        spawnCrashBurst(tipX, tipY)
-        triggerShake(8, 0.92)
+        if (store.exploded) {
+          spawnBurst(tipX, tipY, theme.burst)
+          triggerShake(8, 0.92)
+        }
+        if (party) spawnBurst(tipX, tipY, party)
       }
     }
   }
+})
+
+// Changing the look mid-round swaps the picture and leaves the flight alone
+watch(chosenTheme, (next) => {
+  theme = next
+  backdrop = next.createBackdrop()
+  if (cssW > 0) backdrop.resize(cssW, cssH, dpr)
+  staticFrameDrawn = false
 })
 
 // ── Sizing ─────────────────────────────────────────────────────────────────
@@ -816,22 +841,12 @@ function syncCanvasSize() {
   if (!canvas) return
   const rect = canvas.getBoundingClientRect()
   if (rect.width === 0 || rect.height === 0) return
-  const previous = { w: cssW, h: cssH }
   cssW = rect.width
   cssH = rect.height
   dpr = window.devicePixelRatio || 1
   canvas.width = Math.max(1, Math.round(rect.width * dpr))
   canvas.height = Math.max(1, Math.round(rect.height * dpr))
-  if (stars.length === 0) {
-    stars = makeStars(cssW, cssH)
-    wisps = makeWisps(cssW, cssH)
-  } else {
-    // Stretch the same sky to the new size; a fresh one makes the stars jump
-    for (const body of [...stars, ...wisps]) {
-      body.x *= cssW / previous.w
-      body.y *= cssH / previous.h
-    }
-  }
+  backdrop.resize(cssW, cssH, dpr)
   staticFrameDrawn = false
   // Setting canvas.width clears it: repaint now, not a blank frame later
   draw()

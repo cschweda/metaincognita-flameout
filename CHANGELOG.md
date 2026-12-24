@@ -4,6 +4,10 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Looks:** the crash games can change their scenery, from the setup screen or the *Look* button in the game, even mid-round. **Neon Arcade** joins the original, now called Deep Space: a synthwave sunset over a scrolling grid, a pixel jet, a chunky explosion, and confetti only when a round made money. Pictures only: odds, payouts and timing are the same in every look
+
 ### Changed
 
 - Game sounds are a little louder than the casino crowd, as they are when you stand at the table. The quieter ones (chips, clicks, buttons) no longer get lost in it.

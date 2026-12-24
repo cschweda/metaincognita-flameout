@@ -200,25 +200,37 @@ function resumeGame() {
         class="flex flex-col gap-5 lg:grid lg:grid-cols-[1.35fr_1fr]"
         :style="{ '--game': look.color }"
       >
-        <!-- The screen: a short demo of the chosen game -->
-        <section
-          aria-live="polite"
-          class="screen"
-        >
-          <FlameoutGameScene
-            :game="gameMode"
-            class="block w-full aspect-[16/8] sm:aspect-[16/9]"
-          />
-          <div class="p-4 sm:p-5">
-            <h2 class="flex flex-wrap items-baseline gap-x-3 text-3xl font-black tracking-tight text-white">
-              {{ selected.name }}
-              <span class="game-text text-base font-bold tracking-normal">{{ selected.tagline }}</span>
-            </h2>
-            <p class="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-violet-100 sm:min-h-[3.2em]">
-              {{ selected.description }}
-            </p>
-          </div>
-        </section>
+        <div class="flex flex-col gap-3">
+          <!-- The screen: a short demo of the chosen game -->
+          <section
+            aria-live="polite"
+            class="screen"
+          >
+            <FlameoutGameScene
+              :game="gameMode"
+              class="block w-full aspect-[16/8] sm:aspect-[16/9] lg:aspect-[16/8]"
+            />
+            <div class="p-4 sm:p-5">
+              <h2 class="flex flex-wrap items-baseline gap-x-3 text-3xl font-black tracking-tight text-white">
+                {{ selected.name }}
+                <span class="game-text text-base font-bold tracking-normal">{{ selected.tagline }}</span>
+              </h2>
+              <p class="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-violet-100 sm:min-h-[3.2em]">
+                {{ selected.description }}
+              </p>
+            </div>
+          </section>
+
+          <!-- Beside the picture because that is all it changes -->
+          <fieldset class="look-row">
+            <legend class="sr-only">
+              Look
+            </legend>
+            <span aria-hidden="true">Look</span>
+            <FlameoutLookPicker compact />
+            <span class="note">{{ gameMode === 'ladder' ? 'The Ladder has a look of its own.' : 'Pictures only. Same odds.' }}</span>
+          </fieldset>
+        </div>
 
         <section
           aria-labelledby="settings"
@@ -304,7 +316,7 @@ function resumeGame() {
 
           <!-- Pinned to the bottom of the screen on narrow ones, which is why the
                section around it has no box of its own there -->
-          <div class="launch lg:mt-auto">
+          <div class="launch">
             <button
               class="start"
               @click="startGame"
@@ -440,6 +452,16 @@ fieldset legend {
   font-weight: 800;
   font-size: 0.95rem;
 }
+.look-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.look-row .note { color: #d3c8ff; font-weight: 400; font-size: 0.8rem }
 fieldset p {
   margin-top: 0.65rem;
   color: #d3c8ff;
