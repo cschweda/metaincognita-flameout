@@ -220,17 +220,18 @@ function resumeGame() {
               </p>
             </div>
           </section>
-
-          <!-- Beside the picture because that is all it changes -->
-          <fieldset class="look-row">
-            <legend class="sr-only">
-              Look
-            </legend>
-            <span aria-hidden="true">Look</span>
-            <FlameoutLookPicker compact />
-            <span class="note">{{ gameMode === 'ladder' ? 'The Ladder has a look of its own.' : 'Pictures only. Same odds.' }}</span>
-          </fieldset>
         </div>
+
+        <!-- Right after the picture, because that is all it changes; across both
+           columns on a desktop, where one is too narrow for every look -->
+        <fieldset class="look-row -mt-2 lg:order-last lg:col-span-2">
+          <legend class="sr-only">
+            Look
+          </legend>
+          <span aria-hidden="true">Look</span>
+          <FlameoutLookPicker compact />
+          <span class="note">{{ gameMode === 'ladder' ? 'The Ladder has a look of its own.' : 'Pictures only. Same odds.' }}</span>
+        </fieldset>
 
         <section
           aria-labelledby="settings"

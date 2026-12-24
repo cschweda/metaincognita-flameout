@@ -1,5 +1,5 @@
 import type { SidePieces } from '~/utils/canvas-draw'
-import { TAU, disc, outlined, starPath } from './scene-kit'
+import { TAU, disc, letters, outlined, plated, starPath, trace } from './scene-kit'
 import type { Ctx } from './scene-kit'
 
 export const NIGHT = '#120308'
@@ -10,24 +10,6 @@ export const RUBY = '#d01030'
 export const IVORY = '#fff8e0'
 /** Neon tubes and poker chips */
 export const TUBES = ['#ff3ea5', '#ffd23f', '#2de2ff', '#ff5a36', '#6dff6a', '#c77dff'] as const
-
-export function letters(ctx: Ctx, text: string, x: number, y: number, size: number, fill: string) {
-  ctx.font = `900 ${Math.round(size)}px system-ui`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = fill
-  ctx.fillText(text, x, y)
-}
-
-/** Polished metal: light, dark, light again */
-export function plated(ctx: Ctx, top: number, bottom: number): CanvasGradient {
-  const metal = ctx.createLinearGradient(0, top, 0, bottom)
-  metal.addColorStop(0, PALE_GOLD)
-  metal.addColorStop(0.45, GOLD)
-  metal.addColorStop(0.6, DARK_GOLD)
-  metal.addColorStop(1, '#ffe07a')
-  return metal
-}
 
 /** A poker chip, seen from above */
 export function chip(ctx: Ctx, x: number, y: number, r: number, color: string, turn = 0) {
@@ -44,13 +26,8 @@ export function chip(ctx: Ctx, x: number, y: number, r: number, color: string, t
   disc(ctx, x, y, r * 0.52, color)
 }
 
-function path(ctx: Ctx, x: number, y: number, r: number, points: readonly (readonly [number, number])[]) {
-  for (const [dx, dy] of points) ctx.lineTo(x + dx * r, y + dy * r)
-  ctx.closePath()
-}
-
 function brilliant(ctx: Ctx, x: number, y: number, r: number) {
-  outlined(ctx, '#7adfff', NIGHT, 3, () => path(ctx, x, y, r, [[-0.6, -0.75], [0.6, -0.75], [1, -0.2], [0, 0.95], [-1, -0.2]]))
+  outlined(ctx, '#7adfff', NIGHT, 3, () => trace(ctx, x, y, r, [[-0.6, -0.75], [0.6, -0.75], [1, -0.2], [0, 0.95], [-1, -0.2]]))
   for (const [fill, points] of [
     ['#ffffff', [[-0.6, -0.75], [0, -0.75], [-0.35, -0.2], [-1, -0.2]]],
     ['#c4f3ff', [[-0.35, -0.2], [0.35, -0.2], [0, 0.95]]],
@@ -58,7 +35,7 @@ function brilliant(ctx: Ctx, x: number, y: number, r: number) {
   ] as const) {
     ctx.fillStyle = fill
     ctx.beginPath()
-    path(ctx, x, y, r, points)
+    trace(ctx, x, y, r, points)
     ctx.fill()
   }
 }
@@ -148,8 +125,8 @@ export const VEGAS_PIECES: SidePieces = {
   symbol: (ctx, symbol, x, y, size) => {
     const r = size / 2
     if (symbol === '7') {
-      outlined(ctx, GOLD, NIGHT, 6, () => path(ctx, x, y, r, [[-0.75, -0.95], [0.8, -0.95], [0.8, -0.5], [0.1, 0.95], [-0.45, 0.95], [0.15, -0.4], [-0.75, -0.4]]))
-      outlined(ctx, RUBY, GOLD, 2, () => path(ctx, x, y, r, [[-0.65, -0.85], [0.7, -0.85], [0.7, -0.5], [0.04, 0.85], [-0.3, 0.85], [0.32, -0.5], [-0.65, -0.5]]))
+      outlined(ctx, GOLD, NIGHT, 6, () => trace(ctx, x, y, r, [[-0.75, -0.95], [0.8, -0.95], [0.8, -0.5], [0.1, 0.95], [-0.45, 0.95], [0.15, -0.4], [-0.75, -0.4]]))
+      outlined(ctx, RUBY, GOLD, 2, () => trace(ctx, x, y, r, [[-0.65, -0.85], [0.7, -0.85], [0.7, -0.5], [0.04, 0.85], [-0.3, 0.85], [0.32, -0.5], [-0.65, -0.5]]))
     } else if (symbol === 'cherry') {
       ctx.strokeStyle = '#167a36'
       ctx.lineWidth = 2.5

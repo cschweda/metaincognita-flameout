@@ -90,7 +90,7 @@ Every game except the Ladder shares the same underlying crash point math and hou
 ### UI
 - Arcade-style setup screen in pixel art drawn as SVG, so nothing extra is downloaded. Each game has its own color and a demo that plays once and stops
 - Dark game and analysis screens (Bloomberg terminal aesthetic)
-- **Looks:** swap the scenery on the setup screen or with the *Look* button in the game, even mid-round. **Deep Space** is the original; **Neon Arcade** is a synthwave city whose sky, sun, lights and speed follow the round live. **Sugar Rush** is a candy land drawn after Sugar Town in Metaincognita Slots, with a peppermint rocket and a lollipop sun that takes every result personally. **Vegas Meltdown** is a casino strip around a volcano that heats up with the multiplier, a gold-plated jet, and a sign whose bulbs fill as a target line gets near. Each look also has its own crates, reel symbols and reel cabinet. Scenery only ever reacts to what is already on screen, and a crate's picture is never told what is inside. A look is pictures only and never touches odds, payouts or timing. The choice is remembered, and New Game keeps it
+- **Looks:** swap the scenery on the setup screen or with the *Look* button in the game, even mid-round. **Deep Space** is the original; **Neon Arcade** is a synthwave city whose sky, sun, lights and speed follow the round live. **Sugar Rush** is a candy land drawn after Sugar Town in Metaincognita Slots, with a peppermint rocket and a lollipop sun that takes every result personally. **Vegas Meltdown** is a casino strip around a volcano that heats up with the multiplier, a gold-plated jet, and a sign whose bulbs fill as a target line gets near. **Dragon's Hoard** steals from a red dragon asleep on its gold, drawn after the slots game of the same name: it stirs as the multiplier climbs, lanterns light one by one toward a target line, and a loss wakes it. Each look also has its own crates, reel symbols and reel cabinet. Scenery only ever reacts to what is already on screen, and a crate's picture is never told what is inside. A look is pictures only and never touches odds, payouts or timing. The choice is remembered, and New Game keeps it
 - Deep Space background: parallax starfield, nebula wisps, dynamic gradient sky that shifts with multiplier, horizon glow, vignette, screen shake on crash
 - Branded SPA loading screen with animated progress bar (matches Metaincognita suite aesthetic)
 - Setup screen with game selector → Game screen with right-hand stats sidebar
@@ -223,7 +223,8 @@ app/
     neon-arcade.ts             — Synthwave city, pixel jet, scanlines
     sugar-rush.ts              — Candy land, peppermint rocket, melting icing
     vegas-meltdown.ts          — The strip, the volcano, fountains, gold-plated jet
-    neon-pieces.ts, sugar-pieces.ts, vegas-pieces.ts — Their crates, reel symbols and cabinets
+    dragons-hoard.ts           — The night valley, the sleeping dragon and its gold, jade dragon
+    *-pieces.ts                — Their crates, reel symbols and cabinets
     scene-kit.ts               — The mood that makes a scene follow the game, lettering, painting helpers
     pixel-text.ts              — Block capitals for arcade lettering
   components/

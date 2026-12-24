@@ -89,11 +89,9 @@ span { display: block; padding: 0.35rem 0.25rem; }
 .compact button { display: flex; align-items: center; }
 .compact canvas { width: 60px; }
 .compact span { padding: 0.35rem 0.5rem; }
-/* All of them on one line under the demo picture */
+/* All of them on one line on a desktop */
 @media (min-width: 1024px) {
-  .compact { gap: 0.3rem; }
-  .compact button { font-size: 0.7rem; }
-  .compact canvas { width: 36px; }
-  .compact span { padding: 0.15rem 0.35rem; }
+  .compact canvas { width: 48px; }
+  .compact span { padding: 0.2rem 0.45rem; }
 }
 </style>

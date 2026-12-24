@@ -1,5 +1,5 @@
 import type { SidePieces } from '~/utils/canvas-draw'
-import { TAU, disc, outlined, starPath } from './scene-kit'
+import { TAU, disc, letters, outlined, starPath } from './scene-kit'
 import type { Ctx } from './scene-kit'
 
 export const PLUM = '#4a0638'
@@ -64,14 +64,6 @@ function foil(ctx: Ctx, x: number, y: number, r: number) {
   ctx.beginPath()
   ctx.arc(x, y, r * 0.7, Math.PI * 1.05, Math.PI * 1.45)
   ctx.stroke()
-}
-
-function letters(ctx: Ctx, text: string, x: number, y: number, size: number, fill: string) {
-  ctx.font = `900 ${Math.round(size)}px system-ui`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = fill
-  ctx.fillText(text, x, y)
 }
 
 /** Everything from the sweet shop, the bad things included. */

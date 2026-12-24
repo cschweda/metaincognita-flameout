@@ -57,6 +57,30 @@ export function scatter(seed: number): () => number {
   }
 }
 
+export function letters(ctx: Ctx, text: string, x: number, y: number, size: number, fill: string) {
+  ctx.font = `900 ${Math.round(size)}px system-ui`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = fill
+  ctx.fillText(text, x, y)
+}
+
+/** Polished metal: light, dark, light again */
+export function plated(ctx: Ctx, top: number, bottom: number): CanvasGradient {
+  const metal = ctx.createLinearGradient(0, top, 0, bottom)
+  metal.addColorStop(0, '#fff3b0')
+  metal.addColorStop(0.45, '#ffd23f')
+  metal.addColorStop(0.6, '#b8720a')
+  metal.addColorStop(1, '#ffe07a')
+  return metal
+}
+
+/** A closed outline through points given in units of `r`. */
+export function trace(ctx: Ctx, x: number, y: number, r: number, points: readonly (readonly [number, number])[]) {
+  for (const [dx, dy] of points) ctx.lineTo(x + dx * r, y + dy * r)
+  ctx.closePath()
+}
+
 // ── Mood: the scene follows the game ────────────────────────────────────────
 
 type Rgb = readonly [number, number, number]

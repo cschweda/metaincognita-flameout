@@ -1,7 +1,7 @@
 import type { Particle } from '~/utils/canvas-draw'
-import { TAU, createMoodClock, disc, drawLettering, drawSky, moodFor, outlined, picture, scatter, sky, starPath, verdict } from './scene-kit'
+import { TAU, createMoodClock, disc, drawLettering, drawSky, letters, moodFor, outlined, picture, plated, scatter, sky, starPath, verdict } from './scene-kit'
 import type { Ctx, Skies } from './scene-kit'
-import { DARK_GOLD, GOLD, IVORY, NIGHT, PALE_GOLD, RUBY, TUBES, VEGAS_PIECES, chip, letters, plated } from './vegas-pieces'
+import { DARK_GOLD, GOLD, IVORY, NIGHT, PALE_GOLD, RUBY, TUBES, VEGAS_PIECES, chip } from './vegas-pieces'
 import type { Backdrop, SceneState, VisualTheme } from './types'
 
 const VEGAS_SKIES: Skies = {
