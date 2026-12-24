@@ -1,7 +1,7 @@
 import type { Particle } from '~/utils/canvas-draw'
-import { createMoodClock, drawLettering, drawSky, moodFor, picture, scatter, sky, verdict } from './scene-kit'
+import { TAU, createMoodClock, disc, drawLettering, drawSky, moodFor, picture, scatter, sky, verdict } from './scene-kit'
 import type { Ctx, Skies } from './scene-kit'
-import { CANDY, CHOCOLATE, PINK, PLUM, SUGAR_PIECES, TAU, WHITE, disc, swirl } from './sugar-pieces'
+import { CANDY, CHOCOLATE, PINK, PLUM, SUGAR_PIECES, WHITE, swirl } from './sugar-pieces'
 import type { Backdrop, SceneState, VisualTheme } from './types'
 
 // The candy land of Sugar Town, in Metaincognita Slots, redrawn to be flown over.

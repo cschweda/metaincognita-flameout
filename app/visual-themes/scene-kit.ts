@@ -4,6 +4,36 @@ import type { SceneState } from './types'
 /** What the livelier looks share: painting helpers, lettering, and the mood
  *  that makes a scene follow the game. */
 export type Ctx = CanvasRenderingContext2D
+export const TAU = Math.PI * 2
+
+export function disc(c: Ctx, x: number, y: number, r: number, fill: string) {
+  c.fillStyle = fill
+  c.beginPath()
+  c.arc(x, y, r, 0, TAU)
+  c.fill()
+}
+
+/** A filled shape with a line around it. The path closes itself: closing again
+ *  after a roundRect leaves a dot at its corner. */
+export function outlined(c: Ctx, fill: string | CanvasGradient, line: string, width: number, path: () => void) {
+  c.beginPath()
+  path()
+  c.lineJoin = 'round'
+  c.lineWidth = width
+  c.strokeStyle = line
+  c.stroke()
+  c.fillStyle = fill
+  c.fill()
+}
+
+export function starPath(ctx: Ctx, x: number, y: number, r: number, inner = 0.55) {
+  for (let i = 0; i < 10; i++) {
+    const a = i * TAU / 10 - Math.PI / 2
+    const reach = i % 2 ? r * inner : r
+    ctx.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach)
+  }
+  ctx.closePath()
+}
 
 /** An off-screen picture in CSS pixels, sharp at the screen's density. */
 export function picture(w: number, h: number, dpr: number, paint: (c: Ctx) => void): HTMLCanvasElement {
@@ -127,6 +157,7 @@ export interface LetterStyle {
   round?: boolean
 }
 
+/** Returns where the letters went, for looks that do more to them. */
 export function drawLettering(ctx: Ctx, w: number, h: number, text: string, style: LetterStyle) {
   const px = Math.max(2, Math.floor(Math.min(w * 0.62 / textColumns(text), h * 0.2 / TEXT_ROWS)))
   const left = Math.round((w - textColumns(text) * px) / 2)
@@ -152,4 +183,5 @@ export function drawLettering(ctx: Ctx, w: number, h: number, text: string, styl
   layer(0, 0, edge, () => style.edge)
   layer(0, 0, Math.max(1, Math.round(px * 0.25)), () => style.ink)
   layer(0, 0, 0, style.face)
+  return { left, top, px, cells }
 }

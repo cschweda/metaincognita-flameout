@@ -1,6 +1,6 @@
 import type { BackgroundOptions, Particle, SidePieces } from '~/utils/canvas-draw'
 
-export type VisualThemeId = 'deep-space' | 'neon-arcade' | 'sugar-rush'
+export type VisualThemeId = 'deep-space' | 'neon-arcade' | 'sugar-rush' | 'vegas-meltdown'
 
 /**
  * What a look may react to. It is only ever told what is already on screen:

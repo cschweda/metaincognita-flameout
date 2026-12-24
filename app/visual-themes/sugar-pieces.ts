@@ -1,19 +1,12 @@
 import type { SidePieces } from '~/utils/canvas-draw'
+import { TAU, disc, outlined, starPath } from './scene-kit'
 import type { Ctx } from './scene-kit'
 
-export const TAU = Math.PI * 2
 export const PLUM = '#4a0638'
 export const PINK = '#ff3f8f'
 export const WHITE = '#ffffff'
 export const CHOCOLATE = '#4a200c'
 export const CANDY = ['#ff3f8f', '#ffb01f', '#35c8ff', '#4dff9c', '#b04cff', '#ffe45c'] as const
-
-export function disc(c: Ctx, x: number, y: number, r: number, fill: string) {
-  c.fillStyle = fill
-  c.beginPath()
-  c.arc(x, y, r, 0, TAU)
-  c.fill()
-}
 
 export function swirl(c: Ctx, x: number, y: number, r: number, turn: number) {
   disc(c, x, y, r * 1.08, '#c0187a')
@@ -30,27 +23,8 @@ export function swirl(c: Ctx, x: number, y: number, r: number, turn: number) {
   }
 }
 
-/** A filled shape with the same dark line around it as the rocket. The path
- *  closes itself: closing again after a roundRect leaves a dot at its corner. */
-function shape(ctx: Ctx, fill: string, path: () => void, line = 3) {
-  ctx.beginPath()
-  path()
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = line
-  ctx.strokeStyle = PLUM
-  ctx.stroke()
-  ctx.fillStyle = fill
-  ctx.fill()
-}
-
-function starPath(ctx: Ctx, x: number, y: number, r: number, inner = 0.55) {
-  for (let i = 0; i < 10; i++) {
-    const a = i * TAU / 10 - Math.PI / 2
-    const reach = i % 2 ? r * inner : r
-    ctx.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach)
-  }
-  ctx.closePath()
-}
+/** A filled shape with the same dark line around it as the rocket. */
+const shape = (ctx: Ctx, fill: string, path: () => void, line = 3) => outlined(ctx, fill, PLUM, line, path)
 
 /** A gummy star */
 function gummyStar(ctx: Ctx, x: number, y: number, r: number) {
