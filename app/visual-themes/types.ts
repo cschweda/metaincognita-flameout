@@ -1,4 +1,4 @@
-import type { BackgroundOptions, Particle } from '~/utils/canvas-draw'
+import type { BackgroundOptions, Particle, SidePieces } from '~/utils/canvas-draw'
 
 export type VisualThemeId = 'deep-space' | 'neon-arcade' | 'sugar-rush'
 
@@ -52,6 +52,8 @@ export interface VisualTheme {
     reducedMotion: boolean,
     time: number
   ) => void
+  /** Crates, slot triggers and reels */
+  pieces: SidePieces
   drawParticles: (ctx: CanvasRenderingContext2D, particles: Particle[]) => void
   burst: { colors: readonly string[], count: number, size: number }
   /** Confetti for a round that made money; null for none. Never for a loss. */

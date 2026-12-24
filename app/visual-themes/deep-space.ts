@@ -1,4 +1,4 @@
-import { drawBackground, drawJet, drawParticles, getColor, makeStars, makeWisps } from '~/utils/canvas-draw'
+import { PLAIN_PIECES, drawBackground, drawJet, drawParticles, getColor, makeStars, makeWisps } from '~/utils/canvas-draw'
 import type { Star, Wisp } from '~/utils/canvas-draw'
 import type { VisualTheme } from './types'
 
@@ -31,6 +31,7 @@ export const DEEP_SPACE: VisualTheme = {
   curve: [{ width: 8, alpha: 0.15, blur: 20 }, { width: 3, alpha: 1, blur: 10 }],
   curveAfter: { won: '52,211,153', lost: '239,68,68' },
   drawFlyer: drawJet,
+  pieces: PLAIN_PIECES,
   drawParticles,
   burst: { colors: ['#ef4444', '#f97316', '#fbbf24', '#ffffff'], count: 24, size: 3 },
   celebration: null,

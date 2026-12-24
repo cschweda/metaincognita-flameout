@@ -1,19 +1,11 @@
 import type { Particle } from '~/utils/canvas-draw'
 import { SPRITES, pixels } from '~/utils/pixel-art'
+import { CYAN, INK, LIME, NEON_PIECES, ORANGE, PINK, RAINBOW, RED, YELLOW } from './neon-pieces'
 import { createMoodClock, drawLettering, drawSky, heatOf, mix, moodFor, picture, scatter, sky, verdict } from './scene-kit'
 import type { Skies } from './scene-kit'
 import type { Backdrop, SceneState, VisualTheme } from './types'
 
 type Ctx = CanvasRenderingContext2D
-
-const INK = '#12023a'
-const PINK = '#ff2fa0'
-const CYAN = '#2df6ff'
-const LIME = '#7cff4f'
-const YELLOW = '#ffe74a'
-const ORANGE = '#ff9a2e'
-const RED = '#ff3b6b'
-const RAINBOW = [RED, ORANGE, YELLOW, LIME, CYAN, '#9a7bff', PINK] as const
 
 /** Where the floor meets the sky, as a share of the height */
 const HORIZON = 0.7
@@ -458,6 +450,7 @@ export const NEON_ARCADE: VisualTheme = {
   ],
   curveAfter: { won: '45,246,255', lost: '255,59,107' },
   drawFlyer,
+  pieces: NEON_PIECES,
   drawParticles: drawPixelParticles,
   burst: { colors: [RED, ORANGE, YELLOW, '#ffffff', PINK], count: 120, size: 13 },
   celebration: { colors: [CYAN, LIME, YELLOW, PINK, '#ffffff'], count: 110, size: 9 },

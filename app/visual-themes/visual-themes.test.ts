@@ -3,6 +3,8 @@ import { mount } from '@vue/test-utils'
 import LookPicker from '~/components/flameout/LookPicker.vue'
 import { LOOK_STORAGE_KEY } from '~/composables/useVisualTheme'
 import { VISUAL_THEMES, targetApproach, themeById } from '.'
+import { GAUNTLET_ITEM_DEFS, SLOT_SYMBOLS } from '~/types/flameout'
+import type { GauntletItemType } from '~/types/flameout'
 import { NEON_SKIES } from './neon-arcade'
 import { textColumns, textPixels } from './pixel-text'
 import { moodFor, verdict } from './scene-kit'
@@ -40,6 +42,36 @@ describe('round lettering', () => {
       expect(cells.length).toBeGreaterThan(0)
       expect(Math.max(...cells.map(cell => cell.x))).toBeLessThan(textColumns(text))
     }
+  })
+})
+
+describe('side-game pieces', () => {
+  /** Every call and setting a drawing makes, in order */
+  const trace = (draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const log: string[] = []
+    const gradient = { addColorStop: (...args: unknown[]) => log.push(`stop ${args.join()}`) }
+    draw(new Proxy({}, {
+      get: (_, key) => (...args: unknown[]) => {
+        log.push(`${String(key)} ${args.join()}`)
+        return gradient
+      },
+      set: (_, key, value) => {
+        log.push(`${String(key)} = ${typeof value === 'object' ? 'gradient' : value}`)
+        return true
+      }
+    }) as CanvasRenderingContext2D)
+    return log.join('\n')
+  }
+
+  it.each(VISUAL_THEMES.map(theme => [theme.name, theme.pieces] as const))('%s tells every item and symbol apart', (_, pieces) => {
+    const types = Object.keys(GAUNTLET_ITEM_DEFS) as GauntletItemType[]
+    expect(new Set(types.map(type => trace(ctx => pieces.item(ctx, type, 50, 50, 13)))).size).toBe(types.length)
+    expect(new Set(SLOT_SYMBOLS.map(symbol => trace(ctx => pieces.symbol(ctx, symbol, 50, 50, 28)))).size).toBe(SLOT_SYMBOLS.length)
+  })
+
+  it.each(VISUAL_THEMES.map(theme => [theme.name, theme.pieces] as const))('%s draws every sealed crate the same', (_, pieces) => {
+    const crate = () => trace(ctx => pieces.crate(ctx, 50, 50, 13))
+    expect(crate()).toBe(crate())
   })
 })
 

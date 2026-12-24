@@ -1,16 +1,11 @@
 import type { Particle } from '~/utils/canvas-draw'
 import { createMoodClock, drawLettering, drawSky, moodFor, picture, scatter, sky, verdict } from './scene-kit'
 import type { Ctx, Skies } from './scene-kit'
+import { CANDY, CHOCOLATE, PINK, PLUM, SUGAR_PIECES, TAU, WHITE, disc, swirl } from './sugar-pieces'
 import type { Backdrop, SceneState, VisualTheme } from './types'
 
 // The candy land of Sugar Town, in Metaincognita Slots, redrawn to be flown over.
 
-const TAU = Math.PI * 2
-const PLUM = '#4a0638'
-const PINK = '#ff3f8f'
-const WHITE = '#ffffff'
-const CHOCOLATE = '#4a200c'
-const CANDY = ['#ff3f8f', '#ffb01f', '#35c8ff', '#4dff9c', '#b04cff', '#ffe45c'] as const
 const RAINBOW = ['#ff5a7a', '#ff9a3a', '#ffe45c', '#5ade7a', '#4ab8ff', '#8a7aff', '#e07aff'] as const
 
 const SUGAR_SKIES: Skies = {
@@ -26,29 +21,7 @@ const SUGAR_SKIES: Skies = {
 /** Where the hills start, as a share of the height */
 const HORIZON = 0.66
 
-function disc(c: Ctx, x: number, y: number, r: number, fill: string) {
-  c.fillStyle = fill
-  c.beginPath()
-  c.arc(x, y, r, 0, TAU)
-  c.fill()
-}
-
 // ── Candy ───────────────────────────────────────────────────────────────────
-
-function swirl(c: Ctx, x: number, y: number, r: number, turn: number) {
-  disc(c, x, y, r * 1.08, '#c0187a')
-  disc(c, x, y, r, WHITE)
-  for (let i = 0; i < 6; i++) {
-    const a = turn + i * TAU / 6
-    c.fillStyle = CANDY[i % 3]!
-    c.beginPath()
-    c.moveTo(x, y)
-    c.quadraticCurveTo(x + Math.cos(a + 0.5) * r * 0.7, y + Math.sin(a + 0.5) * r * 0.7, x + Math.cos(a) * r, y + Math.sin(a) * r)
-    c.arc(x, y, r, a, a + TAU / 12)
-    c.quadraticCurveTo(x + Math.cos(a + 1) * r * 0.6, y + Math.sin(a + 1) * r * 0.6, x, y)
-    c.fill()
-  }
-}
 
 function lollipop(c: Ctx, x: number, bottom: number, r: number, height: number, turn: number) {
   c.fillStyle = '#e8b8d4'
@@ -377,7 +350,6 @@ function drawFlyer(
     ctx.fillStyle = fill
     ctx.beginPath()
     path()
-    ctx.closePath()
     ctx.stroke()
     ctx.fill()
   }
@@ -386,6 +358,7 @@ function drawFlyer(
       ctx.moveTo(-4, side * 6)
       ctx.lineTo(-17, side * 15)
       ctx.lineTo(-14, side * 5)
+      ctx.closePath()
     })
   }
   const body = () => ctx.roundRect(-15, -7.5, 25, 15, 5)
@@ -408,6 +381,7 @@ function drawFlyer(
     ctx.moveTo(8, -8)
     ctx.quadraticCurveTo(21, -7, 22, 0)
     ctx.quadraticCurveTo(21, 7, 8, 8)
+    ctx.closePath()
   })
   disc(ctx, 14, -3, 1.6, '#ffffffdd')
   disc(ctx, 0, 0, 4.6, PLUM)
@@ -544,6 +518,7 @@ export const SUGAR_RUSH: VisualTheme = {
   ],
   curveAfter: { won: '74,6,56', lost: '255,138,192' },
   drawFlyer,
+  pieces: SUGAR_PIECES,
   drawParticles: drawSprinkles,
   burst: { colors: [...CANDY, WHITE], count: 120, size: 8 },
   celebration: { colors: CANDY, count: 110, size: 6 },

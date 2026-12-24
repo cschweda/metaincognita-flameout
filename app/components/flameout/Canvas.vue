@@ -4,8 +4,6 @@ import type { GauntletItem, JackpotTrigger, FloatingText, SlotSpinState } from '
 import { smoothMultiplier } from '~/utils/flameout-math'
 import {
   yForMultiplier,
-  drawGauntletItem,
-  drawCrate,
   drawSlotTrigger,
   drawSlotOverlay,
   drawFloatingTexts,
@@ -464,14 +462,14 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
             // The reveal: what the crate held, fading as it scrolls away
             if (item.opened && item.opened.type !== 'empty') {
               ctx.globalAlpha = Math.max(0, 1 - (currentMs - item.timeMs) / 900)
-              drawGauntletItem(ctx, item.opened.type, itemX, itemY, item.radius, pulse)
+              theme.pieces.item(ctx, item.opened.type, itemX, itemY, item.radius * (0.9 + 0.1 * pulse))
               ctx.shadowBlur = 0
               ctx.globalAlpha = 1
             }
             continue
           }
 
-          drawCrate(ctx, itemX, itemY, item.radius, pulse)
+          theme.pieces.crate(ctx, itemX, itemY, item.radius * (0.92 + 0.08 * pulse))
 
           const dx = jetX - itemX
           const dy = jetY - itemY
@@ -545,7 +543,7 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
           if (tX < -20 || tX > w + 20) continue
           const tCurveY = yForMultiplier(smoothMultiplier(trigger.timeMs, store.settings.speedFactor), h, maxM)
           const tY = keepOnCanvas(tCurveY + trigger.yOffsetFrac * h, h)
-          drawSlotTrigger(ctx, tX, tY, trigger.radius, pulse, trigger.stake, theme.guides.textEdge)
+          drawSlotTrigger(ctx, tX, tY, trigger.radius, pulse, trigger.stake, theme.pieces, theme.guides.textEdge)
 
           if (activeSpin) continue
           const dx = jetX - tX
@@ -599,7 +597,7 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
         theme.drawFlyer(ctx, jetX, jetY, -0.05, color, 1.6, reducedMotion, globalTime)
         drawFloatingTexts(ctx, floatingTexts, theme.guides.textEdge)
 
-        if (activeSpin) drawSlotOverlay(ctx, activeSpin, w, h, globalTime, theme.guides.textEdge)
+        if (activeSpin) drawSlotOverlay(ctx, activeSpin, w, h, globalTime, theme.pieces, theme.guides.textEdge, reducedMotion)
 
         drawSideNetHud(ctx, w, 'Slots net')
         drawKeyHint(ctx, currentMs, jetX + 40, coarsePointer ? 'Drag to hit the golden slots' : '↑↓ Steer to hit the golden slots')
@@ -684,7 +682,7 @@ function drawRound(ctx: CanvasRenderingContext2D, w: number, h: number, multipli
       drawFloatingTexts(ctx, floatingTexts, theme.guides.textEdge)
 
       if (isJackpot.value && activeSpin) {
-        drawSlotOverlay(ctx, activeSpin, w, h, globalTime, theme.guides.textEdge)
+        drawSlotOverlay(ctx, activeSpin, w, h, globalTime, theme.pieces, theme.guides.textEdge, reducedMotion)
       }
 
       drawSideNetHud(ctx, w, isGauntlet.value ? 'Crates' : 'Slots net')
