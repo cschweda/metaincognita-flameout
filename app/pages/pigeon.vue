@@ -29,6 +29,7 @@ let settling: ReturnType<typeof setTimeout> | undefined
 
 const flying = computed(() => shown.value.phase === 'flying')
 const locked = computed(() => hopping.value || flying.value)
+const lost = computed(() => !hopping.value && shown.value.phase === 'soaked')
 const busted = computed(() => !locked.value && shown.value.balance < DEFAULT_SETTINGS.minBet)
 
 // Its own clock tick for the label; the canvas reads the same function
@@ -185,23 +186,34 @@ onUnmounted(() => {
       v-if="store.active"
       class="mx-auto flex w-full max-w-[1080px] flex-col gap-3"
     >
-      <header class="flex flex-wrap items-baseline justify-between gap-x-6">
+      <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h1 class="title">
           Fountain Pigeon
         </h1>
-        <p class="font-mono text-lg font-bold text-white">
-          {{ formatCents(shown.balance) }}
+        <p class="bankroll">
+          <span class="text-base font-bold text-violet-100">Bankroll</span>
+          <strong>{{ formatCents(shown.balance) }}</strong>
           <span
-            class="text-sm"
+            class="text-base font-bold"
             :class="profit >= 0 ? 'text-lime-300' : 'text-rose-200'"
-          >({{ signed(profit) }})</span>
+          >{{ signed(profit) }}</span>
         </p>
       </header>
 
-      <FlameoutPigeonScene
-        :view="view"
-        class="scene"
-      />
+      <div class="relative">
+        <FlameoutPigeonScene
+          :view="view"
+          class="scene"
+        />
+        <!-- The panel below announces the same thing in words -->
+        <p
+          v-if="lost"
+          class="lost"
+          aria-hidden="true"
+        >
+          Lost {{ formatCents(shown.bet) }}
+        </p>
+      </div>
 
       <section class="panel controls">
         <div class="min-w-0">
@@ -415,6 +427,36 @@ onUnmounted(() => {
   box-shadow: 0 0 0 3px #ffe83f, 0 0 0 7px #ff2f9a, 0 0 0 10px #35f0ff, 0 0 34px 10px #ff3fc866;
   margin-block: 8px;
 }
+.bankroll { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; padding: 0.3rem 1rem; border: 3px solid #ffe83f; border-radius: 12px; background: #2a0a5c; font-variant-numeric: tabular-nums; }
+.bankroll strong { color: #fff; font-size: clamp(2rem, 6vw, 3rem); font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
+/* Over the sky, clear of the pigeon and its sign */
+.lost {
+  position: absolute;
+  top: 7%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.1em 0.45em;
+  border: 4px solid #fff;
+  border-radius: 14px;
+  background: #c4123f;
+  box-shadow: 0 6px 0 #14043a;
+  color: #fff;
+  font-size: clamp(1.9rem, 7vw, 4.25rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Where there is room, off to the side of the falling pigeon */
+@media (min-width: 768px) {
+  .lost { left: 60%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lost { animation: slam 260ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+}
+@keyframes slam { from { opacity: 0; transform: scale(1.7); } }
 .panel { padding: 0.8rem 1rem; border: 2px solid #ff7ad0; border-radius: 12px; background: #2a0a5cf2; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
 .controls > :first-child { flex: 1 1 300px; }

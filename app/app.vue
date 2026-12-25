@@ -106,7 +106,7 @@ useSeoMeta({
   ogImage: `${SITE}/og.png`,
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogImageAlt: 'Flameout Simulator — a multiplier curve climbing toward a crash',
+  ogImageAlt: 'Flameout: a gold rocket climbing through a candy land, a neon city and a volcano on the Vegas strip, past a small pigeon in goggles',
   twitterCard: 'summary_large_image'
 })
 </script>

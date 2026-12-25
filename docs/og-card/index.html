@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flameout social card</title>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: #1f1150; }
+  body { position: relative; font-family: system-ui, sans-serif; }
+  canvas { position: absolute; inset: 0; width: 1200px; height: 630px; }
+  .sign {
+    position: absolute; left: 44px; top: 44px;
+    padding: 30px 34px 26px;
+    border: 6px solid #ffd23f; border-radius: 18px;
+    background: #140a37;
+    box-shadow: 0 0 0 6px #ff2f9a, 0 0 0 12px #35f0ff, 0 14px 40px #000a;
+  }
+  svg { display: block; width: 560px; height: auto; }
+  p { margin-top: 20px; color: #fff; font-size: 31px; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; }
+  p span { color: #ffd23f; }
+</style>
+</head>
+<body>
+  <canvas></canvas>
+  <div class="sign">
+    <svg shape-rendering="crispEdges"></svg>
+    <p>Cash out before the crash.<br><span>See why the house always wins.</span></p>
+  </div>
+  <script type="module" src="./card.ts"></script>
+</body>
+</html>

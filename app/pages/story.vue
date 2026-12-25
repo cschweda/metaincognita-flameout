@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { GAME_MODES } from '~/types/flameout'
+import { LISTED_GAMES } from '~/types/flameout'
 import { GAME_LOOKS } from '~/utils/pixel-art'
 import { GAME_STORIES } from '~/utils/game-stories'
 import { gameInfo } from '~/utils/current-game'
 
 useSeoMeta({
   title: 'The Story Behind Each Game | Flameout',
-  description: 'Where crash games, hedged bets, short selling, skill slots, fake predictors and superstitious pigeons come from, and what each one does to the person playing.'
+  description: 'Where crash games, hedged bets, short selling, skill slots and superstitious pigeons come from, and what each one does to the person playing.'
 })
 
 const { game } = useGameBooks()
 const story = computed(() => GAME_STORIES[game.value])
-const next = computed(() => GAME_MODES[(GAME_MODES.findIndex(mode => mode.id === game.value) + 1) % GAME_MODES.length]!)
+const next = computed(() => LISTED_GAMES[(LISTED_GAMES.findIndex(mode => mode.id === game.value) + 1) % LISTED_GAMES.length]!)
 </script>
 
 <template>

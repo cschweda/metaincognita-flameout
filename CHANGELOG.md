@@ -13,6 +13,10 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- **Fountain Pigeon:** the bankroll is now the biggest number on the page, and a soaking puts the amount lost in large type across the scene
+- **New social card**, drawn by the game's own artwork code (`docs/og-card`): one flight through Sugar Rush, Neon Arcade and Vegas Meltdown, with the pigeon looking on
+- The *Look* choice on the setup screen appears only for the crash games. The Ladder and Fountain Pigeon draw their own scenery, so it did nothing there
+- **Predictor is hidden for now:** it is off the setup screen and the Stats, Lab, History and Story lists. A saved Predictor session can still be resumed
 - **Analysis is now two pages.** The session figures moved to Stats and the Strategy Lab moved to the Classic Lab. Old `/analysis` links go to Stats
 - The engine is rougher: two cylinders out of tune, overdriven, with a sputter and a pulsing exhaust. It climbs through the same notes as before. The casino crowd is slightly quieter
 - **Predictor looks like the scam it is about:** a sunburst panel, a blinking signal readout and a gold VIP tier. Each call is stamped CAME TRUE or WRONG, and the scoreboard is there from the first round. The notice that the service is a fake is easier to read than before
