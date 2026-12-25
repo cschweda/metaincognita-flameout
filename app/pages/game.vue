@@ -9,6 +9,18 @@ const route = useRoute()
 const router = useRouter()
 const store = useFlameoutStore()
 const engine = useFlameoutEngine()
+const { theme } = useVisualTheme()
+const showLooks = ref(false)
+// Closing the picker normally hands focus back to its button, where the next
+// Space would open it again instead of cashing out. Only someone who opened it
+// from the keyboard needs that place kept. (A keyboard click has detail 0.)
+let looksOpenedByPointer = false
+function noteLooksOpener(e: MouseEvent) {
+  looksOpenedByPointer = e.detail > 0
+}
+function keepLooksFocus(e: Event) {
+  if (looksOpenedByPointer) e.preventDefault()
+}
 
 // Keyboard: space to bet/cashout — but never while typing in a field
 function handleKeydown(e: KeyboardEvent) {
@@ -217,6 +229,28 @@ const liveAnnouncement = computed(() => {
       <div class="flex items-center gap-3">
         <span class="text-neutral-400 text-xs max-sm:hidden">Round #{{ store.bankroll.roundsPlayed + 1 }}</span>
         <span class="text-neutral-400 text-xs max-sm:hidden">{{ store.settings.houseEdgePercent }}% edge</span>
+        <!-- Closes on a pick: while it is open, Space does not reach the game -->
+        <UPopover
+          v-model:open="showLooks"
+          :content="{ onCloseAutoFocus: keepLooksFocus }"
+        >
+          <button
+            class="text-neutral-400 hover:text-neutral-300 transition-colors text-xs flex items-center gap-1"
+            @click="noteLooksOpener"
+          >
+            <UIcon
+              name="i-lucide-palette"
+              class="w-3.5 h-3.5"
+            />
+            <span class="max-sm:sr-only">Look</span>
+          </button>
+          <template #content>
+            <FlameoutLookPicker
+              class="w-72 p-3"
+              @pick="showLooks = false"
+            />
+          </template>
+        </UPopover>
         <button
           class="text-neutral-400 hover:text-neutral-300 transition-colors"
           :aria-label="showSidebar ? 'Hide stats sidebar' : 'Show stats sidebar'"
@@ -244,7 +278,10 @@ const liveAnnouncement = computed(() => {
     <!-- Main content -->
     <div class="flex-1 flex overflow-hidden min-h-0 relative">
       <!-- Left: game area -->
-      <div class="flex-1 flex flex-col min-w-0 min-h-0">
+      <div
+        class="look flex-1 flex flex-col min-w-0 min-h-0"
+        :style="theme.vars"
+      >
         <!-- Phase badge -->
         <div class="flex items-center justify-center py-2 shrink-0">
           <span
@@ -255,7 +292,10 @@ const liveAnnouncement = computed(() => {
           </span>
         </div>
 
-        <FlameoutPredictor v-if="store.settings.gameMode === 'predictor'" />
+        <FlameoutPredictor
+          v-if="store.settings.gameMode === 'predictor'"
+          class="look-panel"
+        />
 
         <!-- Canvas area -->
         <div class="flex-1 flex items-center justify-center px-4 relative min-h-0">
@@ -275,7 +315,7 @@ const liveAnnouncement = computed(() => {
             class="text-center"
           >
             <div
-              class="text-5xl font-bold font-mono tabular-nums transition-colors"
+              class="look-number text-5xl font-bold font-mono tabular-nums transition-colors"
               :class="multiplierColor"
             >
               {{ formatMultiplier(store.currentRound?.currentMultiplier || 1) }}
@@ -286,7 +326,7 @@ const liveAnnouncement = computed(() => {
             class="text-center"
           >
             <div
-              class="text-5xl font-bold font-mono tabular-nums"
+              class="look-number text-5xl font-bold font-mono tabular-nums"
               :class="won ? 'text-emerald-400' : 'text-red-500'"
             >
               {{ formatMultiplier((store.exploded ? store.currentRound?.crashPoint : store.currentRound?.currentMultiplier) || 1) }}

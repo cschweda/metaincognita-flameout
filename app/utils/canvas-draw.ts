@@ -305,14 +305,12 @@ export function drawJet(
 }
 
 /** A sealed mystery crate — identical for every crate, whatever it will hold. */
-export function drawCrate(
+function drawCrate(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  radius: number,
-  pulse: number
+  r: number
 ) {
-  const r = radius * (0.92 + 0.08 * pulse)
   ctx.shadowColor = '#f59e0b'
   ctx.shadowBlur = 10
   ctx.fillStyle = '#92400e'
@@ -330,16 +328,14 @@ export function drawCrate(
   ctx.fillText('?', x, y + 1)
 }
 
-export function drawGauntletItem(
+function drawGauntletItem(
   ctx: CanvasRenderingContext2D,
   type: GauntletItemType,
   x: number,
   y: number,
-  radius: number,
-  pulse: number
+  r: number
 ) {
   const def = GAUNTLET_ITEM_DEFS[type]
-  const r = radius * (0.9 + 0.1 * pulse)
 
   ctx.shadowColor = def.glow
   ctx.shadowBlur = 10
@@ -438,16 +434,7 @@ export function drawGauntletItem(
   ctx.shadowBlur = 0
 }
 
-export function drawSlotTrigger(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  pulse: number,
-  stake: number
-) {
-  const r = radius * (0.92 + 0.08 * pulse)
-
+function drawSlotToken(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   // Outer glow
   ctx.shadowColor = '#f59e0b'
   ctx.shadowBlur = 14
@@ -479,6 +466,59 @@ export function drawSlotTrigger(
   for (let i = -1; i <= 1; i++) {
     ctx.fillText('?', x + i * (slotW + 1.5), y + 1)
   }
+}
+
+/** What the side games are drawn with. Each look brings its own set. */
+export interface SidePieces {
+  /** A sealed crate. It is not told what is inside, so it cannot give it away. */
+  crate: (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => void
+  /** What an opened crate held; a loss has to look like one */
+  item: (ctx: CanvasRenderingContext2D, type: GauntletItemType, x: number, y: number, r: number) => void
+  /** What to steer into for a jackpot spin; its price is drawn below it */
+  token: (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => void
+  symbol: (ctx: CanvasRenderingContext2D, symbol: SlotSymbol, x: number, y: number, size: number) => void
+  /** The box around the reels; trim may reach 6px past it, where text starts */
+  cabinet: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, time: number) => void
+  reel: {
+    window: string
+    /** Laid over a reel that is still turning */
+    haze: string
+    label: string
+    /** Outlines around a pair and around three of a kind */
+    pair: string
+    triple: string
+  }
+}
+
+export const PLAIN_PIECES: SidePieces = {
+  crate: drawCrate,
+  item: drawGauntletItem,
+  token: drawSlotToken,
+  symbol: drawSlotSymbol,
+  cabinet: (ctx, x, y, w, h) => {
+    ctx.fillStyle = '#1a1a2e'
+    ctx.strokeStyle = '#f59e0b'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.roundRect(x, y, w, h, 10)
+    ctx.fill()
+    ctx.stroke()
+  },
+  reel: { window: '#0f0f23', haze: 'rgba(15,15,35,0.3)', label: '#f59e0b', pair: '#34d399', triple: '#facc15' }
+}
+
+export function drawSlotTrigger(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  pulse: number,
+  stake: number,
+  pieces: SidePieces,
+  edge: string | null
+) {
+  const r = radius * (0.92 + 0.08 * pulse)
+  pieces.token(ctx, x, y, r)
 
   // Sparkle ring
   ctx.strokeStyle = 'rgba(251,191,36,0.4)'
@@ -492,10 +532,11 @@ export function drawSlotTrigger(
   ctx.font = 'bold 10px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
+  drawTextEdge(ctx, formatCents(stake), x, y + r + 6, edge)
   ctx.fillText(formatCents(stake), x, y + r + 6)
 }
 
-export function drawSlotSymbol(
+function drawSlotSymbol(
   ctx: CanvasRenderingContext2D,
   symbol: SlotSymbol,
   x: number,
@@ -561,7 +602,10 @@ export function drawSlotOverlay(
   spin: SlotSpinState,
   w: number,
   h: number,
-  globalTime: number
+  globalTime: number,
+  pieces: SidePieces,
+  edge: string | null,
+  reducedMotion: boolean
 ) {
   const cx = w / 2
   const cy = h / 2
@@ -573,22 +617,17 @@ export function drawSlotOverlay(
   ctx.fillRect(0, 0, w, h)
 
   // Slot machine box
-  ctx.fillStyle = '#1a1a2e'
-  ctx.strokeStyle = '#f59e0b'
-  ctx.lineWidth = 2
-  const rx = cx - boxW / 2
   const ry = cy - boxH / 2
-  ctx.beginPath()
-  ctx.roundRect(rx, ry, boxW, boxH, 10)
-  ctx.fill()
-  ctx.stroke()
+  pieces.cabinet(ctx, cx - boxW / 2, ry, boxW, boxH, reducedMotion ? 0 : globalTime)
 
   // Labels
-  ctx.fillStyle = '#f59e0b'
+  ctx.fillStyle = pieces.reel.label
   ctx.font = 'bold 10px system-ui'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText(`JACKPOT SPIN — STAKE ${formatCents(spin.stake)}`, cx, ry - 8)
+  const label = `JACKPOT SPIN — STAKE ${formatCents(spin.stake)}`
+  drawTextEdge(ctx, label, cx, ry - 8, edge)
+  ctx.fillText(label, cx, ry - 8)
 
   // Three reel slots
   const slotW = 46
@@ -602,7 +641,7 @@ export function drawSlotOverlay(
     const sy = cy - slotH / 2
 
     // Slot background
-    ctx.fillStyle = '#0f0f23'
+    ctx.fillStyle = pieces.reel.window
     ctx.beginPath()
     ctx.roundRect(sx, sy, slotW, slotH, 4)
     ctx.fill()
@@ -614,16 +653,16 @@ export function drawSlotOverlay(
     )
 
     if (reelStopped) {
-      drawSlotSymbol(ctx, spin.reels[i]!, sx + slotW / 2, cy, 28)
+      pieces.symbol(ctx, spin.reels[i]!, sx + slotW / 2, cy, 28)
 
       // Flash highlight on match during result
       if (spin.phase === 'result') {
         const isTriple = spin.reels[0] === spin.reels[1] && spin.reels[1] === spin.reels[2]
-        const matches = spin.reels[0] === spin.reels[i] || spin.reels[1] === spin.reels[i] || spin.reels[2] === spin.reels[i]
+        const matches = spin.reels.filter(symbol => symbol === spin.reels[i]).length > 1
         if (isTriple || (spin.payout > 0 && matches)) {
-          ctx.strokeStyle = isTriple ? '#facc15' : '#34d399'
+          ctx.strokeStyle = isTriple ? pieces.reel.triple : pieces.reel.pair
           ctx.lineWidth = 2
-          ctx.shadowColor = isTriple ? '#facc15' : '#34d399'
+          ctx.shadowColor = ctx.strokeStyle
           ctx.shadowBlur = 8
           ctx.beginPath()
           ctx.roundRect(sx, sy, slotW, slotH, 4)
@@ -634,9 +673,9 @@ export function drawSlotOverlay(
     } else {
       // Spinning: cycle through random symbols
       const spinIdx = Math.floor(globalTime / 60 + i * 7) % SLOT_SYMBOLS.length
-      drawSlotSymbol(ctx, SLOT_SYMBOLS[spinIdx]!, sx + slotW / 2, cy, 28)
+      pieces.symbol(ctx, SLOT_SYMBOLS[spinIdx]!, sx + slotW / 2, cy, 28)
       // Blur overlay
-      ctx.fillStyle = 'rgba(15,15,35,0.3)'
+      ctx.fillStyle = pieces.reel.haze
       ctx.fillRect(sx, sy, slotW, slotH)
     }
   }
@@ -648,17 +687,18 @@ export function drawSlotOverlay(
       ctx.fillStyle = isTriple ? '#facc15' : '#34d399'
       ctx.font = `bold ${isTriple ? 16 : 13}px monospace`
       ctx.textAlign = 'center'
+      const result = `${isTriple ? 'JACKPOT!' : 'WIN'} +${formatCents(spin.payout)}`
+      drawTextEdge(ctx, result, cx, cy + boxH / 2 + 20, edge)
       ctx.shadowColor = ctx.fillStyle
-      ctx.shadowBlur = 10
-      ctx.fillText(
-        isTriple ? `JACKPOT! +${formatCents(spin.payout)}` : `WIN +${formatCents(spin.payout)}`,
-        cx, cy + boxH / 2 + 20
-      )
+      ctx.shadowBlur = edge ? 0 : 10
+      ctx.fillText(result, cx, cy + boxH / 2 + 20)
       ctx.shadowBlur = 0
     } else {
-      ctx.fillStyle = '#737373'
+      // As easy to read as a win
+      ctx.fillStyle = edge ? '#ffffff' : '#a3a3a3'
       ctx.font = '12px system-ui'
       ctx.textAlign = 'center'
+      drawTextEdge(ctx, 'No match — stake lost', cx, cy + boxH / 2 + 18, edge)
       ctx.fillText('No match — stake lost', cx, cy + boxH / 2 + 18)
     }
   }
@@ -666,7 +706,16 @@ export function drawSlotOverlay(
 
 // ── Effects ─────────────────────────────────────────────────────────────────
 
-export function drawFloatingTexts(ctx: CanvasRenderingContext2D, texts: FloatingText[]) {
+/** An outline behind text, for scenes too busy to read it on. */
+export function drawTextEdge(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, edge: string | null) {
+  if (!edge) return
+  ctx.strokeStyle = edge
+  ctx.lineWidth = 4
+  ctx.lineJoin = 'round'
+  ctx.strokeText(text, x, y)
+}
+
+export function drawFloatingTexts(ctx: CanvasRenderingContext2D, texts: FloatingText[], edge: string | null = null) {
   for (const ft of texts) {
     const alpha = 1 - ft.life / ft.maxLife
     ctx.globalAlpha = alpha
@@ -674,8 +723,9 @@ export function drawFloatingTexts(ctx: CanvasRenderingContext2D, texts: Floating
     ctx.font = 'bold 14px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
+    drawTextEdge(ctx, ft.text, ft.x, ft.y, edge)
     ctx.shadowColor = ft.color
-    ctx.shadowBlur = 6
+    ctx.shadowBlur = edge ? 0 : 6
     ctx.fillText(ft.text, ft.x, ft.y)
     ctx.shadowBlur = 0
   }
