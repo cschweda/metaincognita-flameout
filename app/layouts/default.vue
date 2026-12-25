@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { STORAGE_KEY } from '~/stores/flameout'
 import { initCasinoAudio, setOnFloor } from '~/utils/casinoAudio'
+import { GAME_PAGES, OWN_PATHS, currentGame, isOwnGame } from '~/utils/current-game'
 
 const route = useRoute()
 const router = useRouter()
@@ -8,10 +9,12 @@ const store = useFlameoutStore()
 const engine = useFlameoutEngine()
 
 const isSetup = computed(() => route.path === '/')
-const isGame = computed(() => route.path === '/game')
+// Netlify serves each page with a trailing slash
+const path = computed(() => route.path.replace(/\/+$/, ''))
+const isGame = computed(() => path.value === '/game')
 // The Ladder and Fountain Pigeon, each a page with its own session
-const ownGame = computed(() => ['/ladder', '/pigeon'].find(path => route.path.replace(/\/+$/, '') === path))
-const isSubPage = computed(() => ['/history', '/analysis', '/learn'].includes(route.path))
+const ownGame = computed(() => ['/ladder', '/pigeon'].find(own => own === path.value))
+const isSubPage = computed(() => [...GAME_PAGES.map(page => page.path), '/learn'].includes(path.value))
 
 const showLeaveConfirm = ref(false)
 
@@ -57,13 +60,25 @@ function onStorage(e: StorageEvent) {
 }
 
 // The crowd is around you where you choose and play a game, not on the pages
-// you read. Netlify serves each page with a trailing slash.
-const onFloor = computed(() => ['', '/game', '/ladder', '/pigeon'].includes(route.path.replace(/\/+$/, '')))
+// you read.
+const onFloor = computed(() => ['', '/game', '/ladder', '/pigeon'].includes(path.value))
 let silence = () => {}
+
+// The four pages about a game open on the one you are playing
+function followGame() {
+  if (ownGame.value) currentGame.value = ownGame.value === OWN_PATHS.ladder ? 'ladder' : 'pigeon'
+  else if (isGame.value && store.isPlaying) currentGame.value = store.settings.gameMode
+}
+// Back to that game if it is under way, and to the setup screen if not
+const playPath = computed(() => {
+  if (isOwnGame(currentGame.value)) return OWN_PATHS[currentGame.value]
+  return store.isPlaying && store.settings.gameMode === currentGame.value ? '/game' : '/'
+})
 
 onMounted(() => {
   window.addEventListener('storage', onStorage)
   silence = initCasinoAudio()
+  watch([path, () => store.isPlaying], followGame, { immediate: true })
   watch(onFloor, setOnFloor, { immediate: true })
 })
 onUnmounted(() => {
@@ -140,54 +155,44 @@ function saveSession() {
     <!-- Bottom status bar -->
     <nav
       aria-label="Pages"
-      class="h-9 flex items-center justify-between px-3 bg-neutral-900 border-t border-neutral-800 shrink-0 z-50"
+      class="h-10 flex items-center justify-between px-2 sm:px-3 bg-neutral-900 border-t border-neutral-800 shrink-0 z-50"
     >
-      <div class="flex items-center gap-3 sm:gap-4">
+      <div class="flex h-full items-center sm:gap-2">
         <NuxtLink
-          :to="ownGame ? ownGame : store.isPlaying ? '/game' : '/'"
-          class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="isGame || isSetup || ownGame ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
+          :to="playPath"
+          class="page-link"
+          :class="{ current: isGame || isSetup || ownGame }"
           @click="saveSession"
         >
           <UIcon
             name="i-lucide-gamepad-2"
-            class="w-3.5 h-3.5"
+            class="max-sm:hidden w-3.5 h-3.5"
           />
           <span>Play</span>
         </NuxtLink>
         <NuxtLink
-          to="/history"
-          class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="route.path === '/history' ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
+          v-for="page in GAME_PAGES"
+          :key="page.path"
+          :to="{ path: page.path, query: { game: currentGame } }"
+          class="page-link"
+          :class="{ current: path === page.path }"
           @click="saveSession"
         >
           <UIcon
-            name="i-lucide-scroll-text"
-            class="w-3.5 h-3.5"
+            :name="page.icon"
+            class="max-sm:hidden w-3.5 h-3.5"
           />
-          <span>History</span>
-        </NuxtLink>
-        <NuxtLink
-          to="/analysis"
-          class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="route.path === '/analysis' ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
-          @click="saveSession"
-        >
-          <UIcon
-            name="i-lucide-chart-no-axes-combined"
-            class="w-3.5 h-3.5"
-          />
-          <span>Analysis</span>
+          <span>{{ page.label }}</span>
         </NuxtLink>
         <NuxtLink
           to="/learn"
-          class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="route.path === '/learn' ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
+          class="page-link"
+          :class="{ current: path === '/learn' }"
           @click="saveSession"
         >
           <UIcon
             name="i-lucide-book-open"
-            class="w-3.5 h-3.5"
+            class="max-sm:hidden w-3.5 h-3.5"
           />
           <span>Learn</span>
         </NuxtLink>
@@ -230,3 +235,10 @@ function saveSession() {
     </UModal>
   </div>
 </template>
+
+<style scoped>
+.page-link { display: flex; height: 100%; align-items: center; gap: 0.375rem; padding-inline: 0.45rem; color: #b3b3b3; font-size: 0.8125rem; }
+.page-link:hover { color: #fff; }
+.page-link.current { color: #fbbf24; box-shadow: inset 0 2px #fbbf24; }
+.page-link:focus-visible { outline: 2px solid #fbbf24; outline-offset: -2px; }
+</style>

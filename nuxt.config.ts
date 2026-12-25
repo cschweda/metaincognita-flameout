@@ -58,7 +58,12 @@ export default defineNuxtConfig({
     '/': { prerender: true },
     '/learn': { prerender: true },
     '/history': { prerender: true },
-    '/analysis': { prerender: true },
+    // The old name of Stats. Here, not in netlify.toml: the generated _redirects
+    // file is read first, and ends in a catch-all
+    '/analysis': { redirect: { to: '/stats/', statusCode: 301 } },
+    '/stats': { prerender: true },
+    '/lab': { prerender: true },
+    '/story': { prerender: true },
     '/game': { ssr: false, prerender: true },
     '/ladder': { ssr: false, prerender: true },
     '/pigeon': { ssr: false, prerender: true }
@@ -105,6 +110,11 @@ export default defineNuxtConfig({
         'lucide:trending-down',
         'lucide:arrow-up-narrow-wide',
         'lucide:radar',
+        // …and GAME_PAGES
+        'lucide:chart-no-axes-combined',
+        'lucide:flask-conical',
+        'lucide:scroll-text',
+        'lucide:feather',
 
         // 2. Nuxt UI's own defaults (app.config `ui.icons`), rendered from
         // inside node_modules — never scanned, and they appear in none of

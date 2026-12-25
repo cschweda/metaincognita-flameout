@@ -72,17 +72,31 @@ Every game except the Ladder and Fountain Pigeon shares the same underlying cras
 
 *Gauntlet mode. Each mystery crate is a side bet decided on contact; steer into it or around it.*
 
+### Stats, Lab, History and Story
+Four links along the bottom of every screen, each opening on the game you are playing. A row of tiles at the top switches to any other game.
+
+- **Stats** (`/stats`): your session against its odds. What your bets should have cost, what they did, how much of the gap is luck, and whether that much luck is unusual. Below it, the exact math of the game: every rung of the Ladder, every fountain in every weather, what is in a crate, what the reels pay
+- **Lab** (`/lab`): two plans play 1,000 sessions each on exactly the same luck. Set the targets, the rung, the weather, which crates to open or whose signal to follow, and how bets are sized. It shows who went bust, who finished ahead, how the money moved, and the average result beside what the exact odds predict. It runs the games' own rules, and unit tests hold all eight games to their odds
+- **History** (`/history`): every round, with bets, results and running balance. The crash games keep the last 1,000 rounds, the Ladder and Fountain Pigeon the last 500
+- **Story** (`/story`): where each game really comes from, what it does to the person playing, and an experiment to run in the Lab
+
+The six crash games share one session, so Stats and History have numbers only for the one being played. The math, Lab and Story work for all eight at any time.
+
 ### Analytics & Education
 - **Probability Explorer**: Enter any multiplier target and see the exact probability, implied odds, break-even rate, and EV
 - **Session Statistics**: Running totals of rounds played, win/loss, total wagered, empirical RTP, streaks, peak balance, max drawdown. Click any figure for what it means and the rounds behind it
 - **Crash Point Distribution**: Observed vs. theoretical distribution histogram — converges over many rounds (law of large numbers)
 - **Streak Analysis**: Current and historical streak tracking
-- **Strategy Lab** (on the Analysis page): Configure Flat, Martingale, D'Alembert, Fibonacci, or Paroli systems and play 1,000 sessions of up to 100K rounds each. It shows how often each system goes bust, how often it finishes ahead and what it loses on average, then charts one of those sessions round by round. Every system faces the identical seeded crash sequences. Bets in the Lab are limited only by the bankroll: the live game's $1,000 maximum bet does not apply, which flatters systems that double after a loss when the bankroll is large
+- **Strategy Lab** (under the Classic Lab): Configure Flat, Martingale, D'Alembert, Fibonacci, or Paroli systems and play 1,000 sessions of up to 100K rounds each. It shows how often each system goes bust, how often it finishes ahead and what it loses on average, then charts one of those sessions round by round. Every system faces the identical seeded crash sequences. Bets in the Lab are limited only by the bankroll: the live game's $1,000 maximum bet does not apply, which flatters systems that double after a loss when the bankroll is large
 - **Learn page** (`/learn`): The full mathematics — distribution, EV-invariance proof, variance profiles, gambler's fallacy, provably fair cryptography, and the history of the genre
 
-![The Session Analysis page: rounds, win rate, empirical RTP and net profit, with financial totals, streaks and the crash point distribution](docs/screenshots/analysis.png)
+![The Ladder's Stats page: what the bets should have cost, how lucky the balls were, and each ball against its odds](docs/screenshots/stats.png)
 
-*Session Analysis: what actually happened in your session, set against the theoretical 97% RTP.*
+*Stats for the Ladder, with every ball drawn set against its odds.*
+
+![The Sim Lab comparing two Ladder plans over 1,000 sessions](docs/screenshots/lab.png)
+
+*The Sim Lab, with both plans on the same luck.*
 
 ![The Strategy Lab after 1,000 sessions of five betting systems: Fibonacci finishes ahead in 73% of them and still loses $117.55 on average](docs/screenshots/strategy-lab.png)
 
@@ -95,7 +109,7 @@ Every game except the Ladder and Fountain Pigeon shares the same underlying cras
 - Deep Space background: parallax starfield, nebula wisps, dynamic gradient sky that shifts with multiplier, horizon glow, vignette, screen shake on crash
 - Branded SPA loading screen with animated progress bar (matches Metaincognita suite aesthetic)
 - Setup screen with game selector → Game screen with right-hand stats sidebar
-- Bottom navigation: Play, History, Analysis, and Learn pages with GitHub link
+- Bottom navigation on every screen: Play, Stats, Lab, History, Story and Learn, with a GitHub link
 - Keyboard controls (Space to bet/cashout, arrow keys to steer in variant modes — inputs are never hijacked while typing in a field)
 - Accessible modals with screen reader support, live round-result announcements, and `prefers-reduced-motion` support (static starfield, no shake/pulse)
 - Demo mode via URL parameter (`?demo=1&mode=classic`)
@@ -216,6 +230,9 @@ app/
     flameout-stat-details.ts   — What each figure in the stats panel means, and the rounds behind it
     pixel-art.ts               — Sprites, wordmark and each game's color
     canvas-draw.ts             — Pure rendering: background, sprites, slot overlay
+    game-math.ts               — Exact odds tables and the luck check
+    game-lab.ts                — Simulates whole sessions of any game
+    game-stories.ts            — The history behind each game
     crash-inspirations.ts      — The real games named on the Learn and setup pages
     analytics.ts               — Plausible event helper
     casinoAudio.ts             — The sounds themselves, shared by every Metaincognita casino app
@@ -258,8 +275,10 @@ app/
     game.vue                   — Main game
     ladder.vue                 — The Ladder
     pigeon.vue                 — Fountain Pigeon
-    history.vue                — Round history table
-    analysis.vue               — Session analysis dashboard + Strategy Lab
+    stats.vue                  — Each game's session and exact odds
+    lab.vue                    — Sim Lab, plus the Strategy Lab for Classic
+    history.vue                — Each game's round log
+    story.vue                  — Where each game comes from
     learn.vue                  — The mathematics, provably fair, and history
   layouts/
     default.vue                — App shell (top bar, bottom bar)
