@@ -69,6 +69,8 @@ onMounted(() => {
 // alone, and the other way round
 const replacesSession = computed(() =>
   gameMode.value === 'ladder' ? hasLadderSession.value : hasResumableSession.value)
+const savedGameName = computed(() => GAME_MODES.find(mode => mode.id === store.settings.gameMode)?.name)
+const replacedName = computed(() => gameMode.value === 'ladder' ? 'Ladder' : savedGameName.value)
 const replacedProgress = computed(() =>
   gameMode.value === 'ladder' ? countRuns(ladder.runs) : `${countRounds(store.bankroll.roundsPlayed)}`)
 const countRuns = (runs: number) => `${runs.toLocaleString('en-US')} ${runs === 1 ? 'run' : 'runs'}`
@@ -114,6 +116,11 @@ function clickSound(e: MouseEvent) {
 function resumeGame() {
   router.push('/game')
 }
+
+function resumeReplaced() {
+  showStartConfirm.value = false
+  router.push(gameMode.value === 'ladder' ? '/ladder' : '/game')
+}
 </script>
 
 <template>
@@ -157,7 +164,7 @@ function resumeGame() {
           class="chunky continue"
           @click="resumeGame"
         >
-          Resume {{ GAME_MODES.find(mode => mode.id === store.settings.gameMode)?.name }}
+          Resume {{ savedGameName }}
           <span class="font-normal">({{ countRounds(store.bankroll.roundsPlayed) }} played)</span>
         </button>
         <button
@@ -332,15 +339,21 @@ function resumeGame() {
       <UModal
         v-model:open="showStartConfirm"
         title="Start a new game?"
-        :description="`This replaces your saved session (${replacedProgress} played). Use Resume to continue it instead.`"
+        :description="`You have a saved ${replacedName} game (${replacedProgress} played). Starting a new game replaces it.`"
       >
         <template #body>
-          <div class="flex justify-end gap-2">
+          <div class="flex flex-wrap justify-end gap-2">
             <UButton
               color="neutral"
               variant="outline"
               label="Cancel"
               @click="showStartConfirm = false"
+            />
+            <UButton
+              color="primary"
+              :label="`Resume ${replacedName}`"
+              icon="i-lucide-play"
+              @click="resumeReplaced"
             />
             <UButton
               color="error"

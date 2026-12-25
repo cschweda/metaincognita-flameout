@@ -25,7 +25,7 @@ const KEYS: Record<SoundSwitch, string> = { game: 'casino-game-sound', floor: 'c
 // The game sits a little above the crowd, as it does when you stand at the table:
 // every game sound below was measured against the recording at these two levels.
 const GAME_GAIN = 4.5
-const FLOOR_GAIN = 0.55
+const FLOOR_GAIN = 0.44
 const CROWD_URL = '/audio/casino-floor.m4a'
 
 let ctx: AudioContext | null = null
@@ -193,6 +193,14 @@ function hiss(): AudioBuffer {
 }
 function bell(freq: number, dur: number, vol: number, delay = 0): void {
   [1, 2.01, 3, 4.72].forEach((p, i) => tone(freq * p, dur * (1 - i * 0.12), vol * 0.7 ** i, 'sine', delay))
+}
+
+/** Overdrive: rounds a wave's peaks off hard, which is what makes it growl. */
+function growl(): WaveShaperNode {
+  const shaper = ctx!.createWaveShaper()
+  shaper.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 5))
+  shaper.oversample = '2x'
+  return shaper
 }
 
 // A coin or a clay chip: a tick, then a few notes from no scale at all.
@@ -377,13 +385,42 @@ export function startLoop(kind: Loop): LoopHandle {
       out.gain.setTargetAtTime(0.5 + 0.3 * v, t, 0.08)
     }
   } else if (kind === 'engine') {
+    // Two cylinders slightly out of tune and a thump an octave down, all
+    // overdriven; the exhaust fires with them. One clean note rides on top:
+    // it carries the climb, so the dirt never hides how high the flight is.
     band.frequency.value = 400
     band.Q.value = 0.8
-    rushVol.gain.value = 0.2
-    const low = osc('sawtooth', 70, 0.05)
-    const high = osc('triangle', 140, 0.07)
+    rushVol.gain.value = 0.15
+    const drive = growl()
+    const muffler = c.createBiquadFilter()
+    muffler.type = 'lowpass'
+    muffler.Q.value = 1.5
+    const block = c.createGain()
+    block.gain.value = 0.075
+    drive.connect(muffler).connect(block).connect(out)
+    const low = osc('sawtooth', 70, 0.4, drive)
+    const rattle = osc('sawtooth', 73, 0.32, drive)
+    const thump = osc('square', 35, 0.3, drive)
+    const exhaust = osc('sawtooth', 35, 0.15, rushVol.gain)
+    // The sputter: the whole block shakes, slower at idle than at full throttle
+    const shake = osc('triangle', 17, 0.03, block.gain)
+    // It never runs quite even
+    const stumble = c.createBiquadFilter()
+    stumble.type = 'lowpass'
+    stumble.frequency.value = 9
+    const wobble = c.createGain()
+    wobble.gain.value = 900
+    rush.connect(stumble).connect(wobble)
+    for (const part of [low, rattle, thump]) wobble.connect(part.detune)
+    const high = osc('triangle', 140, 0.06)
     apply = (v, t) => {
-      low.frequency.setTargetAtTime(70 * 4 ** v, t, 0.08)
+      const pitch = 70 * 4 ** v
+      low.frequency.setTargetAtTime(pitch, t, 0.08)
+      rattle.frequency.setTargetAtTime(pitch * 1.045, t, 0.08)
+      thump.frequency.setTargetAtTime(pitch / 2, t, 0.08)
+      exhaust.frequency.setTargetAtTime(pitch / 2, t, 0.08)
+      shake.frequency.setTargetAtTime(17 + 16 * v, t, 0.1)
+      muffler.frequency.setTargetAtTime(700 + 1900 * v, t, 0.1)
       high.frequency.setTargetAtTime(140 * 5 ** v, t, 0.08)
       band.frequency.setTargetAtTime(400 + 2600 * v, t, 0.1)
       // even: the climbing pitch makes it louder to the ear on its own

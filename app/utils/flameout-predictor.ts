@@ -1,4 +1,4 @@
-import type { PredictorState, PredictorTally } from '~/types/flameout'
+import type { CurrentRound, GamePhase, PredictorState, PredictorTally } from '~/types/flameout'
 import { probabilityOfReaching } from './flameout-math'
 import type { RandomFn } from './flameout-rng'
 
@@ -23,11 +23,27 @@ export function createPredictor(random: RandomFn = Math.random): PredictorState 
   return { ...nextSignal(false, random), vip: false, free: emptyTally(), paid: emptyTally() }
 }
 
+const cameTrue = (signal: number, reached: number) => reached >= signal
+
+/**
+ * The verdict on the current call, or null while it is still open. In flight
+ * it reads only the multiplier on screen, so the stamp can never give away a
+ * crash; the crash point counts once the round is over and it is public.
+ */
+export function stampFor(
+  signal: number, phase: GamePhase, round: Pick<CurrentRound, 'currentMultiplier' | 'crashPoint'> | null
+): 'came true' | 'wrong' | null {
+  if (!round) return null
+  if (phase === 'RUNNING') return cameTrue(signal, round.currentMultiplier) ? 'came true' : null
+  if (phase === 'CRASHED') return cameTrue(signal, round.crashPoint) ? 'came true' : 'wrong'
+  return null
+}
+
 /** Score the call against the round it was made for. */
 export function scoreSignal(state: PredictorState, crashPoint: number, houseEdgePercent: number): void {
   const tally = state.vip ? state.paid : state.free
   tally.calls++
-  if (crashPoint >= state.signal) tally.hits++
+  if (cameTrue(state.signal, crashPoint)) tally.hits++
   tally.claimed += state.confidence / 100
   tally.chance += probabilityOfReaching(state.signal, houseEdgePercent)
 }
