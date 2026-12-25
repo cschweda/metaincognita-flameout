@@ -5,8 +5,10 @@ export type GamePhase = 'SETUP' | 'WAITING' | 'RUNNING' | 'CRASHED' | 'SETTLING'
 /** The modes played on the crash engine, all sharing one session. */
 export type GameMode = 'classic' | 'double' | 'short' | 'predictor' | 'gauntlet' | 'jackpot'
 
-/** Everything on the setup screen. The Ladder is its own game, with its own session. */
-export type GameChoice = GameMode | 'ladder'
+/** Games with rules of their own, each on its own page with its own session. */
+export type OwnGame = 'ladder' | 'pigeon'
+/** Everything on the setup screen. */
+export type GameChoice = GameMode | OwnGame
 
 export interface GameModeInfo {
   id: GameChoice
@@ -65,6 +67,13 @@ export const GAME_MODES: GameModeInfo[] = [
     tagline: 'Hit the slots, win big',
     description: 'Grab golden triggers to stake a 3-reel spin. Triples pay big. Time freezes while the reels roll.',
     icon: 'i-lucide-diamond'
+  },
+  {
+    id: 'pigeon',
+    name: 'Fountain Pigeon',
+    tagline: 'Land before you get soaked',
+    description: 'Fly a small, serious pigeon past ten casino fountains. Land with the money any time, or try one more and risk an unfortunate incident.',
+    icon: 'i-lucide-bird'
   }
 ]
 

@@ -9,7 +9,8 @@ const engine = useFlameoutEngine()
 
 const isSetup = computed(() => route.path === '/')
 const isGame = computed(() => route.path === '/game')
-const isLadder = computed(() => route.path === '/ladder')
+// The Ladder and Fountain Pigeon, each a page with its own session
+const ownGame = computed(() => ['/ladder', '/pigeon'].find(path => route.path.replace(/\/+$/, '') === path))
 const isSubPage = computed(() => ['/history', '/analysis', '/learn'].includes(route.path))
 
 const showLeaveConfirm = ref(false)
@@ -17,8 +18,8 @@ const showLeaveConfirm = ref(false)
 function handleBack() {
   if (isGame.value) {
     showLeaveConfirm.value = true
-  } else if (isLadder.value) {
-    router.push('/') // the Ladder saves after every ball
+  } else if (ownGame.value) {
+    router.push('/') // these save after every move
   } else if (isSubPage.value) {
     // Vue Router records the previous in-app page here. Someone who arrived on
     // this page directly has none, and going back would leave the site.
@@ -57,7 +58,7 @@ function onStorage(e: StorageEvent) {
 
 // The crowd is around you where you choose and play a game, not on the pages
 // you read. Netlify serves each page with a trailing slash.
-const onFloor = computed(() => ['', '/game', '/ladder'].includes(route.path.replace(/\/+$/, '')))
+const onFloor = computed(() => ['', '/game', '/ladder', '/pigeon'].includes(route.path.replace(/\/+$/, '')))
 let silence = () => {}
 
 onMounted(() => {
@@ -117,7 +118,7 @@ function saveSession() {
       </div>
       <div class="flex items-center gap-2 sm:gap-3">
         <div
-          v-if="store.isPlaying && !isSetup && !isLadder"
+          v-if="store.isPlaying && !isSetup && !ownGame"
           class="flex items-center gap-1"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
@@ -143,9 +144,9 @@ function saveSession() {
     >
       <div class="flex items-center gap-3 sm:gap-4">
         <NuxtLink
-          :to="isLadder ? '/ladder' : store.isPlaying ? '/game' : '/'"
+          :to="ownGame ? ownGame : store.isPlaying ? '/game' : '/'"
           class="flex items-center gap-1.5 text-xs transition-colors"
-          :class="isGame || isSetup || isLadder ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
+          :class="isGame || isSetup || ownGame ? 'text-amber-400' : 'text-neutral-400 hover:text-neutral-300'"
           @click="saveSession"
         >
           <UIcon

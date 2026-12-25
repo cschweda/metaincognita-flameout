@@ -49,7 +49,7 @@ The format was born in the cryptocurrency casino community in 2014 and has since
 - New Game button to reset session
 
 ### Games
-Seven games on the setup screen. Pick one and the screen plays a short demo of it:
+Eight games on the setup screen. Pick one and the screen plays a short demo of it:
 
 ![The setup screen: seven pixel-art game tiles above a demo of the selected game, with house edge, starting bankroll, game speed and a large Start button beside it](docs/screenshots/setup.png)
 
@@ -60,8 +60,9 @@ Seven games on the setup screen. Pick one and the screen plays a short demo of i
 - **Predictor** — The classic game with a "signal service" that calls every flight in advance and sells a VIP tier for $25 of play money. It is a fake and says so on screen: the calls are random numbers picked before the crash point exists, and VIP runs the same code with a bigger confidence figure. A scoreboard sets the claimed accuracy beside what came true and what chance alone predicts.
 - **Gauntlet** — Steer the jet vertically (arrow keys / W/S, or touch and drag) into **mystery crates**, or around them. Every crate looks the same; what it holds — a coin, star or diamond, a mine or asteroid, or nothing — is rolled by the random number generator at the moment of contact. That is how a real casino "skill" bonus works: steering decides *how many* side bets you take, never *which*, and flying past a crate is declining the bet. Outcomes scale with your bet, and each crate carries a **3% house edge** on what it puts at risk, so the more you open, the more you are expected to lose. "At risk" means the worst hazard a crate can hold ($13 at a $10 bet), so a crate costs about 39¢ at a $10 bet (verified by unit test). That is the gentlest way to state it: the same 39¢ is 3.9% of the crash bet, and because most crates lose far less than the worst case, the house keeps about 12¢ of every dollar that crates take from players. A crate can only be opened while your balance covers the worst thing in it. The result is tracked separately and never counted in the crash game's RTP.
 - **Jackpot** — Grab golden slot triggers to stake a 3-reel spin: the trigger's stake is deducted from your bankroll at once, the payout lands when the reels stop, and the reels pay 10× the stake for triple 7s, 5× for other triples, 2× for doubles (EV exactly equals the stake — variance only). Round time **freezes** while the reels roll, so a spin can never carry the round past its predetermined crash point. Stakes grow as the round progresses.
+- **Fountain Pigeon** — Its own game at `/pigeon`, with its own saved session. Fly past ten casino fountains, each a separate draw at the same odds (92%, 85% or 70%, set by the weather), and land any time for a payout that keeps the house edge about the same at every stop. The next fountain gurgles as if it could be timed. It can't: the draw never looks, and a scoreboard compares quiet hops, gurgling hops and pure chance. The pigeon is never hurt, only soaked, and comes back in sillier gear
 
-Every game except the Ladder shares the same underlying crash point math and house edge. Side-game results, and the Predictor's VIP fee, are tracked separately from crash wagering (shown as "Side-Game Net" in the stats), so the empirical RTP you observe always reflects the crash game alone. The Gauntlet and Jackpot mechanics add engagement and distraction — exactly the psychology real casino crash game variants exploit. The two side games are priced differently on purpose: Gauntlet crates carry their own edge, the way a real casino prices a bonus feature, while Jackpot spins are balanced to zero and add variance only.
+Every game except the Ladder and Fountain Pigeon shares the same underlying crash point math and house edge. Side-game results, and the Predictor's VIP fee, are tracked separately from crash wagering (shown as "Side-Game Net" in the stats), so the empirical RTP you observe always reflects the crash game alone. The Gauntlet and Jackpot mechanics add engagement and distraction — exactly the psychology real casino crash game variants exploit. The two side games are priced differently on purpose: Gauntlet crates carry their own edge, the way a real casino prices a bonus feature, while Jackpot spins are balanced to zero and add variance only.
 
 ![The Ladder part-way through a run: twelve rungs with their payouts, Cash out and Climb buttons, the balls left in the bag and the running cost of the player's choices](docs/screenshots/ladder.png)
 
@@ -201,6 +202,7 @@ app/
   stores/
     flameout.ts                — Pinia store (single source of truth, versioned persistence)
     ladder.ts                  — The Ladder's own store and saved session
+    pigeon.ts                  — Fountain Pigeon's own store and saved session
   types/
     flameout.ts                — All shared interfaces and enums
   utils/
@@ -208,6 +210,7 @@ app/
     flameout-rng.ts            — Seeded PRNG (mulberry32)
     flameout-round.ts          — The one place a round's outcome is decided (cashout, crash, still flying)
     flameout-ladder.ts         — The Ladder's odds, paytable and best plan
+    flameout-pigeon.ts         — Fountain Pigeon's odds, payouts and meaningless gurgling
     flameout-predictor.ts      — The fake signal service and its scoreboard
     flameout-variants.ts       — Pure variant logic: item economy, slot reels (EV-tested)
     flameout-stat-details.ts   — What each figure in the stats panel means, and the rounds behind it
@@ -227,6 +230,10 @@ app/
     *-pieces.ts                — Their crates, reel symbols and cabinets
     scene-kit.ts               — The mood that makes a scene follow the game, lettering, painting helpers
     pixel-text.ts              — Block capitals for arcade lettering
+  fountain-pigeon/
+    bird.ts                    — The pigeon, its moods, gear and placard
+    flight.ts                  — Where it is at each moment of a hop
+    scene.ts                   — The Strip, the lake and the fountains
   components/
     AppHubLink.vue             — The link back to the Metaincognita hub
     SoundSwitches.vue          — The Game sound and Casino crowd switches
@@ -235,6 +242,7 @@ app/
     Controls.vue               — Bets, cash-out buttons, auto-cashout, crash target
     Predictor.vue              — The signal panel and its scoreboard
     GameScene.vue              — The demo on the setup screen
+    PigeonScene.vue            — Fountain Pigeon's canvas
     PixelSprite.vue            — One pixel-art sprite
     LookPicker.vue             — One tile per look, each drawn by the look itself
     HistoryStrip.vue           — Color-coded crash point badges
@@ -249,6 +257,7 @@ app/
     index.vue                  — Setup screen
     game.vue                   — Main game
     ladder.vue                 — The Ladder
+    pigeon.vue                 — Fountain Pigeon
     history.vue                — Round history table
     analysis.vue               — Session analysis dashboard + Strategy Lab
     learn.vue                  — The mathematics, provably fair, and history

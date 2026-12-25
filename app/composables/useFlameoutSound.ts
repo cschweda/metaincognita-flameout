@@ -33,9 +33,9 @@ function useDelayedCue() {
   onUnmounted(cancel)
   return {
     cancel,
-    later: (cue: () => void) => {
+    later: (cue: () => void, ms = RESULT_DELAY_MS) => {
       cancel()
-      timer = setTimeout(cue, RESULT_DELAY_MS)
+      timer = setTimeout(cue, ms)
     }
   }
 }
@@ -173,4 +173,27 @@ export function useLadderSound() {
       after(() => play('chips', 8))
     }
   })
+}
+
+/** Fountain Pigeon. The page calls these as things happen on screen: the store
+ *  knows how a hop went before the pigeon does. */
+export function usePigeonSound() {
+  const { later, cancel } = useDelayedCue()
+  return {
+    hop: (starting: boolean) => {
+      cancel()
+      if (starting) play('chip')
+      play('flap')
+    },
+    cleared: () => play('click'),
+    soaked: () => {
+      play('soak')
+      later(() => play('lose'), 1700) // once it is back up
+    },
+    landed: (paid: number, staked: number) => {
+      playCoins(paid, staked)
+      playResult(paid, staked)
+    },
+    rebuy: () => play('chips', 8)
+  }
 }

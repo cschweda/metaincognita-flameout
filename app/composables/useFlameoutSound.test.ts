@@ -6,7 +6,7 @@ import { useFlameoutStore } from '~/stores/flameout'
 import { useLadderStore } from '~/stores/ladder'
 import type { GameMode } from '~/types/flameout'
 import { TOP_RUNG } from '~/utils/flameout-ladder'
-import { useFlameoutSound, useLadderSound } from './useFlameoutSound'
+import { useFlameoutSound, useLadderSound, usePigeonSound } from './useFlameoutSound'
 
 const kit = vi.hoisted(() => ({
   heard: [] as string[],
@@ -223,5 +223,29 @@ describe('the Ladder', () => {
     while (store.phase === 'climbing') store.climb(green)
     expect(store.rung).toBe(TOP_RUNG)
     expect(heard()).toContain('bigWin')
+  })
+})
+
+describe('Fountain Pigeon', () => {
+  it('loses once the pigeon is back up, unless it is already off again', () => {
+    const { sound } = listenIn(usePigeonSound)
+    sound.hop(true)
+    expect(heard()).toEqual(['chip', 'flap'])
+    sound.soaked()
+    expect(heard()).toEqual(['soak'])
+    vi.runAllTimers()
+    expect(heard()).toEqual(['lose'])
+    sound.soaked()
+    sound.hop(true)
+    vi.runAllTimers()
+    expect(heard()).toEqual(['soak', 'chip', 'flap'])
+  })
+
+  it('does not cheer a landing that lost money', () => {
+    const { sound } = listenIn(usePigeonSound)
+    sound.landed(980, 1000)
+    expect(heard()).toEqual(['coins', 'lose'])
+    sound.landed(1140, 1000)
+    expect(heard()).toEqual(['coins', 'win'])
   })
 })
