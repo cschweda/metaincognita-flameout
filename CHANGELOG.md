@@ -16,6 +16,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Fixed
 
+- **Start a new game?** said to use Resume but had no such button. It now names the saved game and can resume it
 - **Jackpot:** a pair now lights up only its two matching reels. All three used to light up
 
 
