@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GAME_MODES } from '~/types/flameout'
+import { LISTED_GAMES } from '~/types/flameout'
 import { GAME_LOOKS } from '~/utils/pixel-art'
 import { currentGame } from '~/utils/current-game'
 
@@ -10,10 +10,10 @@ defineProps<{ page: string }>()
 <template>
   <nav
     aria-label="Choose a game"
-    class="grid grid-cols-4 gap-2 sm:grid-cols-8"
+    class="grid grid-cols-4 gap-2 sm:grid-cols-7"
   >
     <NuxtLink
-      v-for="mode in GAME_MODES"
+      v-for="mode in LISTED_GAMES"
       :key="mode.id"
       :to="{ path: page, query: { game: mode.id } }"
       replace
