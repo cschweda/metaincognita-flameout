@@ -16,6 +16,8 @@ export interface GameModeInfo {
   tagline: string
   description: string
   icon: string
+  /** Left off every list of games. A session already saved on it can still be resumed. */
+  hidden?: boolean
 }
 
 export const GAME_MODES: GameModeInfo[] = [
@@ -52,7 +54,8 @@ export const GAME_MODES: GameModeInfo[] = [
     name: 'Predictor',
     tagline: 'Trust the signal?',
     description: 'A signal service calls every flight before it leaves, and charges for VIP. The scoreboard shows what the calls are worth.',
-    icon: 'i-lucide-radar'
+    icon: 'i-lucide-radar',
+    hidden: true
   },
   {
     id: 'gauntlet',
@@ -76,6 +79,9 @@ export const GAME_MODES: GameModeInfo[] = [
     icon: 'i-lucide-bird'
   }
 ]
+
+/** The games on offer. */
+export const LISTED_GAMES = GAME_MODES.filter(mode => !mode.hidden)
 
 // ── Gauntlet Mode ──────────────────────────────────────────────────────────
 

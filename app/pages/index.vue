@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GAME_MODES } from '~/types/flameout'
+import { GAME_MODES, LISTED_GAMES } from '~/types/flameout'
 import type { GameMode, OwnGame } from '~/types/flameout'
 import { clampNumber, countRounds, timeToMultiplier } from '~/utils/flameout-math'
 import { GAME_LOOKS, LOGO, pixels } from '~/utils/pixel-art'
@@ -195,9 +195,9 @@ function resumeReplaced() {
         >
           Choose your game
         </h2>
-        <div class="grid grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-3">
+        <div class="grid grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3">
           <button
-            v-for="mode in GAME_MODES"
+            v-for="mode in LISTED_GAMES"
             :key="mode.id"
             class="tile"
             :style="{ '--game': GAME_LOOKS[mode.id].color }"
@@ -240,14 +240,18 @@ function resumeReplaced() {
         </div>
 
         <!-- Right after the picture, because that is all it changes; across both
-           columns on a desktop, where one is too narrow for every look -->
-        <fieldset class="look-row -mt-2 lg:order-last lg:col-span-2">
+           columns on a desktop, where one is too narrow for every look. The Ladder and
+           Fountain Pigeon draw their own scenery, so there it would do nothing. -->
+        <fieldset
+          v-if="!ownGame"
+          class="look-row -mt-2 lg:order-last lg:col-span-2"
+        >
           <legend class="sr-only">
             Look
           </legend>
           <span aria-hidden="true">Look</span>
           <FlameoutLookPicker compact />
-          <span class="note">{{ ownGame ? `${ownGame.name} has a look of its own.` : 'Pictures only. Same odds.' }}</span>
+          <span class="note">Pictures only. Same odds.</span>
         </fieldset>
 
         <section

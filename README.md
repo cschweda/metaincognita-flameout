@@ -1,4 +1,4 @@
-![Flameout — a multiplier curve climbing toward a crash](public/og.png)
+![Flameout: a gold rocket climbing through a candy land, a neon city and a volcano on the Vegas strip, past a small pigeon in goggles](public/og.png)
 
 # Flameout
 
@@ -49,15 +49,15 @@ The format was born in the cryptocurrency casino community in 2014 and has since
 - New Game button to reset session
 
 ### Games
-Eight games on the setup screen. Pick one and the screen plays a short demo of it:
+Seven games on the setup screen. Pick one and the screen plays a short demo of it:
 
-![The setup screen: seven pixel-art game tiles above a demo of the selected game, with house edge, starting bankroll, game speed and a large Start button beside it](docs/screenshots/setup.png)
+![The setup screen: seven pixel-art game tiles above a demo of the selected game, with house edge, starting bankroll, game speed and a large Start button beside it, and the five looks below](docs/screenshots/setup.png)
 
 - **Classic** — The original crash game. Watch the multiplier rise and cash out before the crash. Pure math, pure tension.
 - **Two Bets** — Put two bets on the same flight, each with its own stake and auto-cashout, and cash them out separately. It starts at $10 on 1.5× and $10 on 5×, the "safe bet covers the risky one" plan. Both bets carry the same edge, so two cost twice as much as one. With those settings at a 3% edge, 45% of rounds end with the safe bet paid and $5 lost overall, and the round counts as a loss.
 - **Short It** — Bet that the round crashes *below* a target. There is nothing to cash out: the bet wins on the crash and is lost the moment the multiplier reaches the target. The payout is `RTP ÷ P(crash below m)`, or 1.88× at a 2× target and a 3% edge, so the house edge is the same as for a bet on the climb (verified by unit test). Paying even money there would hand the player a 3% advantage.
 - **Ladder** — Its own game at `/ladder`, with its own saved session. Draw balls from a bag of 20 green and 8 red without putting any back: each green climbs one of 12 rungs, a red ends the run. In a crash game every cash-out has the same expected return, so no choice matters. Here the paytable is uneven on purpose and the choice does matter. At a 3% edge, always stopping on rung 4 returns 96.8%, on rung 1 87.1% and on rung 12 80.5%. After each run the page says what your choices gave up against the best plan, separately from luck.
-- **Predictor** — The classic game with a "signal service" that calls every flight in advance and sells a VIP tier for $25 of play money. It is a fake and says so on screen: the calls are random numbers picked before the crash point exists, and VIP runs the same code with a bigger confidence figure. A scoreboard sets the claimed accuracy beside what came true and what chance alone predicts.
+- **Predictor** *(hidden for now: not on the setup screen or the game lists)* — The classic game with a "signal service" that calls every flight in advance and sells a VIP tier for $25 of play money. It is a fake and says so on screen: the calls are random numbers picked before the crash point exists, and VIP runs the same code with a bigger confidence figure. A scoreboard sets the claimed accuracy beside what came true and what chance alone predicts.
 - **Gauntlet** — Steer the jet vertically (arrow keys / W/S, or touch and drag) into **mystery crates**, or around them. Every crate looks the same; what it holds — a coin, star or diamond, a mine or asteroid, or nothing — is rolled by the random number generator at the moment of contact. That is how a real casino "skill" bonus works: steering decides *how many* side bets you take, never *which*, and flying past a crate is declining the bet. Outcomes scale with your bet, and each crate carries a **3% house edge** on what it puts at risk, so the more you open, the more you are expected to lose. "At risk" means the worst hazard a crate can hold ($13 at a $10 bet), so a crate costs about 39¢ at a $10 bet (verified by unit test). That is the gentlest way to state it: the same 39¢ is 3.9% of the crash bet, and because most crates lose far less than the worst case, the house keeps about 12¢ of every dollar that crates take from players. A crate can only be opened while your balance covers the worst thing in it. The result is tracked separately and never counted in the crash game's RTP.
 - **Jackpot** — Grab golden slot triggers to stake a 3-reel spin: the trigger's stake is deducted from your bankroll at once, the payout lands when the reels stop, and the reels pay 10× the stake for triple 7s, 5× for other triples, 2× for doubles (EV exactly equals the stake — variance only). Round time **freezes** while the reels roll, so a spin can never carry the round past its predetermined crash point. Stakes grow as the round progresses.
 - **Fountain Pigeon** — Its own game at `/pigeon`, with its own saved session. Fly past ten casino fountains, each a separate draw at the same odds (92%, 85% or 70%, set by the weather), and land any time for a payout that keeps the house edge about the same at every stop. The next fountain gurgles as if it could be timed. It can't: the draw never looks, and a scoreboard compares quiet hops, gurgling hops and pure chance. The pigeon is never hurt, only soaked, and comes back in sillier gear
@@ -67,6 +67,10 @@ Every game except the Ladder and Fountain Pigeon shares the same underlying cras
 ![The Ladder part-way through a run: twelve rungs with their payouts, Cash out and Climb buttons, the balls left in the bag and the running cost of the player's choices](docs/screenshots/ladder.png)
 
 *The Ladder. The bag shows everything needed to work out the odds.*
+
+![Fountain Pigeon after a soaking: the bankroll in large type at the top, a red Lost $100.00 sign over the fountains, and the pigeon in the lake holding up a placard](docs/screenshots/pigeon.png)
+
+*Fountain Pigeon. The bankroll is the biggest number on the page, and a soaking says what it cost.*
 
 ![Gauntlet mode: the jet flying toward two mystery crates marked with question marks](docs/screenshots/gauntlet.png)
 
@@ -80,7 +84,7 @@ Four links along the bottom of every screen, each opening on the game you are pl
 - **History** (`/history`): every round, with bets, results and running balance. The crash games keep the last 1,000 rounds, the Ladder and Fountain Pigeon the last 500
 - **Story** (`/story`): where each game really comes from, what it does to the person playing, and an experiment to run in the Lab
 
-The six crash games share one session, so Stats and History have numbers only for the one being played. The math, Lab and Story work for all eight at any time.
+The crash games share one session, so Stats and History have numbers only for the one being played. The math, Lab and Story work for every game at any time.
 
 ### Analytics & Education
 - **Probability Explorer**: Enter any multiplier target and see the exact probability, implied odds, break-even rate, and EV
@@ -105,7 +109,7 @@ The six crash games share one session, so Stats and History have numbers only fo
 ### UI
 - Arcade-style setup screen in pixel art drawn as SVG, so nothing extra is downloaded. Each game has its own color and a demo that plays once and stops
 - Dark game and analysis screens (Bloomberg terminal aesthetic)
-- **Looks:** swap the scenery on the setup screen or with the *Look* button in the game, even mid-round. **Deep Space** is the original; **Neon Arcade** is a synthwave city whose sky, sun, lights and speed follow the round live. **Sugar Rush** is a candy land drawn after Sugar Town in Metaincognita Slots, with a peppermint rocket and a lollipop sun that takes every result personally. **Vegas Meltdown** is a casino strip around a volcano that heats up with the multiplier, a gold-plated jet, and a sign whose bulbs fill as a target line gets near. **Dragon's Hoard** steals from a red dragon asleep on its gold, drawn after the slots game of the same name: it stirs as the multiplier climbs, lanterns light one by one toward a target line, and a loss wakes it. Each look also has its own crates, reel symbols and reel cabinet. Scenery only ever reacts to what is already on screen, and a crate's picture is never told what is inside. A look is pictures only and never touches odds, payouts or timing. The choice is remembered, and New Game keeps it
+- **Looks:** swap the scenery of a crash game on the setup screen or with the *Look* button in the game, even mid-round (the Ladder and Fountain Pigeon draw their own). **Deep Space** is the original; **Neon Arcade** is a synthwave city whose sky, sun, lights and speed follow the round live. **Sugar Rush** is a candy land drawn after Sugar Town in Metaincognita Slots, with a peppermint rocket and a lollipop sun that takes every result personally. **Vegas Meltdown** is a casino strip around a volcano that heats up with the multiplier, a gold-plated jet, and a sign whose bulbs fill as a target line gets near. **Dragon's Hoard** steals from a red dragon asleep on its gold, drawn after the slots game of the same name: it stirs as the multiplier climbs, lanterns light one by one toward a target line, and a loss wakes it. Each look also has its own crates, reel symbols and reel cabinet. Scenery only ever reacts to what is already on screen, and a crate's picture is never told what is inside. A look is pictures only and never touches odds, payouts or timing. The choice is remembered, and New Game keeps it
 - Deep Space background: parallax starfield, nebula wisps, dynamic gradient sky that shifts with multiplier, horizon glow, vignette, screen shake on crash
 - Branded SPA loading screen with animated progress bar (matches Metaincognita suite aesthetic)
 - Setup screen with game selector → Game screen with right-hand stats sidebar
@@ -283,6 +287,8 @@ app/
   layouts/
     default.vue                — App shell (top bar, bottom bar)
 ```
+
+The social card at the top of this page is drawn by the same artwork code: `docs/og-card/vite.config.ts` says how to remake it.
 
 The headless engine pattern separates game logic from rendering. All math lives in pure functions (`flameout-math.ts`, `flameout-variants.ts`), all state in the Pinia store, and all UI in Vue components. Round timing derives from wall-clock timestamps rather than the animation loop, so rounds resolve correctly even if the page unmounts mid-flight — navigating away can never freeze a round into a risk-free cashout. The Strategy Lab does not run the engine: it calls the same crash point and payout functions directly, with a seeded generator.
 
