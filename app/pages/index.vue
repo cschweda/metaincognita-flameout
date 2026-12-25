@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { GAME_MODES } from '~/types/flameout'
-import type { GameChoice, GameMode, OwnGame } from '~/types/flameout'
+import type { GameMode, OwnGame } from '~/types/flameout'
 import { clampNumber, countRounds, timeToMultiplier } from '~/utils/flameout-math'
 import { GAME_LOOKS, LOGO, pixels } from '~/utils/pixel-art'
 import { track } from '~/utils/analytics'
 import { play } from '~/utils/casinoAudio'
+import { currentGame } from '~/utils/current-game'
 
 // Aviator, JetX, Spaceman and Cash or Crash: the best-known four.
 const inspirationList = new Intl.ListFormat('en', { type: 'conjunction' }).format(CRASH_INSPIRATION_NAMES.slice(2, 6))
@@ -15,7 +16,8 @@ const engine = useFlameoutEngine()
 const ladder = useLadderStore()
 const pigeon = usePigeonStore()
 
-const gameMode = ref<GameChoice>('classic')
+// Shared with the Stats, Lab, History and Story links below, which follow it
+const gameMode = currentGame
 const houseEdge = ref(3)
 const startingBankroll = ref(1000)
 const speedFactor = ref(1)

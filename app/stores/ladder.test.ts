@@ -26,6 +26,20 @@ describe('ladder store', () => {
     expect([store.runs, store.runsCashed]).toEqual([1, 1])
   })
 
+  it('logs every run, and keeps the log over a reload', () => {
+    store.begin(green)
+    expect(store.history).toEqual([])
+    store.cash()
+    store.begin(green)
+    store.climb(red)
+    expect(store.history.map(round => [round.steps, round.lost])).toEqual([[1, false], [1, true]])
+    const saved = store.history
+    setActivePinia(createPinia())
+    const again = useLadderStore()
+    again.load()
+    expect(again.history).toEqual(saved)
+  })
+
   it('loses the bet on red and cannot cash afterwards', () => {
     store.begin(green)
     store.climb(red)

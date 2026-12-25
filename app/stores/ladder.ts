@@ -3,6 +3,8 @@ import { DEFAULT_SETTINGS, dollarsToCents } from '~/types/flameout'
 import { calculatePayoutCents, clampNumber } from '~/utils/flameout-math'
 import { TOP_RUNG, bestValue, climbValue, drawBall, rungPays } from '~/utils/flameout-ladder'
 import type { RandomFn } from '~/utils/flameout-rng'
+import { addRound, sanitizeOwnHistory } from '~/utils/own-history'
+import type { OwnRound } from '~/utils/own-history'
 
 export const LADDER_STORAGE_KEY = 'flameout-ladder'
 
@@ -28,7 +30,8 @@ function freshSession() {
     // cost, and what the player's own choices added on top.
     edgeCost: 0,
     choiceCost: 0,
-    runChoiceCost: 0
+    runChoiceCost: 0,
+    history: [] as OwnRound[]
   }
 }
 
@@ -96,6 +99,7 @@ export const useLadderStore = defineStore('ladder', {
       this.runs++
       this.runsCashed++
       this.phase = 'cashed'
+      this.log()
       this.save()
       return true
     },
@@ -111,6 +115,7 @@ export const useLadderStore = defineStore('ladder', {
       if (drawBall(this.rung, random) === 'red') {
         this.runs++
         this.phase = 'fell'
+        this.log()
       } else {
         this.rung++
         if (this.rung === TOP_RUNG) {
@@ -120,6 +125,12 @@ export const useLadderStore = defineStore('ladder', {
       }
       // Saved after every ball, so reloading can't undo one
       this.save()
+    },
+
+    log() {
+      this.history = addRound(this.history, {
+        id: this.runs, bet: this.bet, steps: this.rung, lost: this.phase === 'fell', payout: this.lastPayout, balanceAfter: this.balance
+      })
     },
 
     rebuy() {
@@ -156,6 +167,7 @@ export const useLadderStore = defineStore('ladder', {
         clean.rung = Math.min(TOP_RUNG - (data.phase === 'climbing' ? 1 : 0), Math.floor(clean.rung))
         clean.phase = PHASES.includes(data.phase) ? data.phase : 'ready'
         if (clean.phase === 'climbing' && (clean.rung < 1 || clean.bet < 1)) clean.phase = 'ready'
+        clean.history = sanitizeOwnHistory(data.history, TOP_RUNG)
         this.$patch(clean)
         return true
       } catch {

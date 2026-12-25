@@ -12,8 +12,10 @@ Flameout is modelled on real-money crash games: MoneyPot (2014) and Bustabit (20
 - [Ladder](https://flameout.metaincognita.com/ladder/): draw balls without replacement to climb 12 rungs. Unlike a crash game, when you stop changes the expected return; perfect play returns about 97% at a 3% edge and the page shows what each run's choices cost
 - [Fountain Pigeon](https://flameout.metaincognita.com/pigeon/): fly past ten fountains, each an independent draw at fixed odds, and land before one goes off. The gurgling looks like a cue but has no effect, and a scoreboard shows that timing is worth nothing
 - [Learn: The Mathematics of Crash Games](https://flameout.metaincognita.com/learn/): the crash-point distribution, how crash points are generated, the expected-value proof, variance, the gambler's fallacy, why betting systems fail, house edge in context, provably fair cryptography, and the history of the format from MoneyPot to Aviator
-- [Session Analysis & Strategy Lab](https://flameout.metaincognita.com/analysis/): empirical return-to-player for your session, crash distribution against theory, and batch simulation of betting systems
-- [Round History](https://flameout.metaincognita.com/history/): every round of your session, with crash points, bets, cashouts and running balance
+- [Stats & Exact Odds](https://flameout.metaincognita.com/stats/): for each of the eight games, a table of exact odds and payouts, and your own session set against them: what it should have cost, what it did, and how much was luck
+- [Sim Lab](https://flameout.metaincognita.com/lab/): for each game, 1,000 simulated sessions of two plans on the same luck, checked against the exact odds; plus the Strategy Lab, which compares five betting systems
+- [The Story Behind Each Game](https://flameout.metaincognita.com/story/): the real history each game comes from, from MoneyPot to short selling in 1609 and Skinner's superstitious pigeons
+- [Round History](https://flameout.metaincognita.com/history/): every round of your session in each game, with bets, results and running balance
 
 ## Optional
 
