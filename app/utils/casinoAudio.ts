@@ -11,7 +11,7 @@
 export type SoundSwitch = 'game' | 'floor'
 export type Cue
   = 'button' | 'chip' | 'chips' | 'card' | 'flip' | 'shuffle' | 'dice' | 'click' | 'pin' | 'launch' | 'drop'
-    | 'coins' | 'win' | 'bigWin' | 'lose' | 'push' | 'alert' | 'crash'
+    | 'coins' | 'win' | 'bigWin' | 'lose' | 'push' | 'alert' | 'crash' | 'flap' | 'soak'
 /** Sounds that last until stopped: a ball circling a wheel, a climbing engine, a turning reel. */
 export type Loop = 'ball' | 'engine' | 'reel'
 export interface LoopHandle {
@@ -323,6 +323,18 @@ const CUES: Record<Cue, (n: number) => void> = {
   alert: () => {
     bell(880, 0.4, 0.1)
     bell(1174.7, 0.5, 0.1, 0.13)
+  },
+  flap: () => {
+    for (let i = 0; i < 4; i++) noise(0.09, 0.55, 'bandpass', 700 + i * 60, 1.1, i * 0.13, 320)
+    tone(420, 0.1, 0.1, 'triangle', 0, 560)
+  },
+  // Water goes up, somebody comes down: a gush, a long falling whistle, a splash
+  soak: () => {
+    noise(0.8, 0.45, 'bandpass', 700, 0.6, 0, 3200)
+    tone(1500, 0.85, 0.16, 'sine', 0.2, 260)
+    noise(0.5, 0.6, 'lowpass', 1800, 0.8, 1.05, 260)
+    tone(170, 0.25, 0.28, 'sine', 1.05, 60)
+    for (let i = 0; i < 5; i++) tone(500 + i * 130, 0.07, 0.13, 'sine', 1.3 + i * 0.09, 900 + i * 130)
   },
   crash: () => {
     noise(1.1, 0.6, 'lowpass', 2400, 0.7, 0, 90)
