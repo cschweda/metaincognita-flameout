@@ -18,6 +18,7 @@ const PAGE_NAMES: Record<string, string> = {
   '/learn': 'Learn — The Mathematics of Crash Games | Flameout',
   '/history': 'Round History | Flameout',
   '/ladder': 'Ladder | Flameout',
+  '/pigeon': 'Fountain Pigeon | Flameout',
   '/analysis': 'Session Analysis & Strategy Lab | Flameout'
 }
 

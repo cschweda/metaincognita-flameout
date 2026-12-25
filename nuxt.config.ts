@@ -60,7 +60,8 @@ export default defineNuxtConfig({
     '/history': { prerender: true },
     '/analysis': { prerender: true },
     '/game': { ssr: false, prerender: true },
-    '/ladder': { ssr: false, prerender: true }
+    '/ladder': { ssr: false, prerender: true },
+    '/pigeon': { ssr: false, prerender: true }
   },
 
   experimental: {
@@ -98,6 +99,7 @@ export default defineNuxtConfig({
         // 1. Named in .ts, which the scan globs don't cover — GAME_MODES.
         'lucide:flame',
         'lucide:swords',
+        'lucide:bird',
         'lucide:diamond',
         'lucide:split',
         'lucide:trending-down',

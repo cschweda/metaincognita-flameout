@@ -163,6 +163,19 @@ export const SPRITES = {
     'ywrwywrwywrwy',
     'ywwwywwwywwwy',
     'yyyyyyyyyyyyy'
+  ],
+  pigeon: [
+    '......yy.yy..',
+    '.....yccyccy.',
+    '.....vvvvvvv.',
+    '.....vwnvwnv.',
+    '.....vvvoovv.',
+    'v....gggcvv..',
+    'vvvvvvggcv...',
+    '.vvnvvvvvv...',
+    '..vvnvvvv....',
+    '...vvvvv.....',
+    '....r..r.....'
   ]
 } as const satisfies Record<string, readonly string[]>
 
@@ -176,7 +189,8 @@ export const GAME_LOOKS: Record<GameChoice, { sprite: SpriteName, color: string 
   ladder: { sprite: 'ladder', color: '#8ee65f' },
   predictor: { sprite: 'radar', color: '#b99bff' },
   gauntlet: { sprite: 'crate', color: '#38e0b4' },
-  jackpot: { sprite: 'reels', color: '#ffd23f' }
+  jackpot: { sprite: 'reels', color: '#ffd23f' },
+  pigeon: { sprite: 'pigeon', color: '#ff8ad8' }
 }
 
 /** The wordmark, seven pixels tall. */

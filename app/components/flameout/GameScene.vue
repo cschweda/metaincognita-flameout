@@ -33,6 +33,13 @@ const REELS: { x: number, stop: SpriteName, delay: string }[] = [
   { x: 107, stop: 'cherry', delay: '2.6s' }
 ]
 
+const JETS = [
+  { x: 34, height: 26, color: '#ff5aa8', delay: '0.8s' },
+  { x: 64, height: 34, color: '#ffd23f', delay: '1.4s' },
+  { x: 94, height: 24, color: '#5ae6ff', delay: '2s' },
+  { x: 124, height: 52, color: '#b99bff', delay: '2.4s' }
+]
+
 const sprite = (name: SpriteName, recolor?: Record<string, string>) => pixels(SPRITES[name], recolor)
 </script>
 
@@ -47,7 +54,7 @@ const sprite = (name: SpriteName, recolor?: Record<string, string>) => pixels(SP
   >
     <defs>
       <g
-        v-for="name in (['jet', 'burst', 'coin', 'crate', 'seven', 'cherry'] as const)"
+        v-for="name in (['jet', 'burst', 'coin', 'crate', 'seven', 'cherry', 'pigeon'] as const)"
         :id="`px-${name}`"
         :key="name"
       >
@@ -106,7 +113,7 @@ const sprite = (name: SpriteName, recolor?: Record<string, string>) => pixels(SP
     />
 
     <!-- Every game that flies -->
-    <g v-if="game !== 'ladder' && game !== 'jackpot' && game !== 'predictor'">
+    <g v-if="game !== 'ladder' && game !== 'jackpot' && game !== 'predictor' && game !== 'pigeon'">
       <template v-if="game === 'short'">
         <rect
           v-for="i in 20"
@@ -245,6 +252,59 @@ const sprite = (name: SpriteName, recolor?: Record<string, string>) => pixels(SP
       />
     </g>
 
+    <!-- The last fountain is the one that gets it -->
+    <g v-else-if="game === 'pigeon'">
+      <template
+        v-for="(jet, i) in JETS"
+        :key="jet.x"
+      >
+        <g
+          class="gush"
+          :style="{ animationDelay: jet.delay }"
+        >
+          <rect
+            :x="jet.x - 3"
+            :y="82 - jet.height"
+            width="7"
+            :height="jet.height"
+            :fill="jet.color"
+          />
+          <rect
+            :x="jet.x - 1"
+            :y="82 - jet.height"
+            width="3"
+            :height="jet.height"
+            fill="#ffffff"
+          />
+          <rect
+            v-for="[dx, dy] in [[-7, 4], [8, 3], [-9, 11], [10, 12]]"
+            :key="dx"
+            :x="jet.x + dx!"
+            :y="82 - jet.height + dy!"
+            width="2"
+            height="3"
+            :fill="i % 2 ? '#c8f8ff' : jet.color"
+          />
+        </g>
+        <rect
+          :x="jet.x - 7"
+          y="80"
+          width="15"
+          height="3"
+          fill="#ffd23f"
+        />
+      </template>
+      <g class="fly-x">
+        <g class="toss">
+          <use
+            href="#px-pigeon"
+            x="118"
+            y="14"
+          />
+        </g>
+      </g>
+    </g>
+
     <g v-else>
       <rect
         x="24"
@@ -292,6 +352,8 @@ const sprite = (name: SpriteName, recolor?: Record<string, string>) => pixels(SP
   .fly-y { animation: fly-y 2.4s cubic-bezier(0.33, 0, 0.67, 0.33) both }
   .drift { animation: drift 2.4s linear both }
   .spin { animation: spin 2s cubic-bezier(0.2, 0.6, 0.3, 1) both }
+  .gush { animation: gush 0.35s steps(5) both; transform-origin: 0 82px }
+  .toss { animation: hops 0.6s 4 ease-in-out, toss 0.5s 2.4s steps(6) both }
   .sweep { animation: sweep 2.4s linear both; transform-origin: 80px 45px }
 }
 .doomed { opacity: 0 }
@@ -305,5 +367,8 @@ const sprite = (name: SpriteName, recolor?: Record<string, string>) => pixels(SP
 @keyframes drift { from { transform: translateX(70px) } }
 @keyframes spin { from { transform: translateY(336px) } }
 @keyframes sweep { from { transform: rotate(-360deg) } }
+@keyframes gush { from { transform: scaleY(0) } }
+@keyframes hops { 0%, 100% { transform: translateY(28px) } 50% { transform: translateY(18px) } }
+@keyframes toss { from { transform: translateY(28px) } }
 @keyframes vanish { from { opacity: 1 } to { opacity: 0 } }
 </style>

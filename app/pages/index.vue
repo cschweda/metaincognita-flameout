@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { GAME_MODES } from '~/types/flameout'
-import type { GameChoice } from '~/types/flameout'
+import type { GameChoice, GameMode, OwnGame } from '~/types/flameout'
 import { clampNumber, countRounds, timeToMultiplier } from '~/utils/flameout-math'
 import { GAME_LOOKS, LOGO, pixels } from '~/utils/pixel-art'
 import { track } from '~/utils/analytics'
@@ -13,6 +13,7 @@ const router = useRouter()
 const store = useFlameoutStore()
 const engine = useFlameoutEngine()
 const ladder = useLadderStore()
+const pigeon = usePigeonStore()
 
 const gameMode = ref<GameChoice>('classic')
 const houseEdge = ref(3)
@@ -44,17 +45,17 @@ const edgeMeaning = computed(() => {
   return `On average the house keeps ${edge.toLocaleString('en-US', { style: 'currency', currency: 'USD', trailingZeroDisplay: 'stripIfInteger' })} of every $100 you bet.`
 })
 const speedMeaning = computed(() => {
-  if (gameMode.value === 'ladder') return 'The Ladder waits for you, so speed changes nothing there.'
+  if (ownGame.value) return `${ownGame.value.name} waits for you, so speed changes nothing there.`
   const median = 2 * (1 - clampNumber(houseEdge.value, 0.5, 10, 3) / 100)
   return `Half of all flights are over within ${(timeToMultiplier(median, speedFactor.value) / 1000).toFixed(1)} seconds.`
 })
 
 const hasResumableSession = ref(false)
-const hasLadderSession = ref(false)
 const showStartConfirm = ref(false)
 
 onMounted(() => {
-  hasLadderSession.value = ladder.load()
+  ownGames.ladder.saved.value = ladder.load()
+  ownGames.pigeon.saved.value = pigeon.load()
   hasResumableSession.value = store.loadFromLocalStorage() && store.phase !== 'SETUP'
   if (!hasResumableSession.value) {
     store.clearSession()
@@ -65,15 +66,21 @@ onMounted(() => {
   engine.resolveInterrupted()
 })
 
-// The Ladder keeps its own session, so starting it leaves the crash game's
+const count = (n: number, one: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : `${one}s`}`
+
+// These two keep their own sessions, so starting one leaves the crash game's
 // alone, and the other way round
-const replacesSession = computed(() =>
-  gameMode.value === 'ladder' ? hasLadderSession.value : hasResumableSession.value)
+const ownGames = {
+  ladder: { name: 'Ladder', path: '/ladder', saved: ref(false), played: () => count(ladder.runs, 'run'), start: ladder.start, edge: () => ladder.houseEdgePercent },
+  pigeon: { name: 'Fountain Pigeon', path: '/pigeon', saved: ref(false), played: () => count(pigeon.flights, 'flight'), start: pigeon.start, edge: () => pigeon.houseEdgePercent }
+}
+const ownGame = computed(() => gameMode.value in ownGames ? ownGames[gameMode.value as OwnGame] : null)
+const savedOwnGames = computed(() => Object.values(ownGames).filter(game => game.saved.value))
+
+const replacesSession = computed(() => ownGame.value ? ownGame.value.saved.value : hasResumableSession.value)
 const savedGameName = computed(() => GAME_MODES.find(mode => mode.id === store.settings.gameMode)?.name)
-const replacedName = computed(() => gameMode.value === 'ladder' ? 'Ladder' : savedGameName.value)
-const replacedProgress = computed(() =>
-  gameMode.value === 'ladder' ? countRuns(ladder.runs) : `${countRounds(store.bankroll.roundsPlayed)}`)
-const countRuns = (runs: number) => `${runs.toLocaleString('en-US')} ${runs === 1 ? 'run' : 'runs'}`
+const replacedName = computed(() => ownGame.value?.name ?? savedGameName.value)
+const replacedProgress = computed(() => ownGame.value?.played() ?? countRounds(store.bankroll.roundsPlayed))
 
 function startGame() {
   // Starting fresh destroys the saved session — get the same confirmation
@@ -87,17 +94,17 @@ function startGame() {
 
 function beginNewSession() {
   showStartConfirm.value = false
-  if (gameMode.value === 'ladder') {
-    ladder.start(houseEdge.value, startingBankroll.value)
-    track('Game Started', { mode: 'ladder', edge: `${ladder.houseEdgePercent}%` })
-    router.push('/ladder')
+  if (ownGame.value) {
+    ownGame.value.start(houseEdge.value, startingBankroll.value)
+    track('Game Started', { mode: gameMode.value, edge: `${ownGame.value.edge()}%` })
+    router.push(ownGame.value.path)
     return
   }
   store.initializeGame({
     houseEdgePercent: houseEdge.value,
     startingBankroll: startingBankroll.value,
     speedFactor: speedFactor.value,
-    gameMode: gameMode.value
+    gameMode: gameMode.value as GameMode
   })
   // What the game will actually run with, after the store's clamps
   track('Game Started', {
@@ -119,7 +126,7 @@ function resumeGame() {
 
 function resumeReplaced() {
   showStartConfirm.value = false
-  router.push(gameMode.value === 'ladder' ? '/ladder' : '/game')
+  router.push(ownGame.value?.path ?? '/game')
 }
 </script>
 
@@ -156,7 +163,7 @@ function resumeReplaced() {
 
       <!-- Saved sessions -->
       <div
-        v-if="hasResumableSession || hasLadderSession"
+        v-if="hasResumableSession || savedOwnGames.length"
         class="flex flex-wrap gap-3"
       >
         <button
@@ -168,12 +175,13 @@ function resumeReplaced() {
           <span class="font-normal">({{ countRounds(store.bankroll.roundsPlayed) }} played)</span>
         </button>
         <button
-          v-if="hasLadderSession"
+          v-for="game in savedOwnGames"
+          :key="game.path"
           class="chunky continue"
-          @click="router.push('/ladder')"
+          @click="router.push(game.path)"
         >
-          Resume Ladder
-          <span class="font-normal">({{ countRuns(ladder.runs) }} played)</span>
+          Resume {{ game.name }}
+          <span class="font-normal">({{ game.played() }} played)</span>
         </button>
       </div>
 
@@ -185,7 +193,7 @@ function resumeReplaced() {
         >
           Choose your game
         </h2>
-        <div class="grid grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3">
+        <div class="grid grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-3">
           <button
             v-for="mode in GAME_MODES"
             :key="mode.id"
@@ -237,7 +245,7 @@ function resumeReplaced() {
           </legend>
           <span aria-hidden="true">Look</span>
           <FlameoutLookPicker compact />
-          <span class="note">{{ gameMode === 'ladder' ? 'The Ladder has a look of its own.' : 'Pictures only. Same odds.' }}</span>
+          <span class="note">{{ ownGame ? `${ownGame.name} has a look of its own.` : 'Pictures only. Same odds.' }}</span>
         </fieldset>
 
         <section
@@ -306,7 +314,7 @@ function resumeReplaced() {
             </div>
           </fieldset>
 
-          <fieldset :disabled="gameMode === 'ladder'">
+          <fieldset :disabled="ownGame !== null">
             <legend>Game speed</legend>
             <div class="flex flex-wrap gap-2">
               <button
