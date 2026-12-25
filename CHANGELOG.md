@@ -4,9 +4,17 @@ All notable changes to Flameout will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Looks:** the crash games can change their scenery, from the setup screen or the *Look* button in the game, even mid-round. **Neon Arcade** joins the original, now called Deep Space: a synthwave city with lasers, palm trees, a rainbow trail, a pixel jet and marquee bulbs. Its scenery follows the game live: it speeds up and catches fire as the multiplier climbs, the lasers close in as a target nears, a loss cuts the city's power, and a round that made money gets a sunrise and falling coins. **Sugar Rush** is a candy land with a peppermint rocket, a candy-cane trail and a lollipop sun with feelings; a loss melts it all to chocolate. **Vegas Meltdown** is a casino strip with a volcano that heats up with the multiplier and a gold-plated jet; a loss blacks out the strip and melts the lettering. **Dragon's Hoard** flies a jade dragon over a red one asleep on its gold, which stirs as the multiplier climbs and wakes on a loss. Crates, slot triggers and reels match the look. Scenery reacts only to what is already on screen, so it can never hint at a crash. Pictures only: odds, payouts and timing are the same in every look
+
 ### Changed
 
 - Game sounds are a little louder than the casino crowd, as they are when you stand at the table. The quieter ones (chips, clicks, buttons) no longer get lost in it.
+
+### Fixed
+
+- **Jackpot:** a pair now lights up only its two matching reels. All three used to light up
 
 
 ## [0.9.0] - 2026-12-23
