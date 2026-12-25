@@ -4,6 +4,8 @@ import { calculatePayoutCents, clampNumber } from '~/utils/flameout-math'
 import { CLEAR_CHANCE, FOUNTAINS, WEATHERS, clearsFountain, landingPays } from '~/utils/flameout-pigeon'
 import type { Weather } from '~/utils/flameout-pigeon'
 import type { RandomFn } from '~/utils/flameout-rng'
+import { addRound, sanitizeOwnHistory } from '~/utils/own-history'
+import type { OwnRound } from '~/utils/own-history'
 
 export const PIGEON_STORAGE_KEY = 'flameout-pigeon'
 
@@ -35,7 +37,8 @@ function freshSession() {
     wagered: 0,
     returned: 0,
     quiet: emptyTally(),
-    gurgling: emptyTally()
+    gurgling: emptyTally(),
+    history: [] as OwnRound[]
   }
 }
 
@@ -99,6 +102,7 @@ export const usePigeonStore = defineStore('pigeon', {
         }
       } else {
         this.phase = 'soaked'
+        this.log()
       }
       // Saved after every fountain, so reloading can't undo one
       this.save()
@@ -110,8 +114,15 @@ export const usePigeonStore = defineStore('pigeon', {
       this.balance += this.lastPayout
       this.returned += this.lastPayout
       this.phase = 'landed'
+      this.log()
       this.save()
       return true
+    },
+
+    log() {
+      this.history = addRound(this.history, {
+        id: this.flights, bet: this.bet, steps: this.cleared, lost: this.phase === 'soaked', payout: this.lastPayout, balanceAfter: this.balance, weather: this.weather
+      })
     },
 
     setWeather(weather: Weather) {
@@ -163,6 +174,7 @@ export const usePigeonStore = defineStore('pigeon', {
             expected: clampNumber(data[key]?.expected, 0, hops, 0)
           }
         }
+        clean.history = sanitizeOwnHistory(data.history, FOUNTAINS)
         this.$patch(clean)
         return true
       } catch {

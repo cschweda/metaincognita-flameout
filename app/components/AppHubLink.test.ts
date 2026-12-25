@@ -10,7 +10,7 @@ const WORDMARK = 'METAINCOGNITA'
 
 // Every route the app has. The hub exit is contractually on all of them —
 // including the index, where the app's own Back button is deliberately absent.
-const ROUTES = ['/', '/game', '/history', '/analysis', '/learn']
+const ROUTES = ['/', '/game', '/ladder', '/pigeon', '/stats', '/lab', '/history', '/story', '/learn']
 
 // Renders only while open, so "did the leave-confirm fire?" becomes a DOM
 // question. The real UModal is a Nuxt UI component we don't need here.
@@ -36,6 +36,7 @@ function mountLayoutAt(path: string) {
   vi.stubGlobal('useFlameoutEngine', () => ({ cleanup: vi.fn() }))
   vi.stubGlobal('useFlameoutStore', () => ({
     isPlaying: true,
+    settings: { gameMode: 'classic' },
     saveToLocalStorage: vi.fn(),
     setPhase: vi.fn()
   }))

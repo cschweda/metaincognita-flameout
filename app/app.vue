@@ -19,7 +19,9 @@ const PAGE_NAMES: Record<string, string> = {
   '/history': 'Round History | Flameout',
   '/ladder': 'Ladder | Flameout',
   '/pigeon': 'Fountain Pigeon | Flameout',
-  '/analysis': 'Session Analysis & Strategy Lab | Flameout'
+  '/stats': 'Stats & Exact Odds | Flameout',
+  '/lab': 'Sim Lab | Flameout',
+  '/story': 'The Story Behind Each Game | Flameout'
 }
 
 // Structured data for search engines and AI systems: what the site is, who

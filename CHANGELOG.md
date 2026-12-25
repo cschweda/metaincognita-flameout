@@ -6,11 +6,14 @@ All notable changes to Flameout will be documented in this file.
 
 ### Added
 
+- **Stats, Lab, History and Story for every game**, linked along the bottom of every screen. Stats sets your session against the exact odds and says how much was luck. The Lab plays two plans of your choice for 1,000 sessions on the same luck. Story tells where each game really comes from
+- The Ladder and Fountain Pigeon keep a log of their last 500 rounds. Rounds played before this are in the totals but not in the log
 - **Fountain Pigeon** (`/pigeon`): fly a small, serious pigeon past ten casino fountains and land before one goes off. Every fountain is a separate draw, so there is no best place to stop, and the gurgling that seems to say when to go means nothing: a scoreboard compares your timing with pure chance. The pigeon only ever gets wet, and always tries again
 - **Looks:** the crash games can change their scenery, from the setup screen or the *Look* button in the game, even mid-round. **Neon Arcade** joins the original, now called Deep Space: a synthwave city with lasers, palm trees, a rainbow trail, a pixel jet and marquee bulbs. Its scenery follows the game live: it speeds up and catches fire as the multiplier climbs, the lasers close in as a target nears, a loss cuts the city's power, and a round that made money gets a sunrise and falling coins. **Sugar Rush** is a candy land with a peppermint rocket, a candy-cane trail and a lollipop sun with feelings; a loss melts it all to chocolate. **Vegas Meltdown** is a casino strip with a volcano that heats up with the multiplier and a gold-plated jet; a loss blacks out the strip and melts the lettering. **Dragon's Hoard** flies a jade dragon over a red one asleep on its gold, which stirs as the multiplier climbs and wakes on a loss. Crates, slot triggers and reels match the look. Scenery reacts only to what is already on screen, so it can never hint at a crash. Pictures only: odds, payouts and timing are the same in every look
 
 ### Changed
 
+- **Analysis is now two pages.** The session figures moved to Stats and the Strategy Lab moved to the Classic Lab. Old `/analysis` links go to Stats
 - The engine is rougher: two cylinders out of tune, overdriven, with a sputter and a pulsing exhaust. It climbs through the same notes as before. The casino crowd is slightly quieter
 - **Predictor looks like the scam it is about:** a sunburst panel, a blinking signal readout and a gold VIP tier. Each call is stamped CAME TRUE or WRONG, and the scoreboard is there from the first round. The notice that the service is a fake is easier to read than before
 - Game sounds are a little louder than the casino crowd, as they are when you stand at the table. The quieter ones (chips, clicks, buttons) no longer get lost in it.

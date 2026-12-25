@@ -19,6 +19,16 @@ describe('pigeon store', () => {
     store.start(3, 1000)
   })
 
+  it('logs every flight, and keeps the log over a reload', () => {
+    store.takeOff(false, clear)
+    expect(store.history).toEqual([])
+    store.land()
+    store.takeOff(false, soak)
+    expect(store.history.map(round => [round.steps, round.lost, round.payout > 0])).toEqual([[1, false, true], [0, true, false]])
+    expect(store.history.at(-1)!.balanceAfter).toBe(store.balance)
+    expect(reload().again.history).toEqual(store.history)
+  })
+
   it('takes the bet, clears fountains and pays the landing', () => {
     store.takeOff(false, clear)
     expect([store.balance, store.cleared]).toEqual([99_000, 1])

@@ -71,7 +71,7 @@ const historyEvents = [
             class="text-amber-400 hover:text-amber-300 underline underline-offset-2"
           >simulator</NuxtLink> and the
           <NuxtLink
-            to="/analysis#strategy-lab"
+            to="/lab?game=classic#strategy-lab"
             class="text-amber-400 hover:text-amber-300 underline underline-offset-2"
           >Strategy Lab</NuxtLink>.
         </p>
@@ -400,7 +400,7 @@ const historyEvents = [
           raise their bets wager more.
         </p>
         <NuxtLink
-          to="/analysis#strategy-lab"
+          to="/lab?game=classic#strategy-lab"
           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-amber-700 to-orange-700 hover:from-amber-800 hover:to-orange-800 text-white font-bold text-sm transition-all active:scale-[0.98]"
         >
           <UIcon
