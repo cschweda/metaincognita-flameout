@@ -10,10 +10,13 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
+- The engine is rougher: two cylinders out of tune, overdriven, with a sputter and a pulsing exhaust. It climbs through the same notes as before. The casino crowd is slightly quieter
+- **Predictor looks like the scam it is about:** a sunburst panel, a blinking signal readout and a gold VIP tier. Each call is stamped CAME TRUE or WRONG, and the scoreboard is there from the first round. The notice that the service is a fake is easier to read than before
 - Game sounds are a little louder than the casino crowd, as they are when you stand at the table. The quieter ones (chips, clicks, buttons) no longer get lost in it.
 
 ### Fixed
 
+- **Start a new game?** said to use Resume but had no such button. It now names the saved game and can resume it
 - **Jackpot:** a pair now lights up only its two matching reels. All three used to light up
 
 
