@@ -15,6 +15,7 @@ useSeoMeta({
 const router = useRouter()
 const store = usePigeonStore()
 const sound = usePigeonSound()
+const trophies = useTrophyStore()
 
 /**
  * The store settles a hop the moment it is made, so a reload can't undo one.
@@ -107,17 +108,21 @@ function settle() {
   shown.value = snapshot()
   if (store.phase === 'soaked') {
     sound.soaked()
+    trophies.played('pigeon', 'soaked')
     return // the pigeon still has some falling to do
   }
   hop.value = null
-  if (store.phase === 'landed') sound.landed(store.lastPayout, store.bet)
-  else sound.cleared()
+  if (store.phase === 'landed') {
+    sound.landed(store.lastPayout, store.bet)
+    trophies.played('pigeon')
+  } else sound.cleared()
 }
 
 function land() {
   if (hopping.value || !store.land()) return
   shown.value = snapshot()
   sound.landed(store.lastPayout, store.bet)
+  trophies.played('pigeon')
 }
 
 function setWeather(weather: typeof store.weather) {

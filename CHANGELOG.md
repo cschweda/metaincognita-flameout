@@ -6,6 +6,7 @@ All notable changes to Flameout will be documented in this file.
 
 ### Added
 
+- **Trophies**, on their own page at the end of the bottom bar. Eleven of them, all for trying or learning something: the right rung on the Ladder, letting auto-cashout keep your plan, reading the math to the end. None needs a bigger bet, a long session or a big win. They are kept in the browser, and none pops up while a round is in the air
 - **Stats, Lab, History and Story for every game**, linked along the bottom of every screen. Stats sets your session against the exact odds and says how much was luck. The Lab plays two plans of your choice for 1,000 sessions on the same luck. Story tells where each game really comes from
 - The Ladder and Fountain Pigeon keep a log of their last 500 rounds. Rounds played before this are in the totals but not in the log
 - **Fountain Pigeon** (`/pigeon`): fly a small, serious pigeon past ten casino fountains and land before one goes off. Every fountain is a separate draw, so there is no best place to stop, and the gurgling that seems to say when to go means nothing: a scoreboard compares your timing with pure chance. The pigeon only ever gets wet, and always tries again
