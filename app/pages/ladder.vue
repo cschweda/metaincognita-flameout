@@ -62,6 +62,11 @@ const verdict = computed(() => {
   return `Your choices gave up ${formatCents(Math.round(store.runChoiceCost))} on average. The best plan stops on rung ${bestRung(store.houseEdgePercent)}.`
 })
 
+const sessionNotes = computed(() => [
+  `You bet ${formatCents(store.wagered)} in all. On average the house edge took ${formatCents(Math.round(store.edgeCost))} of it, and your own choices added ${formatCents(Math.round(store.choiceCost))}. The rest was luck.`
+])
+const newSession = () => store.start(store.houseEdgePercent, store.buyIn / 100, store.goal === null ? null : store.goal / store.buyIn)
+
 // Another tab moved this session on; take what it saved
 function onStorage(e: StorageEvent) {
   if (e.key !== null && e.key !== LADDER_STORAGE_KEY) return
@@ -112,13 +117,19 @@ onUnmounted(() => window.removeEventListener('storage', onStorage))
           <h1 class="text-3xl font-black tracking-tight text-white">
             Ladder
           </h1>
-          <p class="font-mono text-lg text-white">
-            {{ formatCents(store.balance) }}
-            <span
-              class="text-sm"
-              :class="store.profitLoss >= 0 ? 'text-lime-300' : 'text-rose-300'"
-            >({{ signed(store.profitLoss) }})</span>
-          </p>
+          <FlameoutSessionMoney
+            :money="store.balance"
+            :brought="store.invested"
+            :goal="store.goal"
+            :over="store.cashedOut"
+            :between="!climbing"
+            :played="store.runs"
+            unit="run"
+            :history="store.history"
+            :notes="sessionNotes"
+            @home="store.goHome()"
+            @again="newSession"
+          />
         </header>
 
         <section class="panel order-1">
@@ -161,13 +172,14 @@ onUnmounted(() => window.removeEventListener('storage', onStorage))
             </button>
           </div>
           <div
-            v-else-if="store.busted"
+            v-else-if="store.cashedOut || store.busted"
             class="mt-4"
           >
             <p class="mb-3 text-sm text-violet-100">
-              Your balance is too low for the $1 minimum bet.
+              {{ store.cashedOut ? 'You went home. Start a new session to play again.' : 'Your balance is too low for the $1 minimum bet.' }}
             </p>
             <button
+              v-if="store.goal === null && !store.cashedOut"
               class="key climb w-full"
               @click="store.rebuy()"
             >

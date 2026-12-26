@@ -46,7 +46,6 @@ const pays = computed(() => Array.from({ length: FOUNTAINS }, (_, i) =>
 const signs = computed(() => pays.value.map(p => `${p.toFixed(2)}×`))
 const cashValue = computed(() => calculatePayoutCents(shown.value.bet, pays.value[shown.value.cleared - 1] ?? 0))
 const nextValue = computed(() => calculatePayoutCents(shown.value.bet, pays.value[shown.value.cleared] ?? 0))
-const profit = computed(() => shown.value.balance + (locked.value ? shown.value.bet : 0) - shown.value.invested)
 
 const betInput = computed({
   get: () => store.pendingBet / 100,
@@ -137,6 +136,19 @@ function rebuy() {
   sound.rebuy()
 }
 
+const sessionNotes = computed(() => {
+  const { wagered, houseEdgePercent: edge } = shown.value
+  return [`You bet ${formatCents(wagered)} in all. The house keeps about ${edge}% of that on average, which is ${formatCents(Math.round(wagered * edge / 100))}. The rest was luck.`]
+})
+function goHome() {
+  if (store.goHome()) shown.value = snapshot()
+}
+function newSession() {
+  store.start(store.houseEdgePercent, store.buyIn / 100, store.goal === null ? null : store.goal / store.buyIn)
+  hop.value = null
+  shown.value = snapshot()
+}
+
 const view = (): PigeonScene => ({
   now: performance.now(),
   reducedMotion: still.value,
@@ -195,14 +207,20 @@ onUnmounted(() => {
         <h1 class="title">
           Fountain Pigeon
         </h1>
-        <p class="bankroll">
-          <span class="text-base font-bold text-violet-100">Bankroll</span>
-          <strong>{{ formatCents(shown.balance) }}</strong>
-          <span
-            class="text-base font-bold"
-            :class="profit >= 0 ? 'text-lime-300' : 'text-rose-200'"
-          >{{ signed(profit) }}</span>
-        </p>
+        <FlameoutSessionMoney
+          class="min-w-0 basis-full md:basis-[600px]"
+          :money="shown.balance"
+          :brought="shown.invested"
+          :goal="shown.goal"
+          :over="shown.cashedOut"
+          :between="!locked"
+          :played="shown.flights"
+          unit="flight"
+          :history="shown.history"
+          :notes="sessionNotes"
+          @home="goHome"
+          @again="newSession"
+        />
       </header>
 
       <div class="relative">
@@ -252,13 +270,14 @@ onUnmounted(() => {
         </div>
 
         <div
-          v-if="busted"
+          v-if="busted || shown.cashedOut"
           class="actions"
         >
           <p class="basis-full text-sm text-violet-100">
-            Your balance is too low for the $1 minimum bet.
+            {{ shown.cashedOut ? 'You went home. Start a new session to play again.' : 'Your balance is too low for the $1 minimum bet.' }}
           </p>
           <button
+            v-if="shown.goal === null && !shown.cashedOut"
             class="key fly"
             @click="rebuy"
           >
@@ -432,8 +451,6 @@ onUnmounted(() => {
   box-shadow: 0 0 0 3px #ffe83f, 0 0 0 7px #ff2f9a, 0 0 0 10px #35f0ff, 0 0 34px 10px #ff3fc866;
   margin-block: 8px;
 }
-.bankroll { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; padding: 0.3rem 1rem; border: 3px solid #ffe83f; border-radius: 12px; background: #2a0a5c; font-variant-numeric: tabular-nums; }
-.bankroll strong { color: #fff; font-size: clamp(2rem, 6vw, 3rem); font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
 /* Over the sky, clear of the pigeon and its sign */
 .lost {
   position: absolute;
