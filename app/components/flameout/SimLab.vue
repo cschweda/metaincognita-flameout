@@ -10,6 +10,8 @@ import { track } from '~/utils/analytics'
 
 const props = defineProps<{ game: GameChoice, sessionEdge: number }>()
 
+const trophies = useTrophyStore()
+
 const SESSIONS = 1000
 /** How long to simulate before letting the page paint and take input. */
 const SLICE_MS = 30
@@ -82,6 +84,7 @@ async function run() {
     if (id !== runId) return
   }
   running.value = false
+  trophies.earn('lab')
 }
 
 const share = (count: number) => formatShare(count, sessions.value)

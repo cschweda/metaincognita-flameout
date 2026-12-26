@@ -10,6 +10,7 @@ useSeoMeta({
 })
 
 const { game } = useGameBooks()
+onMounted(() => useTrophyStore().earn('story'))
 const story = computed(() => GAME_STORIES[game.value])
 const next = computed(() => LISTED_GAMES[(LISTED_GAMES.findIndex(mode => mode.id === game.value) + 1) % LISTED_GAMES.length]!)
 </script>

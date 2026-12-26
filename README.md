@@ -86,6 +86,9 @@ Four links along the bottom of every screen, each opening on the game you are pl
 
 The crash games share one session, so Stats and History have numbers only for the one being played. The math, Lab and Story work for every game at any time.
 
+### Trophies
+Eleven trophies, on their own page in the bottom bar. Every one is for trying or learning something, never for betting more, playing longer or winning big: play all the games, stop on the Ladder's best rung, see a round fly on without you. They are kept in your browser.
+
 ### Analytics & Education
 - **Probability Explorer**: Enter any multiplier target and see the exact probability, implied odds, break-even rate, and EV
 - **Session Statistics**: Running totals of rounds played, win/loss, total wagered, empirical RTP, streaks, peak balance, max drawdown. Click any figure for what it means and the rounds behind it

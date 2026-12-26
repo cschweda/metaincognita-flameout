@@ -14,7 +14,7 @@ const path = computed(() => route.path.replace(/\/+$/, ''))
 const isGame = computed(() => path.value === '/game')
 // The Ladder and Fountain Pigeon, each a page with its own session
 const ownGame = computed(() => ['/ladder', '/pigeon'].find(own => own === path.value))
-const isSubPage = computed(() => [...GAME_PAGES.map(page => page.path), '/learn'].includes(path.value))
+const isSubPage = computed(() => [...GAME_PAGES.map(page => page.path), '/learn', '/trophies'].includes(path.value))
 
 const showLeaveConfirm = ref(false)
 
@@ -196,6 +196,19 @@ function saveSession() {
           />
           <span>Learn</span>
         </NuxtLink>
+        <!-- Seven words don't fit a phone, so there this one is its cup -->
+        <NuxtLink
+          to="/trophies"
+          class="page-link"
+          :class="{ current: path === '/trophies' }"
+          @click="saveSession"
+        >
+          <UIcon
+            name="i-lucide-trophy"
+            class="w-3.5 h-3.5"
+          />
+          <span class="max-sm:sr-only">Trophies</span>
+        </NuxtLink>
       </div>
       <a
         href="https://github.com/cschweda/metaincognita-flameout"
@@ -210,6 +223,8 @@ function saveSession() {
         <span class="max-sm:sr-only">GitHub</span>
       </a>
     </nav>
+
+    <TrophyToast />
 
     <!-- Leave confirmation modal -->
     <UModal
@@ -238,6 +253,7 @@ function saveSession() {
 
 <style scoped>
 .page-link { display: flex; height: 100%; align-items: center; gap: 0.375rem; padding-inline: 0.45rem; color: #b3b3b3; font-size: 0.8125rem; }
+@media (max-width: 639px) { .page-link { padding-inline: 0.3rem; } }
 .page-link:hover { color: #fff; }
 .page-link.current { color: #fbbf24; box-shadow: inset 0 2px #fbbf24; }
 .page-link:focus-visible { outline: 2px solid #fbbf24; outline-offset: -2px; }
