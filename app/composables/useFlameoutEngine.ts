@@ -311,6 +311,7 @@ export function useFlameoutEngine() {
   }
 
   function rebuy() {
+    if (store.goal !== null || store.cashedOut) return
     track('Rebuy')
     store.rebuy()
     startBettingPhase()

@@ -4,6 +4,7 @@ import { calculatePayoutCents, clampNumber } from '~/utils/flameout-math'
 import { CLEAR_CHANCE, FOUNTAINS, WEATHERS, clearsFountain, landingPays } from '~/utils/flameout-pigeon'
 import type { Weather } from '~/utils/flameout-pigeon'
 import type { RandomFn } from '~/utils/flameout-rng'
+import { goalCents, openingBet, sanitizeGoal } from '~/utils/session-goal'
 import { addRound, sanitizeOwnHistory } from '~/utils/own-history'
 import type { OwnRound } from '~/utils/own-history'
 
@@ -27,6 +28,8 @@ function freshSession() {
     buyIn: 0, // cents, the size of a re-buy
     invested: 0, // cents, everything bought in
     balance: 0,
+    goal: null as number | null, // cents to go home with; null for practice, with re-buys
+    cashedOut: false, // gone home: only the results are left
     pendingBet: 1000,
     weather: 'breezy' as Weather,
     phase: 'ready' as PigeonPhase,
@@ -48,12 +51,12 @@ export const usePigeonStore = defineStore('pigeon', {
   state: freshSession,
 
   getters: {
-    canBet: (s): boolean => s.active && s.phase !== 'flying' && Number.isInteger(s.pendingBet)
+    canBet: (s): boolean => s.active && !s.cashedOut && s.phase !== 'flying' && Number.isInteger(s.pendingBet)
       && s.pendingBet >= DEFAULT_SETTINGS.minBet && s.pendingBet <= Math.min(DEFAULT_SETTINGS.maxBet, s.balance)
   },
 
   actions: {
-    start(houseEdgePercent: number, bankrollDollars: number) {
+    start(houseEdgePercent: number, bankrollDollars: number, goalMultiple: number | null = null) {
       const cents = dollarsToCents(clampNumber(bankrollDollars, 1, 1_000_000, 1000))
       this.$patch({
         ...freshSession(),
@@ -62,7 +65,8 @@ export const usePigeonStore = defineStore('pigeon', {
         buyIn: cents,
         invested: cents,
         balance: cents,
-        pendingBet: Math.min(1000, cents)
+        goal: goalCents(cents, goalMultiple),
+        pendingBet: Math.min(goalMultiple === null ? 1000 : openingBet(cents), cents)
       })
       this.save()
     },
@@ -131,7 +135,16 @@ export const usePigeonStore = defineStore('pigeon', {
       this.save()
     },
 
+    /** Take what's left and end the session. Only between flights, once one has been played. */
+    goHome(): boolean {
+      if (!this.active || this.cashedOut || this.phase === 'flying' || this.flights === 0) return false
+      this.cashedOut = true
+      this.save()
+      return true
+    },
+
     rebuy() {
+      if (this.goal !== null || this.cashedOut) return
       if (this.phase === 'flying' || this.balance >= DEFAULT_SETTINGS.minBet) return
       this.invested += this.buyIn - this.balance
       this.balance = this.buyIn
@@ -159,6 +172,8 @@ export const usePigeonStore = defineStore('pigeon', {
           if (typeof value === 'number') numbers[key] = clampNumber(data[key], 0, 1e12, value)
         }
         clean.active = true
+        clean.goal = sanitizeGoal(data.goal)
+        clean.cashedOut = data.cashedOut === true
         for (const key of ['buyIn', 'invested', 'balance', 'pendingBet', 'bet', 'lastPayout', 'flights', 'wagered', 'returned'] as const) clean[key] = Math.round(clean[key])
         clean.houseEdgePercent = clampNumber(clean.houseEdgePercent, 0.5, 10, DEFAULT_SETTINGS.houseEdgePercent)
         clean.buyIn = Math.max(DEFAULT_SETTINGS.minBet, clean.buyIn)
