@@ -64,6 +64,7 @@ export default defineNuxtConfig({
     '/stats': { prerender: true },
     '/lab': { prerender: true },
     '/story': { prerender: true },
+    '/trophies': { prerender: true },
     '/game': { ssr: false, prerender: true },
     '/ladder': { ssr: false, prerender: true },
     '/pigeon': { ssr: false, prerender: true }

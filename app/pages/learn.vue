@@ -4,6 +4,12 @@ useSeoMeta({
   description: 'How crash games work: the distribution, the EV proof, why betting systems fail, provably fair hashing, and the history from MoneyPot to Aviator.'
 })
 
+const trophies = useTrophyStore()
+function onScroll(e: Event) {
+  const el = e.currentTarget as HTMLElement
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 200) trophies.earn('learn')
+}
+
 const sections = [
   { id: 'what-is', label: 'What is a crash game?' },
   { id: 'distribution', label: 'The distribution' },
@@ -53,7 +59,10 @@ const historyEvents = [
 </script>
 
 <template>
-  <div class="flex-1 bg-neutral-950 overflow-y-auto">
+  <div
+    class="flex-1 bg-neutral-950 overflow-y-auto"
+    @scroll.passive="onScroll"
+  >
     <div class="max-w-3xl mx-auto px-4 py-10 space-y-12">
       <!-- Hero -->
       <header class="space-y-4">

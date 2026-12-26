@@ -14,7 +14,7 @@ function linksWhilePlaying(game: GameChoice) {
   vi.stubGlobal('useFlameoutEngine', () => ({ cleanup: vi.fn() }))
   vi.stubGlobal('useFlameoutStore', () => ({ isPlaying: true, settings: { gameMode: isOwnGame(game) ? 'classic' : game }, saveToLocalStorage: vi.fn(), setPhase: vi.fn() }))
   return mount(DefaultLayout, {
-    global: { stubs: { AppHubLink: true, SoundSwitches: true, UIcon: true, UButton: true, UModal: true, NuxtLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } }
+    global: { stubs: { AppHubLink: true, SoundSwitches: true, TrophyToast: true, UIcon: true, UButton: true, UModal: true, NuxtLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } }
   })
 }
 
@@ -25,7 +25,7 @@ describe('the page links', () => {
     const wrapper = linksWhilePlaying(game)
     await wrapper.vm.$nextTick()
     const links = Object.fromEntries(wrapper.findAll('nav[aria-label="Pages"] a[data-to]').map(a => [a.text(), JSON.parse(a.attributes('data-to')!)]))
-    expect(Object.keys(links)).toEqual(['Play', 'Stats', 'Lab', 'History', 'Story', 'Learn'])
+    expect(Object.keys(links)).toEqual(['Play', 'Stats', 'Lab', 'History', 'Story', 'Learn', 'Trophies'])
     for (const page of ['Stats', 'Lab', 'History', 'Story']) expect(links[page].query).toEqual({ game })
     expect(links.Play).toBe(isOwnGame(game) ? OWN_PATHS[game] : '/game')
     wrapper.unmount()
