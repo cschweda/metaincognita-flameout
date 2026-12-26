@@ -15,6 +15,7 @@ import type {
 import { DEFAULT_SETTINGS, JACKPOT_SPIN_MS, dollarsToCents } from '~/types/flameout'
 import { clampNumber, calculatePayoutCents, normalizeCashoutTarget, normalizeShortTarget, shortPayoutCents, toHundredths, MIN_CASHOUT } from '~/utils/flameout-math'
 import { paidCents, stakedCents, roundWon } from '~/utils/flameout-round'
+import { goalCents, openingBet, sanitizeGoal } from '~/utils/session-goal'
 import { createPredictor, nextSignal, sanitizePredictor, scoreSignal, VIP_PRICE_CENTS } from '~/utils/flameout-predictor'
 
 export const STORAGE_KEY = 'flameout-session'
@@ -24,7 +25,8 @@ export const STORAGE_KEY = 'flameout-session'
 // which is what lets one loader accept every shape saved so far.
 // v3: in-flight rounds persist (currentRound + real phase).
 // v4: pendingSpin (a jackpot spin in progress).
-const STORAGE_VERSION = 4
+// v5: goal, cashedOut.
+const STORAGE_VERSION = 5
 
 const CRASH_MODES: GameMode[] = ['classic', 'double', 'short', 'predictor', 'gauntlet', 'jackpot']
 
@@ -224,6 +226,12 @@ export const useFlameoutStore = defineStore('flameout', {
     // Monotonic round id — survives history trimming so ids never collide
     nextRoundId: 1,
 
+    // Cents to go home with, or null for practice. A session with a goal has no re-buy.
+    goal: null as number | null,
+
+    // Gone home: the session is over and only its results are left
+    cashedOut: false,
+
     // Current bet input (cents)
     pendingBet: 1000, // $10.00 default
 
@@ -249,6 +257,7 @@ export const useFlameoutStore = defineStore('flameout', {
 
     canPlaceBet: (state): boolean => {
       return state.phase === 'WAITING'
+        && !state.cashedOut
         && !state.heldByOtherTab
         && stakeRejection(state.pendingBet, state.settings, state.bankroll.balance) === null
     },
@@ -308,7 +317,7 @@ export const useFlameoutStore = defineStore('flameout', {
 
     // Why Place Bet is disabled, in the player's terms — null when it isn't.
     betProblem: (state): string | null => {
-      if (state.phase !== 'WAITING') return null
+      if (state.phase !== 'WAITING' || state.cashedOut) return null
       const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
       const problem = stakeRejection(state.pendingBet, state.settings, state.bankroll.balance)
       if (problem?.slot === 'second') {
@@ -385,13 +394,21 @@ export const useFlameoutStore = defineStore('flameout', {
       this.currentRound = null
       this.roundHistory = []
       this.nextRoundId = 1
-      this.pendingBet = Math.min(1000, bankrollCents)
+      this.goal = goalCents(bankrollCents, config.goalMultiple ?? null)
+      this.cashedOut = false
+      const opening = this.goal === null ? 1000 : openingBet(bankrollCents)
+      this.pendingBet = Math.min(opening, bankrollCents)
       this.predictor = createPredictor()
       if (this.settings.gameMode === 'double') {
         // Start on the pair the mode is about: a "safe" bet covering a risky one
         this.settings.autoCashoutTarget = 1.5
         this.settings.secondCashoutTarget = 5
         this.settings.secondBet = bankrollCents >= 2000 ? 1000 : 0
+        if (this.goal !== null) {
+          // The opening bet split in two, as the odds on the setup screen have it
+          this.pendingBet = Math.max(this.settings.minBet, Math.ceil(opening / 2))
+          this.settings.secondBet = bankrollCents >= 2 * this.pendingBet ? this.pendingBet : 0
+        }
       }
       this.jackpotSpinActive = false
       this.pendingSpin = null
@@ -443,7 +460,7 @@ export const useFlameoutStore = defineStore('flameout', {
     // Returns whether the bet was accepted — callers must not start the run
     // on a rejected bet, or the round flies with nothing at stake.
     placeBet(amount: number): boolean {
-      if (!this.currentRound || this.heldByOtherTab) return false
+      if (!this.currentRound || this.heldByOtherTab || this.cashedOut) return false
       if (stakeRejection(amount, this.settings, this.bankroll.balance) !== null) return false
 
       this.currentRound.betAmount = amount
@@ -527,6 +544,11 @@ export const useFlameoutStore = defineStore('flameout', {
       if (round.shortTarget) record.shortTarget = round.shortTarget
       const won = roundWon(record)
 
+      // Auto-bet would play straight on past the goal. It stops once, when the
+      // money first gets there; whoever switches it back on means it.
+      const before = this.roundHistory.at(-1)?.balanceAfter ?? this.bankroll.initialBalance
+      if (this.goal !== null && before < this.goal && this.bankroll.balance >= this.goal) this.settings.autoBet = false
+
       this.roundHistory.push(record)
 
       this.bankroll.roundsPlayed++
@@ -570,7 +592,18 @@ export const useFlameoutStore = defineStore('flameout', {
       if (drawdown > this.bankroll.maxDrawdown) this.bankroll.maxDrawdown = drawdown
     },
 
+    /** Take what's left and end the session. Only between rounds, once one has been played. */
+    goHome(): boolean {
+      const between = this.phase === 'WAITING' || this.phase === 'BUSTED'
+      if (!between || this.cashedOut || this.heldByOtherTab || this.bankroll.roundsPlayed === 0) return false
+      this.cashedOut = true
+      this.settings.autoBet = false
+      this.saveToLocalStorage()
+      return true
+    },
+
     rebuy(amountCents?: number) {
+      if (this.goal !== null || this.cashedOut) return
       const amount = amountCents || this.settings.startingBankroll
       // The bust is the drawdown worth remembering — bank it before the
       // peak resets to the fresh bankroll.
@@ -605,7 +638,7 @@ export const useFlameoutStore = defineStore('flameout', {
 
     // Predictor mode's upsell. The money goes, the calls stay random.
     buyVip(): boolean {
-      if (this.settings.gameMode !== 'predictor' || this.phase !== 'WAITING' || this.predictor.vip) return false
+      if (this.settings.gameMode !== 'predictor' || this.cashedOut || this.phase !== 'WAITING' || this.predictor.vip) return false
       // Keep enough back to place a bet, or the purchase would strand the session
       if (this.bankroll.balance < VIP_PRICE_CENTS + this.settings.minBet) return false
       this.predictor.vip = true
@@ -690,6 +723,8 @@ export const useFlameoutStore = defineStore('flameout', {
           bankroll: this.bankroll,
           roundHistory: this.roundHistory,
           nextRoundId: this.nextRoundId,
+          goal: this.goal,
+          cashedOut: this.cashedOut,
           pendingBet: this.pendingBet,
           phase: this.phase,
           currentRound: this.currentRound,
@@ -724,6 +759,8 @@ export const useFlameoutStore = defineStore('flameout', {
         const maxHistoryId = this.roundHistory.reduce((max, r) => Math.max(max, r.id), 0)
         this.nextRoundId = Math.max(maxHistoryId + 1, Math.floor(asFiniteNumber(data.nextRoundId, 0)))
 
+        this.goal = sanitizeGoal(data.goal)
+        this.cashedOut = data.cashedOut === true
         this.pendingBet = Math.max(0, Math.round(asFiniteNumber(data.pendingBet, 1000)))
         this.phase = GAME_PHASES.includes(data.phase) ? data.phase : 'WAITING'
         this.currentRound = sanitizeRound(data.currentRound)

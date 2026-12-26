@@ -6,6 +6,10 @@ All notable changes to Flameout will be documented in this file.
 
 ### Added
 
+- **A goal for every session.** On the setup screen you say what you'd like to go home with: a quarter more, half as much again, or double. *No goal* is still there for practice, with re-buys as before
+- **The odds of getting there**, for three ways of playing each game: how many people in 100 make it and, right beside it, how many go broke. They come from playing 2,000 people through each plan by the game's own rules, for the house edge and bankroll you chose
+- **Your money is the biggest thing on the page**, with how far up or down you are and how far the goal is. Wins roll up. Once you have your goal, auto-bet stops and the bar turns green and offers to let you take it home
+- **A real ending.** *Go home* closes the session and shows what you brought, what you left with, your best round, the most you had, and how much was the house edge and how much was luck
 - **Trophies**, on their own page at the end of the bottom bar. Eleven of them, all for trying or learning something: the right rung on the Ladder, letting auto-cashout keep your plan, reading the math to the end. None needs a bigger bet, a long session or a big win. They are kept in the browser, and none pops up while a round is in the air
 - **Stats, Lab, History and Story for every game**, linked along the bottom of every screen. Stats sets your session against the exact odds and says how much was luck. The Lab plays two plans of your choice for 1,000 sessions on the same luck. Story tells where each game really comes from
 - The Ladder and Fountain Pigeon keep a log of their last 500 rounds. Rounds played before this are in the totals but not in the log
@@ -14,7 +18,10 @@ All notable changes to Flameout will be documented in this file.
 
 ### Changed
 
-- **Fountain Pigeon:** the bankroll is now the biggest number on the page, and a soaking puts the amount lost in large type across the scene
+- A session with a goal has no re-buy, and opens with a bet of a twentieth of your money, the bet its odds are worked out for
+- Money comes first on the setup screen: the bankroll and the goal are above the house edge and the speed
+- On a phone the round's status sits over the sky, which gives the flight more height
+- **Fountain Pigeon:** a soaking now puts the amount lost in large type across the scene
 - **New social card**, drawn by the game's own artwork code (`docs/og-card`): one flight through Sugar Rush, Neon Arcade and Vegas Meltdown, with the pigeon looking on
 - The *Look* choice on the setup screen appears only for the crash games. The Ladder and Fountain Pigeon draw their own scenery, so it did nothing there
 - **Predictor is hidden for now:** it is off the setup screen and the Stats, Lab, History and Story lists. A saved Predictor session can still be resumed

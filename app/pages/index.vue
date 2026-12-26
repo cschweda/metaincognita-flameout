@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { GAME_MODES, LISTED_GAMES } from '~/types/flameout'
+import { GAME_MODES, LISTED_GAMES, dollarsToCents } from '~/types/flameout'
 import type { GameMode, OwnGame } from '~/types/flameout'
 import { clampNumber, countRounds, timeToMultiplier } from '~/utils/flameout-math'
 import { GAME_LOOKS, LOGO, pixels } from '~/utils/pixel-art'
+import { DEFAULT_MULTIPLE } from '~/utils/session-goal'
 import { track } from '~/utils/analytics'
 import { play } from '~/utils/casinoAudio'
 import { currentGame } from '~/utils/current-game'
@@ -20,6 +21,7 @@ const pigeon = usePigeonStore()
 const gameMode = currentGame
 const houseEdge = ref(3)
 const startingBankroll = ref(1000)
+const goalMultiple = ref<number | null>(DEFAULT_MULTIPLE)
 const speedFactor = ref(1)
 
 const selected = computed(() => GAME_MODES.find(mode => mode.id === gameMode.value)!)
@@ -56,10 +58,13 @@ const hasResumableSession = ref(false)
 const showStartConfirm = ref(false)
 
 onMounted(() => {
-  ownGames.ladder.saved.value = ladder.load()
-  ownGames.pigeon.saved.value = pigeon.load()
-  hasResumableSession.value = store.loadFromLocalStorage() && store.phase !== 'SETUP'
-  if (!hasResumableSession.value) {
+  // A session you went home from is over: its figures stay on the Stats page,
+  // but there is nothing to resume
+  ownGames.ladder.saved.value = ladder.load() && !ladder.cashedOut
+  ownGames.pigeon.saved.value = pigeon.load() && !pigeon.cashedOut
+  const saved = store.loadFromLocalStorage() && store.phase !== 'SETUP'
+  hasResumableSession.value = saved && !store.cashedOut
+  if (!saved) {
     store.clearSession()
     return
   }
@@ -97,7 +102,7 @@ function startGame() {
 function beginNewSession() {
   showStartConfirm.value = false
   if (ownGame.value) {
-    ownGame.value.start(houseEdge.value, startingBankroll.value)
+    ownGame.value.start(houseEdge.value, startingBankroll.value, goalMultiple.value)
     track('Game Started', { mode: gameMode.value, edge: `${ownGame.value.edge()}%` })
     router.push(ownGame.value.path)
     return
@@ -106,7 +111,8 @@ function beginNewSession() {
     houseEdgePercent: houseEdge.value,
     startingBankroll: startingBankroll.value,
     speedFactor: speedFactor.value,
-    gameMode: gameMode.value as GameMode
+    gameMode: gameMode.value as GameMode,
+    goalMultiple: goalMultiple.value
   })
   // What the game will actually run with, after the store's clamps
   track('Game Started', {
@@ -266,6 +272,40 @@ function resumeReplaced() {
           </h2>
 
           <fieldset>
+            <legend>Starting bankroll</legend>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                v-for="amount in bankrollPresets"
+                :key="amount"
+                class="chunky"
+                :aria-pressed="startingBankroll === amount"
+                @click="startingBankroll = amount"
+              >
+                ${{ amount.toLocaleString('en-US') }}
+              </button>
+              <label class="custom">
+                $
+                <span class="sr-only">Custom starting bankroll, dollars</span>
+                <input
+                  v-model.number="startingBankroll"
+                  type="number"
+                  min="100"
+                  max="1000000"
+                  step="100"
+                  class="w-24"
+                >
+              </label>
+            </div>
+          </fieldset>
+
+          <FlameoutGoalPicker
+            v-model="goalMultiple"
+            :game="gameMode"
+            :edge="clampNumber(houseEdge, 0.5, 10, 3)"
+            :bankroll="dollarsToCents(clampNumber(startingBankroll, 1, 1_000_000, 1000))"
+          />
+
+          <fieldset>
             <legend>House edge</legend>
             <div class="flex flex-wrap items-center gap-2">
               <button
@@ -291,33 +331,6 @@ function resumeReplaced() {
               </label>
             </div>
             <p>{{ edgeMeaning }}</p>
-          </fieldset>
-
-          <fieldset>
-            <legend>Starting bankroll</legend>
-            <div class="flex flex-wrap items-center gap-2">
-              <button
-                v-for="amount in bankrollPresets"
-                :key="amount"
-                class="chunky"
-                :aria-pressed="startingBankroll === amount"
-                @click="startingBankroll = amount"
-              >
-                ${{ amount.toLocaleString('en-US') }}
-              </button>
-              <label class="custom">
-                $
-                <span class="sr-only">Custom starting bankroll, dollars</span>
-                <input
-                  v-model.number="startingBankroll"
-                  type="number"
-                  min="100"
-                  max="1000000"
-                  step="100"
-                  class="w-24"
-                >
-              </label>
-            </div>
           </fieldset>
 
           <fieldset :disabled="ownGame !== null">

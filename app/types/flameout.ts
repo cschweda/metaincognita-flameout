@@ -400,6 +400,8 @@ export interface SetupConfig {
   startingBankroll: number // dollars (converted to cents in store)
   speedFactor: number
   gameMode: GameMode
+  /** What to go home with, as a multiple of the bankroll. None: practice, with re-buys */
+  goalMultiple?: number | null
 }
 
 // ── Helpers ───────────���─────────────────────────��───────────────────────────

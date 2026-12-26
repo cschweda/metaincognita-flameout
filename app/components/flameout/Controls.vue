@@ -274,7 +274,7 @@ function reportAutoCashout(event: Event) {
           v-else
           class="w-full max-w-md py-3 rounded-xl bg-neutral-800/50 border border-neutral-700 text-neutral-400 font-medium text-center"
         >
-          Next round...
+          {{ store.phase === 'BUSTED' ? 'Out of money' : 'Next round...' }}
         </div>
       </div>
 

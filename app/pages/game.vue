@@ -136,6 +136,24 @@ function confirmNewGame() {
   router.replace('/')
 }
 
+// The same again: the settings and the goal you had
+function newSession() {
+  const { houseEdgePercent, startingBankroll, speedFactor, gameMode } = store.settings
+  engine.cleanup()
+  store.initializeGame({
+    houseEdgePercent, startingBankroll: startingBankroll / 100, speedFactor, gameMode,
+    goalMultiple: store.goal === null ? null : store.goal / startingBankroll
+  })
+}
+
+const sessionNotes = computed(() => {
+  const { totalWagered, sideGameNet } = store.bankroll
+  const edge = store.settings.houseEdgePercent
+  const notes = [`You bet ${formatCents(totalWagered)} in all. The house keeps ${edge}% of that on average, which is ${formatCents(Math.round(totalWagered * edge / 100))}. The rest was luck.`]
+  if (sideGameNet !== 0) notes.push(`What you picked up on the way ${sideGameNet > 0 ? 'made' : 'cost'} you ${formatCents(Math.abs(sideGameNet))}.`)
+  return notes
+})
+
 const signedCents = (cents: number) => `${cents >= 0 ? '+' : ''}${formatCents(cents)}`
 
 const won = computed(() => store.roundResult?.won === true)
@@ -209,13 +227,6 @@ const liveAnnouncement = computed(() => {
         <h1 class="text-amber-400 font-bold text-sm">
           Flameout
         </h1>
-        <span class="text-neutral-300 font-mono text-sm">{{ formatCents(store.bankroll.balance) }}</span>
-        <span
-          class="text-xs font-mono"
-          :class="store.profitLoss >= 0 ? 'text-emerald-400' : 'text-red-400'"
-        >
-          ({{ signedCents(store.profitLoss) }})
-        </span>
         <span
           v-if="store.showProfitSplit"
           class="text-xs font-mono text-neutral-400 max-md:hidden"
@@ -275,15 +286,36 @@ const liveAnnouncement = computed(() => {
       </div>
     </header>
 
+    <!-- Only once a session is loaded, or the money would roll up from nothing -->
+    <div
+      v-if="store.isPlaying"
+      class="shrink-0 px-2 pt-2 sm:px-4"
+    >
+      <FlameoutSessionMoney
+        class="mx-auto max-w-3xl"
+        :money="store.bankroll.balance"
+        :brought="store.bankroll.initialBalance"
+        :goal="store.goal"
+        :over="store.cashedOut"
+        :between="store.phase === 'WAITING' || store.phase === 'BUSTED'"
+        :played="store.bankroll.roundsPlayed"
+        unit="round"
+        :history="store.roundHistory"
+        :notes="sessionNotes"
+        @home="store.goHome()"
+        @again="newSession"
+      />
+    </div>
+
     <!-- Main content -->
     <div class="flex-1 flex overflow-hidden min-h-0 relative">
       <!-- Left: game area -->
       <div
-        class="look flex-1 flex flex-col min-w-0 min-h-0"
+        class="look relative flex-1 flex flex-col min-w-0 min-h-0"
         :style="theme.vars"
       >
-        <!-- Phase badge -->
-        <div class="flex items-center justify-center py-2 shrink-0">
+        <!-- Phase badge: over the sky on a phone, where the flight needs the height -->
+        <div class="flex items-center justify-center py-2 shrink-0 max-sm:absolute max-sm:inset-x-0 max-sm:top-0 max-sm:z-10 max-sm:pointer-events-none">
           <span
             class="px-3 py-1 rounded-full text-xs font-bold"
             :class="phaseBadgeClass"
@@ -350,9 +382,10 @@ const liveAnnouncement = computed(() => {
             class="text-center"
           >
             <p class="text-2xl font-bold text-red-500">
-              Bankroll Exhausted
+              {{ store.goal === null ? 'Bankroll Exhausted' : 'The money\'s gone' }}
             </p>
             <UButton
+              v-if="store.goal === null && !store.cashedOut"
               color="primary"
               label="Re-buy"
               class="mt-3"

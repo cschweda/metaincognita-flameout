@@ -8,7 +8,7 @@ Watch the multiplier climb. Cash out before the crash. Then see why the house al
 
 Flameout is part of the [Metaincognita](https://metaincognita.com) casino simulator suite. No real money is wagered. This is an educational tool designed to demystify the mathematics behind one of the fastest-growing game formats in online gambling.
 
-![A round in flight: the jet at 1.94×, the CASH OUT button showing what cashing out now would pay, and the session statistics panel on the right](docs/screenshots/game.png)
+![A round in flight, with the money and the goal in a bar across the top, the CASH OUT button showing what cashing out now would pay, and the session statistics on the right](docs/screenshots/game.png)
 
 *A round in flight. The multiplier is at 1.94×, the button shows what cashing out now would pay, and the panel on the right tracks the session: balance, win rate, RTP, streaks and crash points.*
 
@@ -51,7 +51,7 @@ The format was born in the cryptocurrency casino community in 2014 and has since
 ### Games
 Seven games on the setup screen. Pick one and the screen plays a short demo of it:
 
-![The setup screen: seven pixel-art game tiles above a demo of the selected game, with house edge, starting bankroll, game speed and a large Start button beside it, and the five looks below](docs/screenshots/setup.png)
+![The setup screen: seven pixel-art game tiles above a demo of the selected game. Beside it, the starting bankroll, four goals, and a table of how many people in 100 make the goal or go broke with each of three plans](docs/screenshots/setup.png)
 
 - **Classic** — The original crash game. Watch the multiplier rise and cash out before the crash. Pure math, pure tension.
 - **Two Bets** — Put two bets on the same flight, each with its own stake and auto-cashout, and cash them out separately. It starts at $10 on 1.5× and $10 on 5×, the "safe bet covers the risky one" plan. Both bets carry the same edge, so two cost twice as much as one. With those settings at a 3% edge, 45% of rounds end with the safe bet paid and $5 lost overall, and the round counts as a loss.
@@ -68,9 +68,9 @@ Every game except the Ladder and Fountain Pigeon shares the same underlying cras
 
 *The Ladder. The bag shows everything needed to work out the odds.*
 
-![Fountain Pigeon after a soaking: the bankroll in large type at the top, a red Lost $100.00 sign over the fountains, and the pigeon in the lake holding up a placard](docs/screenshots/pigeon.png)
+![Fountain Pigeon after a soaking: your money and the goal at the top, a red sign over the fountains saying what was lost, and the pigeon in the lake holding up a placard](docs/screenshots/pigeon.png)
 
-*Fountain Pigeon. The bankroll is the biggest number on the page, and a soaking says what it cost.*
+*Fountain Pigeon. A soaking says what it cost.*
 
 ![Gauntlet mode: the jet flying toward two mystery crates marked with question marks](docs/screenshots/gauntlet.png)
 
@@ -85,6 +85,14 @@ Four links along the bottom of every screen, each opening on the game you are pl
 - **Story** (`/story`): where each game really comes from, what it does to the person playing, and an experiment to run in the Lab
 
 The crash games share one session, so Stats and History have numbers only for the one being played. The math, Lab and Story work for every game at any time.
+
+### A goal, and the way home
+Every session is for something. On the setup screen you say what you'd like to go home with, and see how often people get there:
+
+- The table shows three ways of playing the chosen game, with how many people in 100 make it and how many go broke. At a 3% edge, starting with $1,000 and betting $50, always cashing out at 2× turns it into $1,500 for 45 people in 100. The other 55 lose the lot
+- The figures come from playing 2,000 people through each plan by the game's own rules (`app/utils/goal-odds.ts`), for the house edge and bankroll you chose. A test checks them against the exact answer
+- Your money, how far up or down you are and how far the goal is stay at the top of every game. Auto-bet stops when you first reach the goal
+- *Go home* ends the session and says how much of the result was the house edge and how much was luck. There is no re-buy, except in practice, with no goal
 
 ### Trophies
 Eleven trophies, on their own page in the bottom bar. Every one is for trying or learning something, never for betting more, playing longer or winning big: play all the games, stop on the Ladder's best rung, see a round fly on without you. They are kept in your browser.
